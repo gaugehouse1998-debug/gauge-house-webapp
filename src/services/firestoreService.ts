@@ -1118,16 +1118,23 @@ export async function blockAndDeleteCustomerAccount(
   try {
     const emailHash = await hashCustomerEmail(normalizedEmail);
     // The email itself is not stored in the block record. The SHA-256 document ID is the tombstone.
-    await setDoc(doc(db, 'blocked_customer_accounts', emailHash), {
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'blocked_customer_accounts', emailHash), {
       uid: customerUid,
       reason: 'admin_permanently_deleted',
       status: 'blocked',
       createdAt: serverTimestamp(),
     });
-
-    // Remove the live customer profile but keep historical orders, quotations and invoices
-    // so the CRM and statutory accounting history remain complete.
-    await deleteDoc(doc(db, 'users', customerUid));
+    batch.set(doc(db, 'blocked_customer_uids', customerUid), {
+      uid: customerUid,
+      emailHash,
+      reason: 'admin_permanently_deleted',
+      status: 'blocked',
+      createdAt: serverTimestamp(),
+    });
+    // Remove the live customer profile atomically while retaining historical invoices and orders.
+    batch.delete(doc(db, 'users', customerUid));
+    await batch.commit();
 
     return { deletedOrdersCount: 0, deletedProofsCount: 0 };
   } catch (error) {
