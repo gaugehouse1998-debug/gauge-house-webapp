@@ -36,7 +36,7 @@ interface CheckoutPageProps {
 
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuccess }) => {
   const { items, subtotal, clearCart } = useCart();
-  const { formatPrice, settings, activePaymentAccounts, defaultPaymentAccount } = useStore();
+  const { formatPrice, settings, defaultPaymentAccount } = useStore();
   const {
     user,
     customerProfile,
@@ -59,8 +59,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
 
   // Payment Selection States (Advance Bank Transfer only - COD removed)
   const paymentMethod: PaymentMethod = 'bank_transfer';
-  const [selectedBankId, setSelectedBankId] = useState<string>('');
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Inline Auth States (if not logged in)
   const [authMode, setAuthMode] = useState<'signin' | 'register'>('register');
@@ -70,14 +68,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   const [authPhone, setAuthPhone] = useState('');
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (defaultPaymentAccount && !selectedBankId) {
-      setSelectedBankId(defaultPaymentAccount.id);
-    } else if (activePaymentAccounts.length > 0 && !selectedBankId) {
-      setSelectedBankId(activePaymentAccounts[0].id);
-    }
-  }, [defaultPaymentAccount, activePaymentAccounts, selectedBankId]);
 
   useEffect(() => {
     if (user || customerProfile) {
@@ -144,12 +134,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
     );
   }
 
-  const handleCopy = (text: string, key: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 2000);
-  };
-
   const handleInlineAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsAuthenticating(true);
@@ -178,11 +162,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
       setIsAuthenticating(false);
     }
   };
-
-  const selectedBank =
-    activePaymentAccounts.find((a) => a.id === selectedBankId) ||
-    defaultPaymentAccount ||
-    activePaymentAccounts[0];
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -255,8 +234,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
         status: isBank ? 'payment_pending' : 'New',
         transactionId: '',
         paidAmount: 0,
-        selectedBankAccountId: isBank ? selectedBank?.id || '' : '',
-        selectedBankName: isBank ? selectedBank?.bankName || '' : '',
+        selectedBankAccountId: isBank ? defaultPaymentAccount?.id || '' : '',
+        selectedBankName: isBank ? defaultPaymentAccount?.bankName || '' : '',
       });
 
       // Clear shopping cart
@@ -290,6 +269,21 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
 
         {/* Top Responsive Ad Banner */}
         <AdBanner slotKey="checkoutTop" className="mb-6" />
+
+        <div className="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-neutral-200 bg-white p-3 sm:p-4">
+          <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-700 sm:text-xs">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100">1</span>
+            <span>Cart</span>
+          </div>
+          <div className="flex items-center gap-2 text-[10px] font-extrabold text-orange-700 sm:text-xs">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-100">2</span>
+            <span>Details &amp; delivery</span>
+          </div>
+          <div className="flex items-center gap-2 text-[10px] font-bold text-neutral-500 sm:text-xs">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-neutral-100">3</span>
+            <span>QR payment</span>
+          </div>
+        </div>
 
         {/* CUSTOMER ACCOUNT REGISTRATION / LOGIN GATE IF NOT LOGGED IN */}
         {!user && (
@@ -667,190 +661,22 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                     </div>
                   </div>
 
-                  {/* ---------------- PAYMENT METHOD SELECTION ---------------- */}
-                  <div className="sm:col-span-2 pt-4 border-t border-neutral-200 space-y-4">
-                    <div>
-                      <h3 className="text-sm font-extrabold text-neutral-900 uppercase tracking-wider">
-                        Payment Method
-                      </h3>
-                      <p className="text-xs text-neutral-500">
-                        Gauge House operates strictly via Advance Bank Transfer for verified industrial dispatch.
-                      </p>
-                    </div>
-
-                    {/* Advance Bank Transfer Banner */}
-                    <div className="relative p-4 rounded-xl border-2 border-orange-500 bg-orange-50/40 ring-2 ring-orange-200 flex flex-col justify-between">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-9 h-9 rounded-lg flex items-center justify-center bg-orange-600 text-white shadow-xs">
-                            <Building2 className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <span className="font-extrabold text-sm text-neutral-900 block">
-                              Advance Bank Transfer (Official Payment Method)
-                            </span>
-                            <span className="text-[11px] text-orange-700 font-semibold">
-                              1Link / Raast Direct / Online Banking / ATM Transfer
-                            </span>
-                          </div>
-                        </div>
-                        <span className="px-2 py-0.5 rounded-md bg-orange-600 text-white text-[10px] font-bold uppercase tracking-wider">
-                          Active
-                        </span>
+                  {/* Simple payment hand-off: QR and bank details are shown on the next screen */}
+                  <div className="sm:col-span-2 border-t border-neutral-200 pt-4">
+                    <div className="flex items-start gap-3 rounded-2xl border border-orange-200 bg-orange-50/70 p-4 sm:p-5">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-600 text-white">
+                        <Building2 className="h-5 w-5" />
                       </div>
-                      <p className="text-[11px] text-neutral-600 mt-2.5 pt-2 border-t border-orange-200/60 leading-relaxed">
-                        Direct online bank transfer with priority verification &amp; fast dispatch. Please transfer the total order amount to the official Gauge House bank account details shown below.
-                      </p>
-                    </div>
-
-                    {/* DYNAMIC BANK DETAILS ACCORDION (Visible ONLY if Advance Bank Payment is selected and user is logged in) */}
-                    {paymentMethod === 'bank_transfer' && (
-                      <div className="mt-4">
-                        {!user ? (
-                          <div className="p-5 rounded-2xl bg-neutral-900 text-white border border-neutral-800 space-y-1.5">
-                            <p className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
-                              <Lock className="w-4 h-4" />
-                              Official Bank Details Hidden
-                            </p>
-                            <p className="text-xs text-neutral-400 leading-relaxed">
-                              Official Gauge House bank accounts are strictly accessible to registered and logged-in customers. Please register or sign in above to view active bank accounts and proceed.
-                            </p>
-                          </div>
-                        ) : selectedBank ? (
-                          <div className="p-5 rounded-2xl bg-neutral-900 text-white border border-neutral-800 space-y-4">
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-neutral-800">
-                              <div>
-                                <span className="text-xs font-bold text-orange-400 uppercase tracking-wider block">
-                                  Official Gauge House Bank Account
-                                </span>
-                                <p className="text-xs text-neutral-400">
-                                  Transfer exactly <strong className="text-white font-mono">{formatPrice(grandTotal)}</strong> to the account below:
-                                </p>
-                              </div>
-
-                              {activePaymentAccounts.length > 1 && (
-                                <select
-                                  value={selectedBankId}
-                                  onChange={(e) => setSelectedBankId(e.target.value)}
-                                  className="text-xs bg-neutral-800 border border-neutral-700 text-white rounded-lg px-2.5 py-1.5"
-                                >
-                                  {activePaymentAccounts.map((b) => (
-                                    <option key={b.id} value={b.id}>
-                                      {b.bankName} - {b.accountNumber}
-                                    </option>
-                                  ))}
-                                </select>
-                              )}
-                            </div>
-
-                            <div className="space-y-3 text-xs">
-                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="bg-neutral-800/80 p-3 rounded-xl border border-neutral-700/80">
-                                  <span className="text-[10px] text-neutral-400 uppercase font-bold block">
-                                    Bank &amp; Title
-                                  </span>
-                                  <span className="font-extrabold text-white text-sm block">
-                                    {selectedBank.bankName}
-                                  </span>
-                                  <span className="text-xs text-neutral-300">
-                                    {selectedBank.accountTitle}
-                                  </span>
-                                </div>
-
-                                {/* Account Number with 1-click copy */}
-                                <div className="bg-neutral-800/80 p-3 rounded-xl border border-neutral-700/80 flex items-center justify-between gap-2">
-                                  <div>
-                                    <span className="text-[10px] text-neutral-400 uppercase font-bold block">
-                                      Account Number
-                                    </span>
-                                    <span className="font-mono font-extrabold text-white text-sm sm:text-base tracking-wider">
-                                      {selectedBank.accountNumber}
-                                    </span>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleCopy(selectedBank.accountNumber, 'chk_acc')}
-                                    className="px-2.5 py-1.5 rounded-lg bg-neutral-700 hover:bg-neutral-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors"
-                                  >
-                                    {copiedKey === 'chk_acc' ? (
-                                      <>
-                                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                        <span className="text-emerald-400">Copied!</span>
-                                      </>
-                                    ) : (
-                                      <>
-                                        <Copy className="w-3.5 h-3.5" />
-                                        <span>Copy</span>
-                                      </>
-                                    )}
-                                  </button>
-                                </div>
-
-                                {/* Branch Code */}
-                                {selectedBank.branchCode && (
-                                  <div className="bg-neutral-800/80 p-3 rounded-xl border border-neutral-700/80">
-                                    <span className="text-[10px] text-neutral-400 uppercase font-bold block">
-                                      Branch Code
-                                    </span>
-                                    <span className="font-mono font-bold text-white text-sm">
-                                      {selectedBank.branchCode}
-                                    </span>
-                                  </div>
-                                )}
-
-                                {/* IBAN */}
-                                {selectedBank.iban && (
-                                  <div className="sm:col-span-2 bg-neutral-800/80 p-3 rounded-xl border border-neutral-700/80 flex items-center justify-between gap-2">
-                                    <div className="min-w-0">
-                                      <span className="text-[10px] text-neutral-400 uppercase font-bold block">
-                                        IBAN / Raast Direct
-                                      </span>
-                                      <span className="font-mono font-bold text-neutral-200 text-xs tracking-wider truncate block">
-                                        {selectedBank.iban}
-                                      </span>
-                                    </div>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopy(selectedBank.iban!, 'chk_iban')}
-                                      className="px-2.5 py-1.5 rounded-lg bg-neutral-700 hover:bg-neutral-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer transition-colors shrink-0"
-                                    >
-                                      {copiedKey === 'chk_iban' ? (
-                                        <>
-                                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                          <span className="text-emerald-400">Copied!</span>
-                                        </>
-                                      ) : (
-                                        <>
-                                          <Copy className="w-3.5 h-3.5" />
-                                          <span>Copy</span>
-                                        </>
-                                      )}
-                                    </button>
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Instructions */}
-                              {selectedBank.instructions && (
-                                <p className="text-[11px] text-neutral-400 leading-relaxed pt-1">
-                                  {selectedBank.instructions}
-                                </p>
-                              )}
-
-                              {/* Notice about post-order TID submission */}
-                              <div className="pt-2 border-t border-neutral-800 text-xs text-neutral-400 flex items-center gap-2">
-                                <CheckCircle2 className="w-4 h-4 text-orange-400 shrink-0" />
-                                <span>You can submit your Transaction ID (TID) and payment receipt immediately on the order confirmation screen after placing the order.</span>
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="p-4 rounded-2xl bg-neutral-900 border border-neutral-800 text-xs text-neutral-400">
-                            No active bank account currently available. Please contact support.
-                          </div>
-                        )}
+                      <div>
+                        <h3 className="text-sm font-extrabold text-neutral-900">Advance bank transfer</h3>
+                        <p className="mt-1 text-xs leading-relaxed text-neutral-700">
+                          The next page will show your order number, exact payable amount, official bank QR (when uploaded by Gauge House), and account details. Scan the QR or use the account number / IBAN to transfer.
+                        </p>
+                        <p className="mt-2 text-[11px] font-semibold text-orange-900">
+                          After sending payment, press “I Have Sent Payment”. Your order becomes Confirmed only after an admin checks and approves the bank transfer.
+                        </p>
                       </div>
-                    )}
+                    </div>
                   </div>
 
                   {/* Special Notes */}
@@ -999,13 +825,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                   ) : (
                     <>
                       <CheckCircle2 className="w-4 h-4" />
-                      <span>Place Order with Bank Transfer</span>
+                      <span>Place Order &amp; Continue to Payment</span>
                     </>
                   )}
                 </button>
 
                 <p className="text-[11px] text-neutral-400 text-center">
-                  By placing this order, you will receive a verified order reference number and immediate order summary.
+                  Next, scan the bank QR and notify Gauge House after you transfer. Admin approval is required before your order is confirmed.
                 </p>
               </div>
             </div>
