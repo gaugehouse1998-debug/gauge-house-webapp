@@ -23,7 +23,8 @@ import { useStore } from '../context/StoreContext';
 import { useAuth } from '../context/AuthContext';
 import { createOrderInFirestore } from '../services/firestoreService';
 import { Order, CustomerInfo, PaymentMethod, DeliveryMethodType } from '../types';
-import { calculateCartTotalWeight, getAvailableDeliveryOptions } from '../utils/delivery';
+import { calculateCartTotalWeight, calculateDeliveryFee, getAvailableDeliveryOptions } from '../utils/delivery';
+import { getBillableShippingWeight, isCartItemGlycerineShippingEligible } from '../utils/glycerineShipping';
 import { AdBanner } from './AdBanner';
 
 interface CheckoutPageProps {
@@ -38,7 +39,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
     user,
     customerProfile,
     signInWithEmail,
-    registerWithEmail
+    registerWithEmail,
+    updateCustomerData
   } = useAuth();
 
   const [customer, setCustomer] = useState<CustomerInfo>({
@@ -47,7 +49,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
     phone: customerProfile?.phone || '',
     address: customerProfile?.address || '',
     city: customerProfile?.city || 'Lahore',
-    companyName: '',
+    companyName: customerProfile?.companyName || '',
     notes: '',
     userId: user?.uid,
     customerUid: user?.uid,
@@ -75,6 +77,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
         phone: prev.phone || customerProfile?.phone || '',
         address: prev.address || customerProfile?.address || '',
         city: prev.city || customerProfile?.city || 'Lahore',
+        companyName: prev.companyName || customerProfile?.companyName || '',
         userId: user?.uid,
         customerUid: user?.uid,
         customerType: user ? 'registered' : 'guest',
@@ -85,8 +88,13 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const [gstSelected, setGstSelected] = useState(false);
+  const [glycerineRequired, setGlycerineRequired] = useState(true);
+
   const totalWeight = calculateCartTotalWeight(items);
-  const deliveryOptions = getAvailableDeliveryOptions(settings, totalWeight);
+  const eligibleGlycerineItems = items.filter(isCartItemGlycerineShippingEligible);
+  const hasMagnehelicItems = items.some((item) => /magnehelic/i.test(item.productTitle));
+  const tcsBillableWeight = getBillableShippingWeight(items, glycerineRequired, 'door_to_door');
 
   const [selectedDeliveryMethod, setSelectedDeliveryMethod] = useState<DeliveryMethodType>(() => {
     try {
@@ -98,6 +106,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
     return 'door_to_door';
   });
 
+  const deliveryOptions = getAvailableDeliveryOptions(settings, totalWeight).map((option) => (
+    option.method === 'door_to_door'
+      ? { ...option, fee: calculateDeliveryFee(tcsBillableWeight, option.ratePerKg) }
+      : option
+  ));
   const selectedDeliveryOption = deliveryOptions.find((o) => o.method === selectedDeliveryMethod) || deliveryOptions[0];
 
   const handleSelectDeliveryMethod = (m: DeliveryMethodType) => {
@@ -110,7 +123,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   const isFreeShipping = subtotal >= settings.freeShippingThreshold && settings.freeShippingThreshold > 0;
   const isPickupSelected = selectedDeliveryOption?.method === 'self_pickup';
   const shippingFee = items.length === 0 ? 0 : isPickupSelected ? 0 : isFreeShipping ? 0 : (selectedDeliveryOption?.fee ?? 0);
-  const grandTotal = subtotal + shippingFee;
+  const gstAmount = gstSelected ? Math.round(subtotal * 0.18) : 0;
+  const grandTotal = subtotal + shippingFee + gstAmount;
 
   if (items.length === 0) {
     return (
@@ -147,6 +161,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
           email: authEmail.trim(),
           password: authPassword,
           phone: authPhone.trim(),
+          companyName: customer.companyName?.trim(),
           address: customer.address.trim(),
           city: customer.city.trim(),
         });
@@ -204,6 +219,19 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
       const customerUid = user.uid;
       const isBank = paymentMethod === 'bank_transfer';
 
+      // Keep the customer's latest checkout details saved for the next order.
+      try {
+        await updateCustomerData({
+          name: customer.fullName.trim(),
+          companyName: customer.companyName?.trim() || '',
+          phone: customer.phone.trim(),
+          address: customer.address.trim(),
+          city: customer.city.trim(),
+        });
+      } catch (profileError) {
+        console.warn('Could not refresh saved customer profile from checkout:', profileError);
+      }
+
       const createdOrder = await createOrderInFirestore({
         customer: {
           ...customer,
@@ -223,6 +251,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
         subtotal,
         shipping: shippingFee,
         total: grandTotal,
+        gstIncluded: gstSelected,
+        gstRate: gstSelected ? 18 : 0,
+        gstAmount,
+        glycerineRequired: eligibleGlycerineItems.length > 0 ? glycerineRequired : null,
+        billableWeightKg: selectedDeliveryOption?.method === 'door_to_door' ? tcsBillableWeight : totalWeight,
         deliveryMethod: selectedDeliveryOption?.method || 'door_to_door',
         deliveryServiceName: selectedDeliveryOption?.method === 'self_pickup' ? 'Self Pickup' : (selectedDeliveryOption?.name || 'Courier Service'),
         deliveryTime: selectedDeliveryOption?.deliveryTime || (selectedDeliveryOption?.method === 'self_pickup' ? 'Ready 2 days after payment confirmation' : ''),
@@ -749,6 +782,57 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                   ))}
                 </div>
 
+                {eligibleGlycerineItems.length > 0 ? (
+                  <div className="rounded-xl border border-cyan-200 bg-cyan-50/60 p-4 space-y-3">
+                    <div>
+                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-cyan-950">Glycerine Filling Preference</h3>
+                      <p className="mt-1 text-[11px] leading-relaxed text-cyan-900">
+                        Choose whether the eligible gauges should be supplied with glycerine. Product prices never change with this selection.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${glycerineRequired ? 'border-cyan-500 bg-white' : 'border-cyan-100 bg-white/70'}`}>
+                        <input type="radio" name="glycerinePreference" checked={glycerineRequired} onChange={() => setGlycerineRequired(true)} className="mt-0.5 accent-cyan-700" />
+                        <span><strong className="block text-xs text-neutral-900">With glycerine</strong><span className="text-[10px] text-neutral-600">Normal TCS weight billing</span></span>
+                      </label>
+                      <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${!glycerineRequired ? 'border-cyan-500 bg-white' : 'border-cyan-100 bg-white/70'}`}>
+                        <input type="radio" name="glycerinePreference" checked={!glycerineRequired} onChange={() => setGlycerineRequired(false)} className="mt-0.5 accent-cyan-700" />
+                        <span><strong className="block text-xs text-neutral-900">Without glycerine</strong><span className="text-[10px] text-neutral-600">Eligible gauge weight is billed at 50% for TCS</span></span>
+                      </label>
+                    </div>
+                    <p className="text-[10px] leading-relaxed text-cyan-900">
+                      The 50% courier-weight concession applies only to 2.5-inch gauges and 4-inch All SS / SS Brass gauges on door-to-door TCS. It does not reduce product prices. Magnehelic gauges remain unchanged.
+                    </p>
+                    {!glycerineRequired && selectedDeliveryMethod === 'door_to_door' && (
+                      <div className="flex justify-between rounded-lg bg-white px-3 py-2 text-xs">
+                        <span className="text-neutral-600">Adjusted TCS billable weight</span>
+                        <strong className="font-mono text-cyan-950">{tcsBillableWeight.toFixed(2)} KG</strong>
+                      </div>
+                    )}
+                  </div>
+                ) : hasMagnehelicItems ? (
+                  <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-[11px] leading-relaxed text-neutral-600">
+                    Magnehelic gauges are oil-free. Glycerine filling does not apply, so their product and shipping prices remain unchanged.
+                  </div>
+                ) : null}
+
+                <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-4 space-y-3">
+                  <div>
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900">GST Invoice Preference</h3>
+                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">Choose whether to add 18% GST to the product subtotal. Shipping charges are shown separately.</p>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <label className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer ${!gstSelected ? 'border-orange-500 bg-white' : 'border-orange-100 bg-white/70'}`}>
+                      <input type="radio" name="gstPreference" checked={!gstSelected} onChange={() => setGstSelected(false)} className="accent-orange-600" />
+                      <span className="text-xs font-bold text-neutral-900">Without GST</span>
+                    </label>
+                    <label className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer ${gstSelected ? 'border-orange-500 bg-white' : 'border-orange-100 bg-white/70'}`}>
+                      <input type="radio" name="gstPreference" checked={gstSelected} onChange={() => setGstSelected(true)} className="accent-orange-600" />
+                      <span className="text-xs font-bold text-neutral-900">Include 18% GST</span>
+                    </label>
+                  </div>
+                </div>
+
                 {/* Pricing Breakdown */}
                 <div className="border-t border-neutral-200 pt-4 space-y-2.5 text-xs">
                   <div className="flex justify-between text-neutral-600">
@@ -759,12 +843,18 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                   <div className="flex justify-between items-center text-neutral-600">
                     <span className="flex items-center gap-1">
                       <Scale className="w-3.5 h-3.5 text-neutral-400" />
-                      <span>Consignment Weight</span>
+                      <span>Physical Consignment Weight</span>
                     </span>
                     <span className="font-mono font-bold text-neutral-800">
                       {totalWeight > 0 ? `${totalWeight.toFixed(2)} KG` : '0.00 KG'}
                     </span>
                   </div>
+                  {!glycerineRequired && eligibleGlycerineItems.length > 0 && selectedDeliveryMethod === 'door_to_door' && (
+                    <div className="flex justify-between items-center text-cyan-800">
+                      <span>TCS Billable Weight (without glycerine)</span>
+                      <span className="font-mono font-bold">{tcsBillableWeight.toFixed(2)} KG</span>
+                    </div>
+                  )}
 
                   <div className="flex justify-between items-start text-neutral-600">
                     <div>
@@ -786,6 +876,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                         formatPrice(shippingFee)
                       )}
                     </span>
+                  </div>
+
+                  <div className="flex justify-between text-neutral-600">
+                    <span>{gstSelected ? 'GST (18% on products)' : 'GST'}</span>
+                    <span className="font-bold text-neutral-900">{gstSelected ? formatPrice(gstAmount) : 'Not selected'}</span>
                   </div>
 
                   <div className="flex justify-between text-neutral-600 pt-1">
