@@ -33,7 +33,7 @@ interface CheckoutPageProps {
 
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuccess }) => {
   const { items, subtotal, clearCart } = useCart();
-  const { formatPrice, settings, defaultPaymentAccount } = useStore();
+  const { formatPrice, settings, activePaymentAccounts, defaultPaymentAccount } = useStore();
   const {
     user,
     customerProfile,
@@ -190,6 +190,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
     }
     if (!customer.city.trim()) {
       setErrorMessage('Please provide your City.');
+      return;
+    }
+    if (!defaultPaymentAccount || activePaymentAccounts.length === 0) {
+      setErrorMessage('Online advance payment is temporarily unavailable because no active bank account is configured. Please contact Gauge House before placing this order.');
       return;
     }
 
