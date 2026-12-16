@@ -26,6 +26,22 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   localCargoName: "Local Cargo",
   localCargoRatePerKg: 300,
   localCargoDeliveryTime: "2–5 Days",
+  billingProfiles: {
+    gaugeHouse: {
+      legalName: "Gauge House",
+      address: "",
+      ntn: "",
+      phones: ["0335-4499186"],
+      email: "gaugehouse1998@gmail.com",
+    },
+    parusEnterprises: {
+      legalName: "Parus Enterprises",
+      address: "",
+      ntn: "",
+      phones: [],
+      email: "",
+    },
+  },
 };
 
 export const OFFICIAL_CATEGORIES = [
