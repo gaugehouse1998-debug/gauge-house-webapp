@@ -4,6 +4,7 @@ import { Product } from '../types';
 import { useStore } from '../context/StoreContext';
 import { useCart } from '../context/CartContext';
 import { SEOLink } from './SEOLink';
+import { getProductRoute } from '../utils/seo';
 
 interface ProductCardProps {
   product: Product;
@@ -23,6 +24,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate, o
   const hasDiscount = product.salePrice && product.salePrice > 0 && product.salePrice < product.price;
   const isOutOfStock = product.stock <= 0;
   const hasVariants = (product.variants && product.variants.length > 0) || (product.variantDimensions && product.variantDimensions.length > 0);
+  const productRoute = getProductRoute(product);
 
   // Pick up to 2 key specifications to show as a compact summary
   const specSummary = Object.entries(product.specifications || {})
@@ -37,7 +39,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate, o
     if (isOutOfStock) return;
 
     if (hasVariants) {
-      onNavigate(product.slug);
+      onNavigate(productRoute);
     } else {
       addItem(product, 1);
       setAddedAnimation(true);
@@ -49,15 +51,15 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate, o
 
   return (
     <div
-      onClick={() => onNavigate(product.slug)}
+      onClick={() => onNavigate(productRoute)}
       className="group bg-white rounded-xl border border-neutral-200/90 overflow-hidden hover:border-orange-400/80 hover:shadow-lg transition-all duration-200 flex flex-col justify-between cursor-pointer relative"
     >
       {/* Top Image Container */}
       <SEOLink
-        to={`/product/${product.slug}`}
+        to={productRoute}
         onClick={(e) => {
           e.preventDefault();
-          onNavigate(product.slug);
+          onNavigate(productRoute);
         }}
         className="relative aspect-square w-full bg-neutral-50 overflow-hidden block"
       >
@@ -128,10 +130,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate, o
           {/* Title */}
           <h3 className="font-semibold text-sm sm:text-base text-neutral-900 group-hover:text-orange-600 line-clamp-2 transition-colors mb-1.5 leading-snug">
             <SEOLink
-              to={`/product/${product.slug}`}
+              to={productRoute}
               onClick={(e) => {
                 e.preventDefault();
-                onNavigate(product.slug);
+                onNavigate(productRoute);
               }}
               className="hover:underline"
             >
