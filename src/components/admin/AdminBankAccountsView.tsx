@@ -23,6 +23,7 @@ import {
   seedDefaultPaymentAccountAction
 } from '../../services/firestoreService';
 import { uploadImageFile } from '../../lib/storageService';
+import { GAUGE_HOUSE_PAYMENT_QR_DATA_URL } from '../../assets/gaugeHouseAssets';
 
 interface AdminBankAccountsViewProps {
   accounts: PaymentAccount[];
@@ -358,12 +359,12 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
                   </div>
 
                   {/* Official bank QR preview */}
-                  {acc.qrCodeUrl && (
+                  {(acc.qrCodeUrl || acc.bankName.toLowerCase().includes('meezan')) && (
                     <div className="mt-3 flex items-center gap-3 rounded-lg border border-emerald-100 bg-emerald-50/60 p-3">
-                      <img src={acc.qrCodeUrl} alt={`${acc.bankName} payment QR`} className="h-20 w-20 rounded-lg border border-white bg-white object-contain p-1" referrerPolicy="no-referrer" />
+                      <img src={acc.qrCodeUrl || GAUGE_HOUSE_PAYMENT_QR_DATA_URL} alt={`${acc.bankName} payment QR`} className="h-20 w-20 rounded-lg border border-white bg-white object-contain p-1" referrerPolicy="no-referrer" />
                       <div>
                         <p className="text-xs font-bold text-emerald-800 flex items-center gap-1"><QrCode className="h-3.5 w-3.5" /> Bank QR is ready</p>
-                        <p className="text-[11px] text-emerald-700 mt-1">Customers can scan this official payment QR.</p>
+                        <p className="text-[11px] text-emerald-700 mt-1">{acc.qrCodeUrl ? 'Customers can scan this bank account QR.' : 'Provided Meezan Raast QR · Label: MOIZ MEHBOOB-8203'}</p>
                       </div>
                     </div>
                   )}
