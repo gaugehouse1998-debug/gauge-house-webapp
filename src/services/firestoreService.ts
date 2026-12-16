@@ -1,6 +1,7 @@
 import {
   collection,
   doc,
+  addDoc,
   setDoc,
   updateDoc,
   deleteDoc,
@@ -9,6 +10,7 @@ import {
   getDoc,
   query,
   where,
+  serverTimestamp,
   writeBatch
 } from 'firebase/firestore';
 import { User } from 'firebase/auth';
@@ -37,8 +39,114 @@ import {
 import { calculateCartTotalWeight, calculateDeliveryFee } from '../utils/delivery';
 import { isGlycerineShippingEligible } from '../utils/glycerineShipping';
 import { getDeliveryDurationMs } from '../utils/orderTimeline';
+import { hashCustomerEmail } from '../utils/accountHash';
 
 const SUPER_ADMIN_EMAIL = 'gaugehouse1998@gmail.com';
+
+export interface WebsiteVisit {
+  id: string;
+  month: string;
+  sessionId: string;
+  pagePath: string;
+  createdAt?: any;
+}
+
+export interface MarketingLead {
+  id: string;
+  email: string;
+  source: string;
+  consentGiven: boolean;
+  createdAt?: any;
+  status?: string;
+}
+
+// Store an anonymous page view only after the visitor accepts analytics.
+export async function recordWebsitePageView(input: {
+  id: string;
+  month: string;
+  sessionId: string;
+  pagePath: string;
+}): Promise<void> {
+  if (!input.id || !input.sessionId || !/^\\d{4}-\\d{2}$/.test(input.month)) return;
+  const pagePath = String(input.pagePath || '/').slice(0, 180);
+  try {
+    await setDoc(doc(db, 'website_visits', input.id), {
+      month: input.month,
+      sessionId: input.sessionId,
+      pagePath,
+      consentGiven: true,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    // Analytics must never interrupt a customer's shopping or checkout journey.
+    console.warn('Anonymous website analytics could not be recorded:', error);
+  }
+}
+
+export function subscribeToMonthlyWebsiteVisits(
+  month: string,
+  onData: (visits: WebsiteVisit[]) => void,
+  onError?: (error: unknown) => void,
+) {
+  const visitsQuery = query(collection(db, 'website_visits'), where('month', '==', month));
+  return onSnapshot(
+    visitsQuery,
+    (snapshot) => onData(snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as WebsiteVisit))),
+    (error) => {
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.GET, 'website_visits');
+    },
+  );
+}
+
+// Explicit opt-in only: this never reads an email address from a visitor's browser or Google account.
+export async function createMarketingLeadInFirestore(email: string): Promise<void> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+    throw new Error('Please enter a valid email address.');
+  }
+  try {
+    await addDoc(collection(db, 'marketing_leads'), {
+      email: normalizedEmail,
+      source: 'website_footer_opt_in',
+      consentGiven: true,
+      status: 'subscribed',
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'marketing_leads');
+  }
+}
+
+export function subscribeToMarketingLeads(
+  onData: (leads: MarketingLead[]) => void,
+  onError?: (error: unknown) => void,
+) {
+  return onSnapshot(
+    collection(db, 'marketing_leads'),
+    (snapshot) => {
+      const leads = snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as MarketingLead));
+      leads.sort((a, b) => {
+        const aTime = a.createdAt?.toMillis?.() ?? new Date(a.createdAt || 0).getTime();
+        const bTime = b.createdAt?.toMillis?.() ?? new Date(b.createdAt || 0).getTime();
+        return bTime - aTime;
+      });
+      onData(leads);
+    },
+    (error) => {
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.GET, 'marketing_leads');
+    },
+  );
+}
+
+export async function isCustomerEmailPermanentlyBlocked(email: string): Promise<boolean> {
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || normalizedEmail === SUPER_ADMIN_EMAIL) return false;
+  const emailHash = await hashCustomerEmail(normalizedEmail);
+  const snapshot = await getDoc(doc(db, 'blocked_customer_accounts', emailHash));
+  return snapshot.exists();
+}
 
 // ---------------- PRODUCTS ----------------
 
@@ -1000,18 +1108,37 @@ export async function syncCustomerOnAuth(
 
 export async function deleteCustomerPermanently(
   customerUid: string,
-  customerEmail?: string
+  customerEmail?: string,
+  permanentlyBlockAccount = false,
 ): Promise<{ deletedOrdersCount: number; deletedProofsCount: number }> {
   const path = `users/${customerUid}`;
   try {
     let deletedOrdersCount = 0;
     let deletedProofsCount = 0;
 
+    const profileSnapshot = await getDoc(doc(db, 'users', customerUid));
+    const profileEmail = customerEmail || profileSnapshot.data()?.email || (
+      auth.currentUser?.uid === customerUid ? auth.currentUser.email : ''
+    );
+    const cleanEmail = String(profileEmail || '').toLowerCase().trim();
+
+    // Preserve only a hashed-email access tombstone when an administrator permanently deletes an account.
+    // The original customer profile and associated personal records are still removed below.
+    if (permanentlyBlockAccount && cleanEmail) {
+      const emailHash = await hashCustomerEmail(cleanEmail);
+      await setDoc(doc(db, 'blocked_customer_accounts', emailHash), {
+        email: cleanEmail,
+        uid: customerUid,
+        reason: 'admin_permanently_deleted',
+        status: 'blocked',
+        createdAt: serverTimestamp(),
+      });
+    }
+
     // 1. Delete customer profile document from Firestore (`users/{uid}`)
     await deleteDoc(doc(db, 'users', customerUid));
 
     // 2. Find and delete all related personal-data records & payment proof files
-    const cleanEmail = customerEmail ? customerEmail.toLowerCase().trim() : '';
     const ordersCol = collection(db, 'orders');
     const orderSnaps = await getDocs(ordersCol);
 
