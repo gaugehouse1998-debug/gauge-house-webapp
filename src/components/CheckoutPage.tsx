@@ -13,10 +13,7 @@ import {
   FileText,
   AlertCircle,
   Building2,
-  Copy,
   Check,
-  Banknote,
-  CreditCard,
   LogIn,
   UserPlus,
   Scale
