@@ -35,6 +35,8 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
     initialOrder.selectedBankAccountId || defaultPaymentAccount?.id || activePaymentAccounts[0]?.id || '',
   );
   const [transactionId, setTransactionId] = useState(initialOrder.transactionId || '');
+  const [paymentChannel, setPaymentChannel] = useState<'online_payment' | 'cheque_deposit'>(initialOrder.paymentChannel || 'online_payment');
+  const [chequeNumber, setChequeNumber] = useState(initialOrder.chequeNumber || '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPaymentForm, setShowPaymentForm] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -53,6 +55,8 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
         const liveOrder = { id: snapshot.id, ...snapshot.data() } as Order;
         setCurrentOrder(liveOrder);
         setTransactionId(liveOrder.transactionId || '');
+        setPaymentChannel(liveOrder.paymentChannel || 'online_payment');
+        setChequeNumber(liveOrder.chequeNumber || '');
         onPaymentUpdated?.(liveOrder);
       },
       (error) => console.warn('Order payment status listener:', error),
@@ -79,17 +83,21 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
     defaultPaymentAccount ||
     activePaymentAccounts[0];
 
+  const isGstOrder = currentOrder.gstIncluded === true || Boolean(activeBank?.isGstAccount);
   const isGaugeHouseMeezanAccount = Boolean(
     activeBank &&
+    !isGstOrder &&
     !activeBank.isGstAccount &&
     (activeBank.id === 'bank_meezan_primary' || activeBank.bankName.toLowerCase().includes('meezan'))
   );
   const paymentReference = currentOrder.paymentReference ||
     `GH-PAY-${(currentOrder.orderNumber || currentOrder.id).replace(/[^a-z0-9]/gi, '').toUpperCase().slice(-12)}`;
-  // Use the supplied, self-hosted QR for the non-GST Meezan account. Other banks use their own uploaded QR.
-  const paymentQrUrl = isGaugeHouseMeezanAccount
-    ? MEEZAN_PAYMENT_QR_URL
-    : (activeBank?.qrCodeUrl && !qrImageFailed ? activeBank.qrCodeUrl : null);
+  // GST orders use Online Payment or Cheque Deposit; the QR panel is intentionally removed for GST invoices.
+  const paymentQrUrl = isGstOrder
+    ? null
+    : (isGaugeHouseMeezanAccount
+      ? MEEZAN_PAYMENT_QR_URL
+      : (activeBank?.qrCodeUrl && !qrImageFailed ? activeBank.qrCodeUrl : null));
 
   useEffect(() => {
     setQrImageFailed(false);
@@ -134,18 +142,33 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
       setMessage({ type: 'error', text: 'This order does not have a payment reference. Please contact Gauge House support.' });
       return;
     }
+    if (isGstOrder && paymentChannel === 'cheque_deposit' && !chequeNumber.trim()) {
+      setMessage({ type: 'error', text: 'Please enter the cheque number before submitting the payment notification.' });
+      return;
+    }
 
     setIsSubmitting(true);
     setMessage(null);
     try {
       const submittedAt = new Date().toISOString();
-      const paymentNotes = transactionId.trim()
-        ? `Customer pressed “I Have Sent Payment” using order reference ${paymentReference} and supplied bank TID ${transactionId.trim()}. Verify the matching bank credit before approval.`
-        : `Customer pressed “I Have Sent Payment” using order reference ${paymentReference}. This is an internal Gauge House reference, not a bank-generated TID. Verify the matching bank credit before approval.`;
+      const gstPaymentDescription = isGstOrder
+        ? (paymentChannel === 'cheque_deposit'
+          ? `Cheque Deposit (Cheque No: ${chequeNumber.trim()})`
+          : 'Online Payment')
+        : 'Online Payment / Bank Transfer';
+      const paymentNotes = [
+        `Customer pressed “I Have Sent Payment” using order reference ${paymentReference}.`,
+        `Payment mode: ${gstPaymentDescription}.`,
+        chequeNumber.trim() && isGstOrder && paymentChannel === 'cheque_deposit' ? `Cheque number: ${chequeNumber.trim()}.` : '',
+        transactionId.trim() ? `Bank TID: ${transactionId.trim()}.` : '',
+        'Verify the matching bank credit or cheque deposit before approval.',
+      ].filter(Boolean).join(' ');
 
       await submitOrderPaymentProof(currentOrder.id, {
         transactionId: transactionId.trim(),
         paymentReference,
+        paymentChannel: isGstOrder ? paymentChannel : 'online_payment',
+        chequeNumber: isGstOrder && paymentChannel === 'cheque_deposit' ? chequeNumber.trim() : '',
         paymentNotes,
         selectedBankAccountId: activeBank.id,
         selectedBankName: activeBank.bankName,
@@ -157,6 +180,8 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
         paymentSubmittedAt: submittedAt,
         transactionId: transactionId.trim(),
         paymentReference,
+        paymentChannel: isGstOrder ? paymentChannel : 'online_payment',
+        chequeNumber: isGstOrder && paymentChannel === 'cheque_deposit' ? chequeNumber.trim() : '',
         paymentNotes,
         selectedBankAccountId: activeBank.id,
         selectedBankName: activeBank.bankName,
@@ -321,7 +346,7 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
               <div className="rounded-lg border border-orange-200 bg-orange-50 p-3">
                 <span className="block text-[9px] font-bold uppercase tracking-wider text-orange-800">Transfer exactly</span>
                 <strong className="text-2xl font-black text-orange-700">{formatPrice(currentOrder.total)}</strong>
-                <p className="mt-1 text-[10px] leading-relaxed text-orange-900">Enter this exact amount in your banking app if the QR does not prefill it. Please check the beneficiary name before sending.</p>
+                <p className="mt-1 text-[10px] leading-relaxed text-orange-900">{isGstOrder ? 'Pay this exact amount through the selected online payment method or deposit a cheque to the Parus Enterprises GST account.' : 'Enter this exact amount in your banking app if the QR does not prefill it. Please check the beneficiary name before sending.'}</p>
               </div>
               {activeBank.instructions && !/\b(?:TID|transaction id)\b/i.test(activeBank.instructions) ? (
                 <p className="text-[11px] leading-relaxed text-neutral-600">{activeBank.instructions}</p>
@@ -332,8 +357,33 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
               )}
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-xl border border-neutral-200 bg-white p-3 text-center">
-              {paymentQrUrl ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-neutral-200 bg-white p-4 text-center">
+              {isGstOrder ? (
+                <div className="w-full space-y-3 text-left">
+                  <div className="text-center">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">GST invoice payment</p>
+                    <h3 className="mt-1 text-sm font-extrabold text-neutral-900">Choose how you will pay</h3>
+                  </div>
+                  <label className={`flex cursor-pointer items-start gap-2 rounded-xl border p-3 ${paymentChannel === 'online_payment' ? 'border-orange-400 bg-orange-50' : 'border-neutral-200 bg-white'}`}>
+                    <input type="radio" name="gst-payment-channel" value="online_payment" checked={paymentChannel === 'online_payment'} onChange={() => setPaymentChannel('online_payment')} className="mt-0.5 accent-orange-600" />
+                    <span><strong className="block text-xs text-neutral-900">Online Payment</strong><span className="mt-0.5 block text-[10px] leading-relaxed text-neutral-600">Transfer online to the Parus Enterprises Allied Bank account shown beside this panel.</span></span>
+                  </label>
+                  <label className={`flex cursor-pointer items-start gap-2 rounded-xl border p-3 ${paymentChannel === 'cheque_deposit' ? 'border-orange-400 bg-orange-50' : 'border-neutral-200 bg-white'}`}>
+                    <input type="radio" name="gst-payment-channel" value="cheque_deposit" checked={paymentChannel === 'cheque_deposit'} onChange={() => setPaymentChannel('cheque_deposit')} className="mt-0.5 accent-orange-600" />
+                    <span><strong className="block text-xs text-neutral-900">Cheque Deposit</strong><span className="mt-0.5 block text-[10px] leading-relaxed text-neutral-600">Deposit a cheque into the Parus Enterprises Allied Bank account.</span></span>
+                  </label>
+                  {paymentChannel === 'cheque_deposit' && (
+                    <label className="block text-xs font-bold text-neutral-700">
+                      Cheque Number <span className="text-red-600">*</span>
+                      <input value={chequeNumber} onChange={(event) => setChequeNumber(event.target.value)} placeholder="Enter cheque number" className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2.5 font-mono text-sm font-semibold outline-none focus:border-orange-500" />
+                      <span className="mt-1 block text-[10px] font-normal text-neutral-500">This number will be saved with your invoice and shown to Gauge House accounts staff.</span>
+                    </label>
+                  )}
+                  {paymentChannel === 'online_payment' && (
+                    <p className="rounded-lg border border-blue-200 bg-blue-50 p-2.5 text-[10px] leading-relaxed text-blue-900">QR payment is not available for GST invoices. Use the Allied Bank account number or IBAN shown in the account details.</p>
+                  )}
+                </div>
+              ) : paymentQrUrl ? (
                 <>
                   <button
                     type="button"
