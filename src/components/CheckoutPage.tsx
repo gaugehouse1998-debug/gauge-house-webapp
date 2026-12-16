@@ -735,10 +735,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                       <div>
                         <h3 className="text-sm font-extrabold text-neutral-900">Advance bank transfer</h3>
                         <p className="mt-1 text-xs leading-relaxed text-neutral-700">
-                          The next page will show your order number, exact payable amount, official bank QR (when uploaded by Gauge House), and account details. Scan the QR or use the account number / IBAN to transfer.
+                          The next page will show your order number, unique payment reference, exact payable amount, Gauge House Meezan QR (or the selected bank’s QR), and account details. Scan the QR or use the account number / IBAN to transfer.
                         </p>
                         <p className="mt-2 text-[11px] font-semibold text-orange-900">
-                          After sending payment, press “I Have Sent Payment”. Your order becomes Confirmed only after an admin checks and approves the bank transfer.
+                          After sending payment, press “I Have Sent Payment”. Your unique order reference is submitted automatically; no bank TID entry is required. Your order is confirmed only after an admin checks and approves the bank transfer.
                         </p>
                       </div>
                     </div>
