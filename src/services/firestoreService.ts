@@ -815,7 +815,7 @@ export async function seedParusGstPaymentAccountAction(): Promise<void> {
     bankName: 'Allied Bank',
     accountTitle: 'PARUS ENTERPRISES',
     accountNumber: 'PK16ABPA0010001509730018',
-    iban: 'PK16ABPA0010001509730018',
+    iban: '',
     branchName: '',
     branchCode: '0211',
     instructions: 'For orders requesting an 18% GST invoice, transfer the exact payable amount to this Parus Enterprises Allied Bank account. Enter the Transaction ID (TID) after payment.',
