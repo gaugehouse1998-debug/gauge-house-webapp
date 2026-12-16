@@ -199,7 +199,7 @@ export interface QuotationRequest {
   paymentAccountNumber?: string;
   paymentIban?: string;
   notes?: string;
-  status: 'new' | 'reviewing' | 'sent' | 'closed';
+  status: 'new' | 'reviewing' | 'sent' | 'follow_up' | 'revise' | 'closed';
   adminNotes?: string;
   createdAt: string;
   updatedAt: string;
@@ -246,6 +246,8 @@ export interface Order {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   paymentReference?: string; // Unique Gauge House reference generated for this order
+  paymentChannel?: 'online_payment' | 'cheque_deposit';
+  chequeNumber?: string;
   transactionId?: string; // Optional actual bank-generated transaction ID
   paidAmount?: number;
   paymentProofUrl?: string; // Screenshot or receipt image URL
