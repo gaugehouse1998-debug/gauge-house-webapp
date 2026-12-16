@@ -34,6 +34,7 @@ import {
   SAMPLE_PRODUCTS
 } from '../data/defaults';
 import { calculateCartTotalWeight, calculateDeliveryFee } from '../utils/delivery';
+import { getDeliveryDurationMs } from '../utils/orderTimeline';
 
 const SUPER_ADMIN_EMAIL = 'gaugehouse1998@gmail.com';
 
@@ -516,23 +517,33 @@ export async function submitOrderPaymentProof(
 export async function verifyOrderPaymentInFirestore(
   orderId: string,
   adminEmail: string
-): Promise<void> {
+): Promise<string | undefined> {
   const path = `orders/${orderId}`;
   try {
     const now = new Date().toISOString();
+    const orderSnapshot = await getDoc(doc(db, 'orders', orderId));
+    const orderData = orderSnapshot.exists() ? (orderSnapshot.data() as Order) : undefined;
+    const deliveryDurationMs = getDeliveryDurationMs(orderData?.deliveryTime);
+    const deliveryEtaAt = deliveryDurationMs !== null
+      ? new Date(Date.now() + deliveryDurationMs).toISOString()
+      : undefined;
+
     const updatePayload = cleanFirestoreData({
       paymentStatus: 'verified',
-      orderStatus: 'processing',
-      status: 'Processing', // Automatically promote order to Processing upon payment verification
+      orderStatus: 'Confirmed',
+      status: 'Confirmed',
       verifiedAt: now,
       verifiedBy: adminEmail,
+      deliveryEtaAt,
       rejectionReason: null,
       rejectedAt: null,
       updatedAt: now,
     });
     await updateDoc(doc(db, 'orders', orderId), updatePayload);
+    return deliveryEtaAt;
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
+    throw error;
   }
 }
 
