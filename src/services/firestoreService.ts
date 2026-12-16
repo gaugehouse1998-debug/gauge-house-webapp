@@ -597,6 +597,15 @@ export async function updateQuotationRequestInFirestore(
   }
 }
 
+export async function deleteQuotationRequestInFirestore(requestId: string): Promise<void> {
+  try {
+    await deleteDoc(doc(db, 'quotation_requests', requestId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `quotation_requests/${requestId}`);
+    throw error;
+  }
+}
+
 // ---------------- ORDER PAYMENT REFERENCE & BANK VERIFICATION ----------------
 
 export async function submitOrderPaymentProof(
