@@ -489,7 +489,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                   Benefits of Customer Account
                 </p>
                 <ul className="list-disc list-inside space-y-0.5 text-[11px] text-orange-800">
-                  <li>Direct access to official TID Verification</li>
+                  <li>Automatic order-specific payment reference</li>
                   <li>Real-time order tracking &amp; parcel dispatch queue</li>
                   <li>Automatic invoice generation &amp; tax compliance</li>
                 </ul>
