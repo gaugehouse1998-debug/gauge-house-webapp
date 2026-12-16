@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { CartItem, Product, ProductVariant } from '../types';
 import { getItemPriceBreakdown, calculateLineSubtotal } from '../utils/pricing';
+import { isGlycerineShippingEligible } from '../utils/glycerineShipping';
 
 interface CartContextType {
   items: CartItem[];
@@ -82,6 +83,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const updated = [...prevItems];
         updated[existingIndex] = {
           ...existing,
+          glycerineShippingEligible: isGlycerineShippingEligible(product, variant?.attributes),
           unitPrice,
           regularPrice,
           discountPrice,
@@ -104,6 +106,7 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
             attributes: variant.attributes,
           } : undefined,
           weightKg: typeof product.weightKg === 'number' && !isNaN(product.weightKg) ? product.weightKg : 0,
+          glycerineShippingEligible: isGlycerineShippingEligible(product, variant?.attributes),
           unitPrice,
           regularPrice,
           discountPrice,
