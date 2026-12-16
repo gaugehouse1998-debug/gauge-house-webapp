@@ -88,12 +88,14 @@ export interface CartItem {
   subtotal: number;
   maxStock: number;
   weightKg?: number; // Weight of ONE piece in kilograms
+  glycerineShippingEligible?: boolean; // Eligible models receive a TCS billable-weight concession without glycerine
 }
 
 export interface CustomerUser {
   uid: string;
   name: string;
   email: string;
+  companyName?: string;
   role?: 'customer';
   phone: string;
   address: string;
@@ -178,6 +180,12 @@ export interface Order {
   deliveryServiceName?: string;
   deliveryTime?: string;
   totalWeightKg?: number;
+  billableWeightKg?: number;
+  glycerineShippingDiscountKg?: number;
+  glycerineRequired?: boolean | null;
+  gstIncluded?: boolean;
+  gstRate?: number;
+  gstAmount?: number;
   deliveryRatePerKg?: number;
   // Payment Details & TID Verification
   paymentMethod: PaymentMethod;
