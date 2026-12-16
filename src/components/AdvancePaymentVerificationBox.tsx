@@ -17,6 +17,7 @@ import { submitOrderPaymentProof } from '../services/firestoreService';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { formatCountdown } from '../utils/orderTimeline';
+import { GAUGE_HOUSE_PAYMENT_QR_DATA_URL } from '../assets/gaugeHouseAssets';
 
 interface AdvancePaymentVerificationBoxProps {
   order: Order;
@@ -305,13 +306,29 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
             </div>
 
             <div className="flex flex-col items-center justify-center rounded-xl border border-neutral-200 bg-white p-3 text-center">
-              {activeBank.qrCodeUrl ? (
+              {(activeBank.qrCodeUrl || activeBank.bankName.toLowerCase().includes('meezan')) ? (
                 <>
-                  <button type="button" onClick={() => setModalImage(activeBank.qrCodeUrl!)} className="rounded-xl p-1 focus:outline-none focus:ring-2 focus:ring-orange-500">
-                    <img src={activeBank.qrCodeUrl} alt={`${activeBank.bankName} official payment QR`} className="h-44 w-44 rounded-lg object-contain" referrerPolicy="no-referrer" />
+                  <button
+                    type="button"
+                    onClick={() => setModalImage(activeBank.qrCodeUrl || GAUGE_HOUSE_PAYMENT_QR_DATA_URL)}
+                    className="rounded-xl p-1 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  >
+                    <img
+                      src={activeBank.qrCodeUrl || GAUGE_HOUSE_PAYMENT_QR_DATA_URL}
+                      alt={`${activeBank.bankName} Raast payment QR`}
+                      className="h-44 w-44 rounded-lg object-contain"
+                      referrerPolicy="no-referrer"
+                    />
                   </button>
                   <p className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700"><QrCode className="h-3.5 w-3.5" /> Official bank QR · Tap to enlarge</p>
-                  <a href={activeBank.qrCodeUrl} target="_blank" rel="noreferrer" className="mt-1 text-[10px] font-semibold text-blue-700 underline">Open QR image on another device</a>
+                  {!activeBank.qrCodeUrl && (
+                    <p className="mt-1 max-w-[210px] text-[10px] leading-relaxed text-amber-800">
+                      Meezan Raast QR label: MOIZ MEHBOOB-8203. Please verify the beneficiary name shown in your banking app before confirming the transfer.
+                    </p>
+                  )}
+                  {activeBank.qrCodeUrl && (
+                    <a href={activeBank.qrCodeUrl} target="_blank" rel="noreferrer" className="mt-1 text-[10px] font-semibold text-blue-700 underline">Open QR image on another device</a>
+                  )}
                 </>
               ) : (
                 <>
@@ -321,7 +338,7 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
                       <p className="mt-2 text-[11px] font-bold text-neutral-600">QR not added yet</p>
                     </div>
                   </div>
-                  <p className="mt-2 text-[10px] leading-relaxed text-neutral-500">Use the account number or IBAN. Gauge House admin can add the bank-generated QR in Payment Accounts.</p>
+                  <p className="mt-2 text-[10px] leading-relaxed text-neutral-500">Use the account number or IBAN. Gauge House admin can add this bank's payment QR in Payment Accounts.</p>
                 </>
               )}
             </div>
