@@ -23,13 +23,14 @@ import { SEOLink } from './SEOLink';
 import { generateLocalBusinessSchema, generateFAQSchema, BASE_URL } from '../utils/seo';
 import { INDUSTRIAL_GUIDES } from '../data/guidesData';
 import { AdBanner } from './AdBanner';
+import { ScrollBased3DShowcase } from './ScrollBased3DShowcase';
 
 interface HomePageProps {
   navigate: (route: string) => void;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
-  const { publishedProducts, featuredProducts, activeCategories, activeBanners, settings } = useStore();
+  const { publishedProducts, featuredProducts, activeCategories, activeBanners, settings, formatPrice } = useStore();
   const [currentBannerIdx, setCurrentBannerIdx] = useState(0);
 
   // Auto-advance banner every 6 seconds if multiple banners exist
@@ -42,6 +43,18 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   }, [activeBanners.length]);
 
   const activeBanner = activeBanners[currentBannerIdx];
+
+  // Use real published product records for the scroll showcase, preferring featured items.
+  const showcaseProducts = useMemo(() => {
+    const seen = new Set<string>();
+    return [...featuredProducts, ...publishedProducts]
+      .filter((product) => {
+        if (!product.images?.[0] || seen.has(product.id)) return false;
+        seen.add(product.id);
+        return true;
+      })
+      .slice(0, 3);
+  }, [featuredProducts, publishedProducts]);
 
   const handleWhatsApp = () => {
     const phone = settings.whatsappNumber?.replace(/[^0-9]/g, '') || '923354499186';
@@ -210,6 +223,13 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           </div>
         </div>
       </section>
+
+      {/* Scroll-driven cinematic product showcase */}
+      <ScrollBased3DShowcase
+        products={showcaseProducts}
+        navigate={navigate}
+        formatPrice={formatPrice}
+      />
 
       {/* ========================================================= */}
       {/* 2. VALUE PROPOSITIONS / WHY GAUGE HOUSE */}
