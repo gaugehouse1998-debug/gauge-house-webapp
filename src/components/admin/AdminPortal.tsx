@@ -52,7 +52,7 @@ import {
   deleteBannerInFirestore,
   updateOrderStatusInFirestore,
   deleteOrderInFirestore,
-  deleteCustomerPermanently,
+  blockAndDeleteCustomerAccount,
   verifyOrderPaymentInFirestore,
   rejectOrderPaymentInFirestore,
   saveStoreSettingsInFirestore,
@@ -803,7 +803,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         const customerEmail = customer?.email;
 
         // Permanently delete user document, personal contact data, customer orders, and payment proofs
-        const res = await deleteCustomerPermanently(deleteModal.id, customerEmail, true);
+        const res = await blockAndDeleteCustomerAccount(deleteModal.id, customerEmail || '');
 
         // Remove customer from state immediately
         setCustomers((prev) => prev.filter((c) => c.uid !== deleteModal.id));
