@@ -10,6 +10,7 @@ import { CatalogPage } from './components/CatalogPage';
 import { ProductDetailPage } from './components/ProductDetailPage';
 import { CartPage } from './components/CartPage';
 import { CheckoutPage } from './components/CheckoutPage';
+import { QuotationRequestPage } from './components/QuotationRequestPage';
 import { OrderConfirmationPage } from './components/OrderConfirmationPage';
 import { AccountPage } from './components/AccountPage';
 import { AdminPortal } from './components/admin/AdminPortal';
@@ -19,6 +20,7 @@ import { PrivacyPolicyPage } from './components/PrivacyPolicyPage';
 import { INDUSTRIAL_GUIDES } from './data/guidesData';
 import { SearchModal } from './components/SearchModal';
 import { QuickViewModal } from './components/QuickViewModal';
+import { GoogleReviewNudge } from './components/GoogleReviewNudge';
 import { Product, Order } from './types';
 import { seedDefaultCategories } from './services/firestoreService';
 
@@ -255,7 +257,12 @@ function MainApp() {
       return <CartPage navigate={navigate} />;
     }
 
-    // 6. Checkout Page: /checkout
+    // 6. Quotation Request Page: /request-quotation
+    if (currentRoute === '/request-quotation' || currentRoute === '/quotation-request') {
+      return <QuotationRequestPage navigate={navigate} />;
+    }
+
+    // 7. Checkout Page: /checkout
     if (currentRoute === '/checkout') {
       return <CheckoutPage navigate={navigate} onOrderSuccess={handleOrderSuccess} />;
     }
@@ -397,6 +404,9 @@ function MainApp() {
 
       {/* Customer Footer (hidden on Admin route) */}
       {!isAdminRoute && <Footer navigate={navigate} />}
+
+      {/* Google review reminder for storefront visitors */}
+      {!isAdminRoute && <GoogleReviewNudge />}
 
       {/* Instant Search Overlay */}
       <SearchModal
