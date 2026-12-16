@@ -87,6 +87,15 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showPurchaseChoice, setShowPurchaseChoice] = useState(() => {
+    try {
+      const shouldShow = sessionStorage.getItem('gauge_house_buy_now_choice') === '1';
+      if (shouldShow) sessionStorage.removeItem('gauge_house_buy_now_choice');
+      return shouldShow;
+    } catch {
+      return false;
+    }
+  });
 
   const [gstSelected, setGstSelected] = useState(false);
   const [glycerineRequired, setGlycerineRequired] = useState(true);
@@ -993,6 +1002,23 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
           </div>
         </form>
       </div>
+
+      {showPurchaseChoice && (
+        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-labelledby="purchase-choice-title">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl sm:p-7">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-orange-100 text-orange-700">
+              <FileText className="h-6 w-6" />
+            </div>
+            <h2 id="purchase-choice-title" className="mt-4 text-center text-xl font-extrabold text-neutral-900">What would you like to do?</h2>
+            <p className="mt-2 text-center text-sm leading-relaxed text-neutral-600">Would you like to purchase these products now, or request an official quotation first?</p>
+            <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button type="button" onClick={() => setShowPurchaseChoice(false)} className="rounded-xl bg-orange-600 px-4 py-3 text-sm font-extrabold text-white hover:bg-orange-700">Buy Now</button>
+              <button type="button" onClick={() => navigate('/request-quotation')} className="rounded-xl border border-neutral-300 bg-white px-4 py-3 text-sm font-extrabold text-neutral-800 hover:bg-neutral-50">Request Quotation</button>
+            </div>
+            <button type="button" onClick={() => setShowPurchaseChoice(false)} className="mt-3 w-full py-2 text-xs font-semibold text-neutral-500 hover:text-neutral-800">Decide later</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
