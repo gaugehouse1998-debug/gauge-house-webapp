@@ -136,7 +136,11 @@ async function main() {
       throw new Error('Firestore returned zero products; keeping the previous storefront snapshot.');
     }
 
-    products.sort(
+    const publishedProducts = products.filter((product) => product.published !== false);
+    const activeCategories = categories.filter((category) => category.active !== false);
+    const activeBanners = banners.filter((banner) => banner.active !== false);
+
+    publishedProducts.sort(
       (a, b) =>
         new Date(b.createdAt || 0).getTime() -
         new Date(a.createdAt || 0).getTime()
@@ -145,9 +149,9 @@ async function main() {
     const snapshot = {
       version: 1,
       generatedAt: new Date().toISOString(),
-      products,
-      categories,
-      banners,
+      products: publishedProducts,
+      categories: activeCategories,
+      banners: activeBanners,
       settings: settings || null,
     };
 
