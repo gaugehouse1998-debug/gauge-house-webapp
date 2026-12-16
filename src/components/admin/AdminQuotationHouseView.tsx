@@ -13,7 +13,7 @@ interface AdminQuotationHouseViewProps {
 }
 
 type Section = 'requests' | 'contacts';
-type ContactFilter = 'all' | 'follow_up' | 'revise' | 'closed' | 'sent';
+type ContactFilter = 'all' | 'follow_up' | 'revise' | 'closed' | 'cancelled' | 'sent';
 
 const statusLabel: Record<QuotationRequest['status'], string> = {
   new: 'New',
@@ -22,6 +22,7 @@ const statusLabel: Record<QuotationRequest['status'], string> = {
   follow_up: 'Follow Up',
   revise: 'Revise Quotation',
   closed: 'Closed',
+  cancelled: 'Cancelled',
 };
 
 const statusClass: Record<QuotationRequest['status'], string> = {
@@ -31,6 +32,7 @@ const statusClass: Record<QuotationRequest['status'], string> = {
   follow_up: 'bg-orange-50 text-orange-800 border-orange-200',
   revise: 'bg-cyan-50 text-cyan-800 border-cyan-200',
   closed: 'bg-neutral-100 text-neutral-700 border-neutral-200',
+  cancelled: 'bg-red-50 text-red-800 border-red-200',
 };
 
 export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = ({ formatPrice, showNotification }) => {
@@ -68,6 +70,7 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
     setSavingId(row.id);
     try {
       await updateQuotationRequestInFirestore(row.id, draft.status, draft.notes);
+      setDrafts((previous) => ({ ...previous, [row.id]: { status: draft.status, notes: draft.notes } }));
       showNotification('success', `Quotation ${row.quotationNumber} updated.`);
     } catch (error: any) {
       showNotification('error', error?.message || 'Could not update quotation request.');
@@ -111,6 +114,7 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
     follow_up: requests.filter((row) => row.status === 'follow_up').length,
     revise: requests.filter((row) => row.status === 'revise').length,
     closed: requests.filter((row) => row.status === 'closed').length,
+    cancelled: requests.filter((row) => row.status === 'cancelled').length,
   };
 
   const makeWhatsAppUrl = (row: QuotationRequest) => {
@@ -138,6 +142,7 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
         <option value="follow_up">Follow Up</option>
         <option value="revise">Revise Quotation</option>
         <option value="closed">Closed</option>
+        <option value="cancelled">Cancelled</option>
       </select>
     </label>
   );
@@ -167,10 +172,11 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
         <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-xs text-neutral-500"><RefreshCw className="mx-auto mb-2 h-5 w-5 animate-spin" />Loading quotation requests…</div>
       ) : section === 'contacts' ? (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
             <div className="rounded-xl border border-orange-200 bg-orange-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-orange-800">Follow Up</p><strong className="mt-1 block text-2xl text-orange-950">{statusCounts.follow_up}</strong></div>
             <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-cyan-800">Revise Quotation</p><strong className="mt-1 block text-2xl text-cyan-950">{statusCounts.revise}</strong></div>
             <div className="rounded-xl border border-neutral-200 bg-neutral-100 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-neutral-600">Closed</p><strong className="mt-1 block text-2xl text-neutral-900">{statusCounts.closed}</strong></div>
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-red-800">Cancelled</p><strong className="mt-1 block text-2xl text-red-950">{statusCounts.cancelled}</strong></div>
           </div>
 
           <div className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-3 sm:flex-row">
@@ -183,6 +189,7 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
               <option value="follow_up">Follow Up</option>
               <option value="revise">Revise Quotation</option>
               <option value="closed">Closed</option>
+              <option value="cancelled">Cancelled</option>
               <option value="sent">Quotation Sent</option>
             </select>
           </div>
