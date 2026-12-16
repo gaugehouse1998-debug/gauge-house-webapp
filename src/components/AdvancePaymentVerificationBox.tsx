@@ -166,8 +166,8 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
         text: 'Payment notification sent with your unique order reference. Gauge House accounts staff will check the bank credit before approval.',
       });
     } catch (error: any) {
-      console.error('TID notification failed:', error);
-      setMessage({ type: 'error', text: error?.message || 'Could not send your TID. Please try again.' });
+      console.error('Payment notification failed:', error);
+      setMessage({ type: 'error', text: error?.message || 'Could not send your payment notification. Please try again.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -321,7 +321,13 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
                 <strong className="text-2xl font-black text-orange-700">{formatPrice(currentOrder.total)}</strong>
                 <p className="mt-1 text-[10px] leading-relaxed text-orange-900">Enter this exact amount in your banking app if the QR does not prefill it. Please check the beneficiary name before sending.</p>
               </div>
-              {activeBank.instructions && <p className="text-[11px] leading-relaxed text-neutral-600">{activeBank.instructions}</p>}
+              {activeBank.instructions && !/\b(?:TID|transaction id)\b/i.test(activeBank.instructions) ? (
+                <p className="text-[11px] leading-relaxed text-neutral-600">{activeBank.instructions}</p>
+              ) : (
+                <p className="text-[11px] leading-relaxed text-neutral-600">
+                  Transfer the exact amount. Your invoice has a unique Gauge House payment reference. Where your banking app allows payment remarks, paste this reference there too, then press “I Have Sent Payment”.
+                </p>
+              )}
             </div>
 
             <div className="flex flex-col items-center justify-center rounded-xl border border-neutral-200 bg-white p-3 text-center">
@@ -387,13 +393,18 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
 
             <div>
               <label className="mb-1 block text-xs font-bold text-neutral-700">Your unique order payment reference</label>
-              <input
-                readOnly
-                value={paymentReference}
-                aria-label="Unique order payment reference"
-                className="w-full rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-3 font-mono text-sm font-extrabold tracking-wide text-emerald-900"
-              />
-              <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">This code identifies your invoice inside Gauge House. It is not the bank's transaction ID.</p>
+              <div className="flex gap-2">
+                <input
+                  readOnly
+                  value={paymentReference}
+                  aria-label="Unique order payment reference"
+                  className="min-w-0 flex-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-3 font-mono text-sm font-extrabold tracking-wide text-emerald-900"
+                />
+                <button type="button" onClick={() => handleCopy(paymentReference, 'paymentReference')} className="shrink-0 rounded-xl border border-emerald-200 bg-white px-3 text-xs font-bold text-emerald-800">
+                  {copiedKey === 'paymentReference' ? 'Copied' : 'Copy'}
+                </button>
+              </div>
+              <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">This code identifies your invoice inside Gauge House. It is not a bank TID. Paste it into bank payment remarks when that option is available.</p>
             </div>
 
 
