@@ -2,12 +2,10 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Helper functions
     function isSignedIn() {
       return request.auth != null;
     }
 
-    // Strict admin verification: Email must match authorized admin, or user has admin role in admins/admin_users
     function isAuthorizedAdmin() {
       return isSignedIn() && (
         ('email' in request.auth.token && request.auth.token.email.matches('(?i)gaugehouse1998@gmail\\.com')) ||
@@ -22,72 +20,67 @@ service cloud.firestore {
       );
     }
 
-    // Test connection probe (per Firebase skill guidelines)
     match /test/{testId} {
       allow read: if true;
     }
 
-    // Default deny
+    // Default deny. More specific collection rules below grant the required access.
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Products: public can read, only authorized admin can write
     match /products/{productId} {
       allow read: if true;
       allow write: if isAuthorizedAdmin();
     }
 
-    // Categories: public can read, only authorized admin can write
     match /categories/{categoryId} {
       allow read: if true;
       allow write: if isAuthorizedAdmin();
     }
 
-    // Banners: public can read, only authorized admin can write
     match /banners/{bannerId} {
       allow read: if true;
       allow write: if isAuthorizedAdmin();
     }
 
-    // Customer quotation requests: public create, administrator-only read/update/delete.
     match /quotation_requests/{quotationId} {
       allow create: if request.resource.data.quotationNumber is string &&
-                       request.resource.data.customerName is string &&
-                       request.resource.data.customerEmail is string &&
-                       request.resource.data.customerPhone is string &&
-                       request.resource.data.items is list &&
-                       request.resource.data.subtotal is number &&
-                       request.resource.data.total is number &&
-                       request.resource.data.status == 'new';
+        request.resource.data.customerName is string &&
+        request.resource.data.customerEmail is string &&
+        request.resource.data.customerPhone is string &&
+        request.resource.data.items is list &&
+        request.resource.data.subtotal is number &&
+        request.resource.data.total is number &&
+        request.resource.data.status == 'new';
       allow read, update, delete: if isAuthorizedAdmin();
     }
 
-    // Orders
     match /orders/{orderId} {
-      // Anyone can create an order (customer checkout)
       allow create: if request.resource.data.orderNumber is string &&
-                       request.resource.data.total is number;
-      // Authorized admin can read, update, and delete all orders
-      allow read, delete: if isAuthorizedAdmin();
-      // Authorized admin can update anything (status, paymentStatus, approve, reject)
-      allow update: if isAuthorizedAdmin();
-      // Customer can read order on confirmation page or if their uid matches
+        request.resource.data.total is number;
       allow read: if true;
-      // Customer/guest can update order to submit payment proof slip
-      allow update: if (
-        isAuthorizedAdmin() ||
-        (
-          request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-            'paymentStatus', 'transactionId', 'paidAmount', 'paymentProofUrl',
-            'paymentSubmittedAt', 'paymentNotes', 'paymentReference', 'paymentChannel', 'chequeNumber', 'selectedBankAccountId', 'selectedBankName', 'updatedAt'
-          ]) &&
-          request.resource.data.paymentStatus == 'pending_verification'
-        )
+      allow read, delete: if isAuthorizedAdmin();
+      allow update: if isAuthorizedAdmin() || (
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'paymentStatus',
+          'transactionId',
+          'paidAmount',
+          'paymentProofUrl',
+          'paymentSubmittedAt',
+          'paymentNotes',
+          'paymentReference',
+          'paymentChannel',
+          'chequeNumber',
+          'selectedBankAccountId',
+          'selectedBankName',
+          'updatedAt'
+        ]) &&
+        request.resource.data.paymentStatus == 'pending_verification'
       );
     }
 
-    // Anonymous traffic analytics: create-only, aggregate page/session data, no email or account identifiers.
+    // Consent-based anonymous page views only. No email, account ID or password is accepted here.
     match /website_visits/{visitId} {
       allow create: if request.resource.data.keys().hasOnly([
           'month', 'sessionId', 'pagePath', 'consentGiven', 'createdAt'
@@ -96,126 +89,26 @@ service cloud.firestore {
           'month', 'sessionId', 'pagePath', 'consentGiven', 'createdAt'
         ]) &&
         request.resource.data.month is string &&
-        request.resource.data.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])    match /payment_accounts/{accountId} {
-      allow read: if true;
-      allow write: if isAuthorizedAdmin();
-    }
-
-    // Customers database & leads: private to user and authorized admin
-    match /users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || isAuthorizedAdmin());
-      allow create: if isSignedIn() && (
-        (request.auth.uid == userId && (!('role' in request.resource.data) || request.resource.data.role == 'customer')) ||
-        isAuthorizedAdmin()
-      );
-      allow update: if isSignedIn() && (
-        (request.auth.uid == userId && (!('role' in request.resource.data) || request.resource.data.role == 'customer')) ||
-        isAuthorizedAdmin()
-      );
-      allow delete: if isSignedIn() && (request.auth.uid == userId || isAuthorizedAdmin());
-    }
-
-    // Settings
-    match /settings/{documentId} {
-      allow read: if true;
-      allow write: if isAuthorizedAdmin();
-    }
-
-    // Uploaded media metadata & durable storage: public/signedIn can read, admin or customer can write proof
-    match /uploaded_media/{mediaId} {
-      allow read: if true;
-      allow write: if isAuthorizedAdmin() || request.resource.data.folder == 'payment_proofs';
-    }
-
-    // Admin users list: strictly restricted to authorized admin
-    match /admin_users/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAuthorizedAdmin());
-      allow write: if isSignedIn() && (
-        (request.auth.uid == uid && ('email' in request.auth.token && request.auth.token.email.matches('(?i)gaugehouse1998@gmail\\.com'))) ||
-        isAuthorizedAdmin()
-      );
-    }
-
-    // Admins collection: strictly restricted to authorized admin
-    match /admins/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAuthorizedAdmin());
-      allow write: if isSignedIn() && (
-        (request.auth.uid == uid && ('email' in request.auth.token && request.auth.token.email.matches('(?i)gaugehouse1998@gmail\\.com'))) ||
-        isAuthorizedAdmin()
-      );
-    }
-  }
-}
-
-) &&
+        request.resource.data.month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$') &&
         request.resource.data.sessionId is string &&
         request.resource.data.sessionId.size() <= 80 &&
         request.resource.data.pagePath is string &&
         request.resource.data.pagePath.size() <= 180 &&
         request.resource.data.consentGiven == true &&
         request.resource.data.createdAt == request.time;
-      allow read: if isAuthorizedAdmin();
-      allow update, delete: if isAuthorizedAdmin();
+      allow read, update, delete: if isAuthorizedAdmin();
     }
 
-    // Visitor email addresses are saved only after the visitor explicitly opts in.
+    // Customer email is stored only after an explicit email signup action.
     match /marketing_leads/{leadId} {
       allow create: if request.resource.data.keys().hasOnly([
           'email', 'source', 'consentGiven', 'status', 'createdAt'
         ]) &&
+        request.resource.data.keys().hasAll([
+          'email', 'source', 'consentGiven', 'status', 'createdAt'
+        ]) &&
         request.resource.data.email is string &&
-        request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+    match /payment_accounts/{accountId} {
-      allow read: if true;
-      allow write: if isAuthorizedAdmin();
-    }
-
-    // Customers database & leads: private to user and authorized admin
-    match /users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || isAuthorizedAdmin());
-      allow create: if isSignedIn() && (
-        (request.auth.uid == userId && (!('role' in request.resource.data) || request.resource.data.role == 'customer')) ||
-        isAuthorizedAdmin()
-      );
-      allow update: if isSignedIn() && (
-        (request.auth.uid == userId && (!('role' in request.resource.data) || request.resource.data.role == 'customer')) ||
-        isAuthorizedAdmin()
-      );
-      allow delete: if isSignedIn() && (request.auth.uid == userId || isAuthorizedAdmin());
-    }
-
-    // Settings
-    match /settings/{documentId} {
-      allow read: if true;
-      allow write: if isAuthorizedAdmin();
-    }
-
-    // Uploaded media metadata & durable storage: public/signedIn can read, admin or customer can write proof
-    match /uploaded_media/{mediaId} {
-      allow read: if true;
-      allow write: if isAuthorizedAdmin() || request.resource.data.folder == 'payment_proofs';
-    }
-
-    // Admin users list: strictly restricted to authorized admin
-    match /admin_users/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAuthorizedAdmin());
-      allow write: if isSignedIn() && (
-        (request.auth.uid == uid && ('email' in request.auth.token && request.auth.token.email.matches('(?i)gaugehouse1998@gmail\\.com'))) ||
-        isAuthorizedAdmin()
-      );
-    }
-
-    // Admins collection: strictly restricted to authorized admin
-    match /admins/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAuthorizedAdmin());
-      allow write: if isSignedIn() && (
-        (request.auth.uid == uid && ('email' in request.auth.token && request.auth.token.email.matches('(?i)gaugehouse1998@gmail\\.com'))) ||
-        isAuthorizedAdmin()
-      );
-    }
-  }
-}
-
-) &&
+        request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
         request.resource.data.source == 'website_footer_opt_in' &&
         request.resource.data.consentGiven == true &&
         request.resource.data.status == 'subscribed' &&
@@ -223,22 +116,19 @@ service cloud.firestore {
       allow read, update, delete: if isAuthorizedAdmin();
     }
 
-    // A hashed-email tombstone survives customer data deletion and is checked at sign-in.
-    // Customers can only read the block record matching their authenticated email; admins manage all entries.
+    // Hashed email tombstones permanently prevent a deleted customer from re-registering.
+    // Authenticated customers can only get a known hash document; listing remains admin-only.
     match /blocked_customer_accounts/{emailHash} {
-      allow get: if isAuthorizedAdmin() ||
-        (isSignedIn() && (resource == null || request.auth.token.email == resource.data.email));
+      allow get: if isAuthorizedAdmin() || isSignedIn();
       allow list: if isAuthorizedAdmin();
       allow create, update, delete: if isAuthorizedAdmin();
     }
 
-    // Payment / Bank Accounts: customers can read accounts to pay, only authorized admin can manage
     match /payment_accounts/{accountId} {
       allow read: if true;
       allow write: if isAuthorizedAdmin();
     }
 
-    // Customers database & leads: private to user and authorized admin
     match /users/{userId} {
       allow read: if isSignedIn() && (request.auth.uid == userId || isAuthorizedAdmin());
       allow create: if isSignedIn() && (
@@ -252,19 +142,16 @@ service cloud.firestore {
       allow delete: if isSignedIn() && (request.auth.uid == userId || isAuthorizedAdmin());
     }
 
-    // Settings
     match /settings/{documentId} {
       allow read: if true;
       allow write: if isAuthorizedAdmin();
     }
 
-    // Uploaded media metadata & durable storage: public/signedIn can read, admin or customer can write proof
     match /uploaded_media/{mediaId} {
       allow read: if true;
       allow write: if isAuthorizedAdmin() || request.resource.data.folder == 'payment_proofs';
     }
 
-    // Admin users list: strictly restricted to authorized admin
     match /admin_users/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAuthorizedAdmin());
       allow write: if isSignedIn() && (
@@ -273,7 +160,6 @@ service cloud.firestore {
       );
     }
 
-    // Admins collection: strictly restricted to authorized admin
     match /admins/{uid} {
       allow read: if isSignedIn() && (request.auth.uid == uid || isAuthorizedAdmin());
       allow write: if isSignedIn() && (
@@ -283,4 +169,3 @@ service cloud.firestore {
     }
   }
 }
-
