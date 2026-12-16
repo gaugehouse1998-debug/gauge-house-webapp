@@ -801,7 +801,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         const customerEmail = customer?.email;
 
         // Permanently delete user document, personal contact data, customer orders, and payment proofs
-        const res = await deleteCustomerPermanently(deleteModal.id, customerEmail);
+        const res = await deleteCustomerPermanently(deleteModal.id, customerEmail, true);
 
         // Remove customer from state immediately
         setCustomers((prev) => prev.filter((c) => c.uid !== deleteModal.id));
