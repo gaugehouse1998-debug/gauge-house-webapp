@@ -31,6 +31,7 @@ import {
   generateBreadcrumbSchema,
   generateFAQSchema,
   slugify,
+  getProductRoute,
 } from '../utils/seo';
 import { AdBanner } from './AdBanner';
 
@@ -260,12 +261,13 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
   const seoMeta = useMemo(() => generateProductSEO(product), [product]);
   const productSchema = useMemo(() => generateProductSchema(product), [product]);
   const categorySlug = slugify(product.category);
+  const productRoute = getProductRoute(product);
   const breadcrumbSchema = useMemo(() => generateBreadcrumbSchema([
     { name: 'Home', url: '/' },
     { name: 'Catalog', url: '/catalog' },
     { name: product.category, url: `/category/${categorySlug}` },
-    { name: product.title, url: `/product/${product.slug}` },
-  ]), [product, categorySlug]);
+    { name: product.title, url: productRoute },
+  ]), [product, categorySlug, productRoute]);
 
   const productFaqs = useMemo(() => [
     {
@@ -294,7 +296,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
       <SEOHead
         title={seoMeta.title}
         description={seoMeta.description}
-        canonicalPath={`/product/${product.slug}`}
+        canonicalPath={productRoute}
         imageUrl={seoMeta.imageUrl}
         type="product"
         jsonLd={combinedSchemas}
@@ -821,7 +823,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
                 <ProductCard
                   key={rel.id}
                   product={rel}
-                  onNavigate={(slug) => navigate(`/product/${slug}`)}
+                  onNavigate={navigate}
                 />
               ))}
             </div>
