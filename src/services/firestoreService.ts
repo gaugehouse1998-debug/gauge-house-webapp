@@ -615,6 +615,8 @@ export async function submitOrderPaymentProof(
     paymentReference?: string;
     paidAmount?: number;
     paymentNotes?: string;
+    paymentChannel?: 'online_payment' | 'cheque_deposit';
+    chequeNumber?: string;
     selectedBankAccountId?: string;
     selectedBankName?: string;
   }
@@ -627,6 +629,8 @@ export async function submitOrderPaymentProof(
       paymentSubmittedAt: now,
       transactionId: paymentData.transactionId ? paymentData.transactionId.trim() : '',
       paymentReference: paymentData.paymentReference?.trim() || '',
+      paymentChannel: paymentData.paymentChannel || 'online_payment',
+      chequeNumber: paymentData.chequeNumber?.trim() || '',
       paidAmount: paymentData.paidAmount !== undefined ? Number(paymentData.paidAmount) : undefined,
       paymentNotes: paymentData.paymentNotes?.trim() || '',
       selectedBankAccountId: paymentData.selectedBankAccountId || '',
