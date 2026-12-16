@@ -14,7 +14,7 @@ export const AnalyticsConsentBanner: React.FC<AnalyticsConsentBannerProps> = ({ 
       <div className="min-w-0 flex-1">
         <h2 className="text-sm font-extrabold text-neutral-900">Help us improve Gauge House</h2>
         <p className="mt-1 text-xs leading-relaxed text-neutral-600">
-          With your permission, we record anonymous page views and session counts for monthly traffic reports. This analytics record does not contain your Gmail address, password or payment details. You can decline and still use the website.
+          With your permission, we count anonymous live website sessions and page views for monthly traffic reports. The live visitor panel refreshes while your tab is active. This record does not contain your Gmail address, password or payment details. You can decline and still use the website.
         </p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => onChoose('accepted')} className="rounded-lg bg-orange-600 px-4 py-2 text-xs font-bold text-white hover:bg-orange-700">Allow anonymous analytics</button>
