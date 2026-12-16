@@ -13,7 +13,6 @@ import {
   Star,
   RefreshCw,
   Info,
-  UploadCloud,
   QrCode,
   X
 } from 'lucide-react';
