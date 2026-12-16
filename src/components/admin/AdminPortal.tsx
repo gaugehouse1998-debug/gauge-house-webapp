@@ -2891,6 +2891,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                       </span>
                     </div>
 
+                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-[11px] leading-relaxed text-amber-950">
+                      <strong>Bank statement check required:</strong> A customer click, transaction ID, or uploaded screenshot is not proof that funds reached Gauge House. Confirm the actual credit, beneficiary, amount, and transaction reference in the bank account before selecting Verify Payment.
+                    </div>
+
                     {/* Mismatch Alert or Match Confirmation */}
                     {typeof inspectingOrder.paidAmount === 'number' && inspectingOrder.paidAmount > 0 ? (
                       Math.abs(inspectingOrder.paidAmount - inspectingOrder.total) > 0.01 ? (
@@ -2908,7 +2912,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                       ) : (
                         <div className="p-2 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-900 flex items-center gap-2 text-xs font-semibold">
                           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                          <span>Exact Match: Paid amount matches order total.</span>
+                          <span>Customer-reported amount matches the order total. Bank credit still needs manual confirmation.</span>
                         </div>
                       )
                     ) : null}
@@ -2979,7 +2983,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                         className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Verify Payment</span>
+                        <span>Approve after Bank Check</span>
                       </button>
 
                       <button
