@@ -24,7 +24,7 @@ import { useAuth } from '../context/AuthContext';
 import { createOrderInFirestore } from '../services/firestoreService';
 import { Order, CustomerInfo, PaymentMethod, DeliveryMethodType } from '../types';
 import { calculateCartTotalWeight, calculateDeliveryFee, getAvailableDeliveryOptions } from '../utils/delivery';
-import { getBillableShippingWeight, isCartItemGlycerineShippingEligible } from '../utils/glycerineShipping';
+import { getBillableShippingWeight, isCartItemGlycerineShippingEligible, isGlycerineShippingEligible } from '../utils/glycerineShipping';
 import { AdBanner } from './AdBanner';
 
 interface CheckoutPageProps {
@@ -34,7 +34,7 @@ interface CheckoutPageProps {
 
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuccess }) => {
   const { items, subtotal, clearCart } = useCart();
-  const { formatPrice, settings, activePaymentAccounts, defaultPaymentAccount } = useStore();
+  const { formatPrice, settings, activePaymentAccounts, products } = useStore();
   const {
     user,
     customerProfile,
@@ -103,9 +103,18 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   }, [gstSelected, activePaymentAccounts, selectedPaymentAccountId]);
 
   const totalWeight = calculateCartTotalWeight(items);
-  const eligibleGlycerineItems = items.filter(isCartItemGlycerineShippingEligible);
+  const itemsWithGlycerineEligibility = items.map((item) => {
+    const liveProduct = products.find((product) => product.id === item.productId);
+    return {
+      ...item,
+      glycerineShippingEligible: liveProduct
+        ? isGlycerineShippingEligible(liveProduct, item.selectedVariant?.attributes)
+        : isCartItemGlycerineShippingEligible(item),
+    };
+  });
+  const eligibleGlycerineItems = itemsWithGlycerineEligibility.filter(isCartItemGlycerineShippingEligible);
   const hasMagnehelicItems = items.some((item) => /magnehelic/i.test(item.productTitle));
-  const tcsBillableWeight = getBillableShippingWeight(items, glycerineRequired, 'door_to_door');
+  const tcsBillableWeight = getBillableShippingWeight(itemsWithGlycerineEligibility, glycerineRequired, 'door_to_door');
 
   const [selectedDeliveryMethod, setSelectedDeliveryMethod] = useState<DeliveryMethodType>(() => {
     try {
@@ -260,7 +269,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
         customerCity: customer.city.trim(),
         customerType: 'registered',
         totalAmount: grandTotal,
-        items,
+        items: itemsWithGlycerineEligibility,
         subtotal,
         shipping: shippingFee,
         total: grandTotal,
