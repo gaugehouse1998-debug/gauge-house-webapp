@@ -44,16 +44,78 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
 
   const activeBanner = activeBanners[currentBannerIdx];
 
-  // Use real published product records for the scroll showcase, preferring featured items.
+  // Keep the cinematic showcase focused on the two requested real catalogue products.
   const showcaseProducts = useMemo(() => {
-    const seen = new Set<string>();
-    return [...featuredProducts, ...publishedProducts]
-      .filter((product) => {
-        if (!product.images?.[0] || seen.has(product.id)) return false;
-        seen.add(product.id);
-        return true;
-      })
-      .slice(0, 3);
+    const candidates = [...featuredProducts, ...publishedProducts].filter(
+      (product, index, all) =>
+        all.findIndex((item) => item.id === product.id) === index &&
+        product.published !== false &&
+        product.isSample !== true &&
+        Boolean(product.images?.[0]),
+    );
+
+    const isMagnehelic = (product: (typeof candidates)[number]) => {
+      const searchable = [
+        product.title,
+        product.category,
+        product.brand,
+        product.slug,
+        product.sku,
+        ...(product.tags || []),
+      ].join(' ').toLowerCase().replace(/\\s+/g, '');
+      return searchable.includes('magnehelic') || searchable.includes('megnahelic');
+    };
+
+    const fourInchPattern = /(?:\\b4\\s*-?\\s*(?:inches?|in\\.?)\\b|\\b4\\s*["″]|\\b100\\s*mm\\b)/i;
+    const isDialDimension = (key: string) => /dial|face|bezel|diameter/i.test(key) || /^size$/i.test(key);
+
+    const isFourInchDial = (product: (typeof candidates)[number]) => {
+      const specificationMatch = Object.entries(product.specifications || {}).some(
+        ([key, value]) => isDialDimension(key) && fourInchPattern.test(String(value)),
+      );
+      const dimensionMatch = (product.variantDimensions || []).some(
+        (dimension) =>
+          isDialDimension(dimension.name) &&
+          dimension.options.some((option) => fourInchPattern.test(option)),
+      );
+      const variantMatch = (product.variants || []).some(
+        (variant) =>
+          variant.enabled &&
+          Object.entries(variant.attributes || {}).some(
+            ([key, value]) => isDialDimension(key) && fourInchPattern.test(value),
+          ),
+      );
+      const titleMatch = fourInchPattern.test(product.title || '');
+      return specificationMatch || dimensionMatch || variantMatch || titleMatch;
+    };
+
+    const fourInchProduct = candidates.find(
+      (product) => !isMagnehelic(product) && isFourInchDial(product),
+    );
+    const magnehelicProduct = candidates.find(isMagnehelic);
+
+    const fourInchVariant = fourInchProduct?.variants?.find(
+      (variant) =>
+        variant.enabled &&
+        Object.entries(variant.attributes || {}).some(
+          ([key, value]) => isDialDimension(key) && fourInchPattern.test(value),
+        ),
+    );
+
+    const selected = [
+      fourInchProduct
+        ? {
+            ...fourInchProduct,
+            images: [
+              fourInchVariant?.image || fourInchProduct.images[0],
+              ...fourInchProduct.images.slice(1),
+            ],
+          }
+        : undefined,
+      magnehelicProduct,
+    ].filter((product): product is NonNullable<typeof product> => Boolean(product));
+
+    return selected;
   }, [featuredProducts, publishedProducts]);
 
   const handleWhatsApp = () => {
@@ -105,6 +167,13 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         description="Gauge House is Pakistan's leading industrial instrumentation supplier based in Brandreth Road, Lahore. Stocking certified pressure gauges, transmitters, temperature gauges, and WIKA products."
         canonicalPath="/"
         jsonLd={homeSchemas}
+      />
+
+      {/* First thing below the site header: focused, scroll-driven 4-inch + Magnehelic showcase */}
+      <ScrollBased3DShowcase
+        products={showcaseProducts}
+        navigate={navigate}
+        formatPrice={formatPrice}
       />
 
       {/* Website Top Responsive Advertisement */}
@@ -223,13 +292,6 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           </div>
         </div>
       </section>
-
-      {/* Scroll-driven cinematic product showcase */}
-      <ScrollBased3DShowcase
-        products={showcaseProducts}
-        navigate={navigate}
-        formatPrice={formatPrice}
-      />
 
       {/* ========================================================= */}
       {/* 2. VALUE PROPOSITIONS / WHY GAUGE HOUSE */}
