@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Gauge, MapPin, Phone, Mail, Clock, ShieldCheck, ArrowUpRight, Lock, BookOpen, ExternalLink } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useAuth } from '../context/AuthContext';
 import { SEOLink } from './SEOLink';
+import { createMarketingLeadInFirestore } from '../services/firestoreService';
 
 interface FooterProps {
   navigate: (route: string) => void;
@@ -11,10 +12,31 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({ navigate }) => {
   const { settings, activeCategories } = useStore();
   const { user, isAdmin } = useAuth();
+  const [updatesEmail, setUpdatesEmail] = useState('');
+  const [updatesConsent, setUpdatesConsent] = useState(false);
+  const [updatesSubmitting, setUpdatesSubmitting] = useState(false);
+  const [updatesMessage, setUpdatesMessage] = useState('');
 
   const handleWhatsApp = (phone?: string) => {
     const p = phone?.replace(/[^0-9]/g, '') || '923354499186';
     window.open(`https://wa.me/${p}`, '_blank');
+  };
+
+  const handleUpdatesSignup = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!updatesConsent || updatesSubmitting) return;
+    setUpdatesSubmitting(true);
+    setUpdatesMessage('');
+    try {
+      await createMarketingLeadInFirestore(updatesEmail);
+      setUpdatesEmail('');
+      setUpdatesConsent(false);
+      setUpdatesMessage('Thank you. Your email has been saved with your permission.');
+    } catch (error: any) {
+      setUpdatesMessage(error?.message || 'Could not save your email. Please try again.');
+    } finally {
+      setUpdatesSubmitting(false);
+    }
   };
 
   return (
@@ -205,6 +227,26 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
             </div>
           </div>
         </div>
+
+        <section className="my-8 rounded-2xl border border-neutral-800 bg-neutral-900/70 p-5 sm:p-6">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(280px,420px)] md:items-center">
+            <div>
+              <h3 className="text-sm font-extrabold text-white">Gauge House Product &amp; Quotation Updates</h3>
+              <p className="mt-1 text-xs leading-relaxed text-neutral-400">Enter your email voluntarily to receive occasional product and procurement updates. This is optional and does not affect shopping or quotations.</p>
+            </div>
+            <form onSubmit={handleUpdatesSignup} className="space-y-2">
+              <div className="flex gap-2">
+                <input type="email" required value={updatesEmail} onChange={(event) => setUpdatesEmail(event.target.value)} placeholder="Your email address" className="min-w-0 flex-1 rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-xs text-white placeholder:text-neutral-500 outline-none focus:border-orange-500" />
+                <button type="submit" disabled={!updatesConsent || updatesSubmitting} className="shrink-0 rounded-lg bg-orange-600 px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{updatesSubmitting ? 'Saving…' : 'Subscribe'}</button>
+              </div>
+              <label className="flex items-start gap-2 text-[10px] leading-relaxed text-neutral-400">
+                <input type="checkbox" checked={updatesConsent} onChange={(event) => setUpdatesConsent(event.target.checked)} className="mt-0.5 accent-orange-600" />
+                <span>I agree that Gauge House may save this email address and send me product/quotation updates. I can contact Gauge House to unsubscribe.</span>
+              </label>
+              {updatesMessage && <p role="status" className="text-[10px] text-emerald-300">{updatesMessage}</p>}
+            </form>
+          </div>
+        </section>
 
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
