@@ -25,6 +25,7 @@ import {
   Database,
   Layers,
   FileSpreadsheet,
+  FileText,
   Lock,
   Mail,
   EyeOff,
