@@ -187,7 +187,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
       addItem(product, singleQuantity);
       setNotification(`Added ${singleQuantity} unit(s) to cart!`);
       setTimeout(() => setNotification(null), 2500);
-      if (goToCheckout) navigate('/checkout');
+      if (goToCheckout) {
+        try { sessionStorage.setItem('gauge_house_buy_now_choice', '1'); } catch {}
+        navigate('/checkout');
+      }
       return;
     }
 
@@ -214,6 +217,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
     setTimeout(() => setNotification(null), 3000);
 
     if (goToCheckout) {
+      try { sessionStorage.setItem('gauge_house_buy_now_choice', '1'); } catch {}
       navigate('/checkout');
     }
   };
