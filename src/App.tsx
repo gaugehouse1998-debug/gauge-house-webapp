@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { StoreProvider, useStore } from './context/StoreContext';
@@ -22,11 +22,31 @@ import { SearchModal } from './components/SearchModal';
 import { QuickViewModal } from './components/QuickViewModal';
 import { GoogleReviewNudge } from './components/GoogleReviewNudge';
 import { Product, Order } from './types';
-import { seedDefaultCategories } from './services/firestoreService';
+import { recordWebsitePageView, seedDefaultCategories } from './services/firestoreService';
+import { AnalyticsConsentBanner } from './components/AnalyticsConsentBanner';
 
 function MainApp() {
   const { publishedProducts, categories, loading } = useStore();
   const { user, isAdmin, loading: authLoading } = useAuth();
+  const [analyticsConsent, setAnalyticsConsent] = useState<'unset' | 'accepted' | 'rejected'>(() => {
+    try {
+      const saved = window.localStorage.getItem('gh_analytics_consent');
+      return saved === 'accepted' || saved === 'rejected' ? saved : 'unset';
+    } catch {
+      return 'unset';
+    }
+  });
+  const analyticsSessionId = useRef('');
+  const lastTrackedRoute = useRef('');
+
+  const chooseAnalyticsConsent = (choice: 'accepted' | 'rejected') => {
+    try {
+      window.localStorage.setItem('gh_analytics_consent', choice);
+    } catch {
+      // The consent choice remains active for the current app session.
+    }
+    setAnalyticsConsent(choice);
+  };
 
   const normalizeRoute = (rawRoute: string): string => {
     let route = (rawRoute || '').trim();
@@ -82,6 +102,33 @@ function MainApp() {
     }
     return normalizeRoute(window.location.pathname || '/');
   });
+
+  // Store one anonymous page-view record per route transition only after analytics consent.
+  useEffect(() => {
+    const isAdminPage = currentRoute === '/admin' || currentRoute.startsWith('/admin/');
+    if (analyticsConsent !== 'accepted' || isAdminPage || authLoading) return;
+    const safePath = currentRoute.split('?')[0] || '/';
+    if (lastTrackedRoute.current === safePath) return;
+    lastTrackedRoute.current = safePath;
+
+    try {
+      if (!analyticsSessionId.current) {
+        const storedSession = window.sessionStorage.getItem('gh_analytics_session');
+        analyticsSessionId.current = storedSession || window.crypto.randomUUID();
+        window.sessionStorage.setItem('gh_analytics_session', analyticsSessionId.current);
+      }
+      const now = new Date();
+      const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      void recordWebsitePageView({
+        id: window.crypto.randomUUID(),
+        month,
+        sessionId: analyticsSessionId.current,
+        pagePath: safePath,
+      });
+    } catch (error) {
+      console.warn('Anonymous analytics could not start in this browser:', error);
+    }
+  }, [analyticsConsent, currentRoute, authLoading]);
 
   // Modals & temporary views state
   const [searchOpen, setSearchOpen] = useState(false);
@@ -404,6 +451,11 @@ function MainApp() {
 
       {/* Customer Footer (hidden on Admin route) */}
       {!isAdminRoute && <Footer navigate={navigate} />}
+
+      {/* Anonymous traffic measurement is opt-in and excludes email/password details. */}
+      {!isAdminRoute && analyticsConsent === 'unset' && (
+        <AnalyticsConsentBanner onChoose={chooseAnalyticsConsent} />
+      )}
 
       {/* Google review reminder for storefront visitors */}
       {!isAdminRoute && <GoogleReviewNudge />}
