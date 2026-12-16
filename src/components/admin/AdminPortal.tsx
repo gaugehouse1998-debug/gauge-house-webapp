@@ -802,29 +802,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         const customer = customers.find((c) => c.uid === deleteModal.id);
         const customerEmail = customer?.email;
 
-        // Permanently delete user document, personal contact data, customer orders, and payment proofs
-        const res = await blockAndDeleteCustomerAccount(deleteModal.id, customerEmail || '');
+        // Remove the live customer profile and block the same email from creating or using another account.
+        // Historical orders, quotations and invoices remain available for CRM and accounting records.
+        await blockAndDeleteCustomerAccount(deleteModal.id, customerEmail || '');
 
-        // Remove customer from state immediately
         setCustomers((prev) => prev.filter((c) => c.uid !== deleteModal.id));
-
-        // Also purge any deleted customer orders from local state
-        if (res && res.deletedOrdersCount > 0) {
-          setOrders((prev) =>
-            prev.filter((o) => {
-              const ordUid = o.customerUid || o.customer?.userId;
-              const ordEmail = (o.customerEmail || o.customer?.email || '').toLowerCase().trim();
-              return (
-                ordUid !== deleteModal.id &&
-                (!customerEmail || ordEmail !== customerEmail.toLowerCase().trim())
-              );
-            })
-          );
-        }
 
         showNotification(
           'success',
-          `Customer account "${deleteModal.title}" and associated personal records permanently deleted from Firestore.`
+          `Customer account "${deleteModal.title}" deleted. This email is blocked from future sign-in; historical invoices and orders have been retained.`
         );
       }
 
