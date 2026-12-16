@@ -442,7 +442,7 @@ export async function createOrderInFirestore(
     const orderNumber = `GH-${currentYear}-${randomNum}`;
     const paymentReferenceSuffix = Math.random().toString(36).slice(2, 10).toUpperCase().padEnd(8, '0');
     const paymentReference = `GH-PAY-${currentYear}-${paymentReferenceSuffix}`;
-    const id = `order_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
+    const id = `order_${window.crypto.randomUUID()}`;
     const now = new Date().toISOString();
 
     const customerUid = orderData.customer?.userId || (orderData as any).customerUid || null;
