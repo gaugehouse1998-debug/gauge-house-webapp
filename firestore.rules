@@ -80,7 +80,7 @@ service cloud.firestore {
         (
           request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'paymentStatus', 'transactionId', 'paidAmount', 'paymentProofUrl',
-            'paymentSubmittedAt', 'paymentNotes', 'selectedBankAccountId', 'selectedBankName', 'updatedAt'
+            'paymentSubmittedAt', 'paymentNotes', 'paymentReference', 'selectedBankAccountId', 'selectedBankName', 'updatedAt'
           ]) &&
           request.resource.data.paymentStatus == 'pending_verification'
         )
