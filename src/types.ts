@@ -145,6 +145,7 @@ export interface PaymentAccount {
   branchName?: string; // e.g. "Main Boulevard Branch, Lahore"
   branchCode?: string; // e.g. "0201"
   instructions?: string; // Custom instructions for customer
+  qrCodeUrl?: string; // Bank-generated Raast / bank payment QR image shown during checkout
   active: boolean; // Shown in checkout/confirmation if active
   isDefault: boolean; // Pre-selected default account
   createdAt: string;
@@ -190,6 +191,7 @@ export interface Order {
   selectedBankName?: string;
   verifiedAt?: string;
   verifiedBy?: string;
+  deliveryEtaAt?: string; // Estimated delivery / pickup-ready target set when admin verifies payment
   rejectionReason?: string;
   rejectedAt?: string;
   notes?: string;
