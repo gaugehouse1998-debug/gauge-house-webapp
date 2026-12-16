@@ -66,13 +66,35 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
+      // Customers may place orders, but an already blocked account may not.
       allow create: if isCustomerSessionAllowed() &&
         request.resource.data.orderNumber is string &&
         request.resource.data.total is number;
-      allow read: if isAuthorizedAdmin() || isCustomerSessionAllowed();
+
+      // Admin can read all orders. Customers can read only their own order.
+      // Guest checkout supports exact-document lookup by the opaque order ID only;
+      // guests cannot list/query the orders collection.
+      allow get: if isAuthorizedAdmin() ||
+        resource.data.customerType == 'guest' ||
+        (isSignedIn() && (
+          request.auth.uid == resource.data.customerUid ||
+          request.auth.uid == resource.data.customer.userId
+        ));
+      allow list: if isAuthorizedAdmin() ||
+        (isSignedIn() && request.auth.uid == resource.data.customer.userId);
       allow delete: if isAuthorizedAdmin();
+
+      // Admin manages order status and verification. A customer/guest may only
+      // submit payment details against the exact order document they can access.
       allow update: if isAuthorizedAdmin() || (
         isCustomerSessionAllowed() &&
+        (
+          resource.data.customerType == 'guest' ||
+          (isSignedIn() && (
+            request.auth.uid == resource.data.customerUid ||
+            request.auth.uid == resource.data.customer.userId
+          ))
+        ) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'paymentStatus',
           'transactionId',
