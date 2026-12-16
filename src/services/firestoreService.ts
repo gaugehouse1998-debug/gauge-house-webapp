@@ -290,6 +290,8 @@ export async function createOrderInFirestore(
     const randomNum = Math.floor(100000 + Math.random() * 900000);
     const currentYear = new Date().getFullYear();
     const orderNumber = `GH-${currentYear}-${randomNum}`;
+    const paymentReferenceSuffix = Math.random().toString(36).slice(2, 10).toUpperCase().padEnd(8, '0');
+    const paymentReference = `GH-PAY-${currentYear}-${paymentReferenceSuffix}`;
     const id = `order_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`;
     const now = new Date().toISOString();
 
@@ -415,6 +417,7 @@ export async function createOrderInFirestore(
       id,
       orderId: id,
       orderNumber,
+      paymentReference,
       customerUid: customerUid || null,
       customerEmail: (orderData.customer?.email || '').toLowerCase().trim(),
       customerName: (orderData.customer?.fullName || '').trim(),
@@ -599,7 +602,8 @@ export async function updateQuotationRequestInFirestore(
 export async function submitOrderPaymentProof(
   orderId: string,
   paymentData: {
-    transactionId: string;
+    transactionId?: string;
+    paymentReference?: string;
     paidAmount?: number;
     paymentNotes?: string;
     selectedBankAccountId?: string;
@@ -613,6 +617,7 @@ export async function submitOrderPaymentProof(
       paymentStatus: 'pending_verification',
       paymentSubmittedAt: now,
       transactionId: paymentData.transactionId ? paymentData.transactionId.trim() : '',
+      paymentReference: paymentData.paymentReference?.trim() || '',
       paidAmount: paymentData.paidAmount !== undefined ? Number(paymentData.paidAmount) : undefined,
       paymentNotes: paymentData.paymentNotes?.trim() || '',
       selectedBankAccountId: paymentData.selectedBankAccountId || '',
