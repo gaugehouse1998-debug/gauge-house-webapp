@@ -12,7 +12,10 @@ import {
   AlertCircle,
   Star,
   RefreshCw,
-  Info
+  Info,
+  UploadCloud,
+  QrCode,
+  X
 } from 'lucide-react';
 import { PaymentAccount } from '../../types';
 import {
@@ -20,6 +23,7 @@ import {
   deletePaymentAccountInFirestore,
   seedDefaultPaymentAccountAction
 } from '../../services/firestoreService';
+import { uploadImageFile } from '../../lib/storageService';
 
 interface AdminBankAccountsViewProps {
   accounts: PaymentAccount[];
@@ -44,6 +48,9 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
   const [branchName, setBranchName] = useState('');
   const [branchCode, setBranchCode] = useState('');
   const [instructions, setInstructions] = useState('');
+  const [qrCodeUrl, setQrCodeUrl] = useState('');
+  const [isUploadingQr, setIsUploadingQr] = useState(false);
+  const [qrUploadError, setQrUploadError] = useState<string | null>(null);
   const [isActive, setIsActive] = useState(true);
   const [isDefault, setIsDefault] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -56,7 +63,9 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
     setIban('');
     setBranchName('');
     setBranchCode('');
-    setInstructions('Please transfer the exact order amount via Online Banking (1Link / Raast) or ATM Transfer. After transfer, submit your Transaction ID (TID) and payment receipt screenshot for verification.');
+    setInstructions('Scan the official bank QR or transfer the exact order amount. After payment, press “I Have Sent Payment” on the order page.');
+    setQrCodeUrl('');
+    setQrUploadError(null);
     setIsActive(true);
     setIsDefault(accounts.length === 0);
     setFormError(null);
@@ -72,6 +81,8 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
     setBranchName(acc.branchName || '');
     setBranchCode(acc.branchCode || '');
     setInstructions(acc.instructions || '');
+    setQrCodeUrl(acc.qrCodeUrl || '');
+    setQrUploadError(null);
     setIsActive(acc.active !== false);
     setIsDefault(Boolean(acc.isDefault));
     setFormError(null);
@@ -106,6 +117,7 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
         branchName: branchName.trim(),
         branchCode: branchCode.trim(),
         instructions: instructions.trim(),
+        qrCodeUrl: qrCodeUrl.trim(),
         active: isActive,
         isDefault: isDefault,
         createdAt: editingAccount?.createdAt,
@@ -118,6 +130,27 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
       setFormError(err?.message || 'Failed to save bank account to Firestore.');
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleQrCodeUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setQrUploadError(null);
+    setIsUploadingQr(true);
+    try {
+      const result = await uploadImageFile(
+        file,
+        'payment_qr_codes',
+        editingAccount?.id || `new_bank_${Date.now()}`,
+      );
+      setQrCodeUrl(result.url);
+      showNotification('success', 'Bank payment QR image uploaded. Save the account to publish it to checkout.');
+    } catch (err: any) {
+      setQrUploadError(err?.message || 'QR image upload failed.');
+    } finally {
+      setIsUploadingQr(false);
+      e.target.value = '';
     }
   };
 
@@ -317,6 +350,17 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
                       </span>
                     </div>
                   </div>
+
+                  {/* Official bank QR preview */}
+                  {acc.qrCodeUrl && (
+                    <div className="mt-3 flex items-center gap-3 rounded-lg border border-emerald-100 bg-emerald-50/60 p-3">
+                      <img src={acc.qrCodeUrl} alt={`${acc.bankName} payment QR`} className="h-20 w-20 rounded-lg border border-white bg-white object-contain p-1" referrerPolicy="no-referrer" />
+                      <div>
+                        <p className="text-xs font-bold text-emerald-800 flex items-center gap-1"><QrCode className="h-3.5 w-3.5" /> Bank QR is ready</p>
+                        <p className="text-[11px] text-emerald-700 mt-1">Customers can scan this official payment QR.</p>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Account Details Block */}
                   <div className="py-3.5 space-y-2.5 text-xs">
@@ -558,6 +602,48 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
                 </div>
               </div>
 
+              {/* Official Bank-generated payment QR */}
+              <div className="rounded-xl border border-cyan-200 bg-cyan-50/50 p-3.5 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <QrCode className="h-4 w-4 text-cyan-700" />
+                  <span className="text-xs font-bold text-neutral-800">Official Bank / Raast QR Code</span>
+                </div>
+                <p className="text-[11px] leading-relaxed text-neutral-600">
+                  Upload the QR image downloaded from your bank app. This must be the bank-issued payment QR, not a QR made from plain account text.
+                </p>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleQrCodeUpload}
+                  disabled={isUploadingQr}
+                  className="block w-full text-xs text-neutral-700 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-900 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-neutral-700"
+                />
+                {isUploadingQr && <p className="text-[11px] font-semibold text-cyan-800">Uploading QR image…</p>}
+                {qrUploadError && <p className="text-[11px] text-red-700">{qrUploadError}</p>}
+                {qrCodeUrl && (
+                  <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-white p-2.5">
+                    <img src={qrCodeUrl} alt="Bank payment QR preview" className="h-20 w-20 rounded-md object-contain" referrerPolicy="no-referrer" />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-bold text-emerald-700">QR image selected</p>
+                      <p className="text-[10px] text-neutral-500 break-all">This image will be shown to buyers for this bank account.</p>
+                      <button type="button" onClick={() => setQrCodeUrl('')} className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:text-red-800">
+                        <X className="h-3 w-3" /> Remove QR
+                      </button>
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <label className="mb-1 block text-[10px] font-bold uppercase text-neutral-500">Or paste an existing QR image URL</label>
+                  <input
+                    type="url"
+                    value={qrCodeUrl}
+                    onChange={(e) => setQrCodeUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-orange-500"
+                  />
+                </div>
+              </div>
+
               {/* Deposit Instructions */}
               <div>
                 <label className="block text-xs font-bold text-neutral-700 mb-1">
@@ -606,7 +692,7 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={isSaving}
+                  disabled={isSaving || isUploadingQr}
                   className="px-5 py-2 text-xs font-bold text-white bg-orange-600 hover:bg-orange-700 rounded-lg shadow-sm transition-colors cursor-pointer disabled:opacity-50"
                 >
                   {isSaving ? 'Saving...' : editingAccount ? 'Update Account' : 'Save Account'}
