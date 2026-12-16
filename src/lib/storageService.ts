@@ -188,7 +188,7 @@ export async function optimizeImage(
  */
 export async function uploadImageFile(
   file: File,
-  folder: 'products' | 'categories' | 'banners' | 'payment_proofs',
+  folder: 'products' | 'categories' | 'banners' | 'payment_proofs' | 'payment_qr_codes',
   itemId: string,
   onProgress?: (percent: number) => void
 ): Promise<UploadResult> {
@@ -203,10 +203,11 @@ export async function uploadImageFile(
   const isBanner = folder === 'banners';
   const isCategory = folder === 'categories';
   const isPaymentProof = folder === 'payment_proofs';
+  const isPaymentQr = folder === 'payment_qr_codes';
 
-  const maxWidth = isBanner ? 1600 : isCategory ? 600 : isPaymentProof ? 1200 : 800;
-  const maxHeight = isBanner ? 700 : isCategory ? 600 : isPaymentProof ? 1600 : 800;
-  const quality = isBanner ? 0.80 : isPaymentProof ? 0.75 : 0.78;
+  const maxWidth = isBanner ? 1600 : isCategory ? 600 : isPaymentProof ? 1200 : isPaymentQr ? 1200 : 800;
+  const maxHeight = isBanner ? 700 : isCategory ? 600 : isPaymentProof ? 1600 : isPaymentQr ? 1200 : 800;
+  const quality = isBanner ? 0.80 : isPaymentProof ? 0.75 : isPaymentQr ? 0.94 : 0.78;
 
   const { blob, dataUrl } = await optimizeImage(file, maxWidth, maxHeight, quality);
   if (onProgress) onProgress(35);
