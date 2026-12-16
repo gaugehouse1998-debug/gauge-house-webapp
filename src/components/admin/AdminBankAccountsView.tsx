@@ -20,7 +20,8 @@ import { PaymentAccount } from '../../types';
 import {
   savePaymentAccountInFirestore,
   deletePaymentAccountInFirestore,
-  seedDefaultPaymentAccountAction
+  seedDefaultPaymentAccountAction,
+  seedParusGstPaymentAccountAction
 } from '../../services/firestoreService';
 import { uploadImageFile } from '../../lib/storageService';
 import { GAUGE_HOUSE_PAYMENT_QR_DATA_URL } from '../../assets/gaugeHouseAssets';
@@ -39,6 +40,7 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [isDeletingId, setIsDeletingId] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [isSeedingParus, setIsSeedingParus] = useState(false);
 
   // Form states
   const [bankName, setBankName] = useState('');
@@ -217,6 +219,18 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
     }
   };
 
+  const handleSeedParusGstAccount = async () => {
+    setIsSeedingParus(true);
+    try {
+      await seedParusGstPaymentAccountAction();
+      showNotification('success', 'Parus Enterprises Allied Bank GST account saved. It is marked for GST invoices.');
+    } catch (err: any) {
+      showNotification('error', err?.message || 'Could not save Parus Enterprises GST account.');
+    } finally {
+      setIsSeedingParus(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Top Header Card */}
@@ -237,7 +251,15 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+          <button
+            onClick={handleSeedParusGstAccount}
+            disabled={isSeedingParus}
+            className="flex-1 sm:flex-initial px-3 py-2 text-xs font-bold text-blue-800 bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isSeedingParus ? 'animate-spin' : ''}`} />
+            <span>{isSeedingParus ? 'Saving Parus…' : accounts.some((account) => account.id === 'bank_parus_allied_gst') ? 'Update Parus GST Account' : 'Add Parus GST Account'}</span>
+          </button>
           {accounts.length === 0 && (
             <button
               onClick={handleSeedDefaultMeezan}
