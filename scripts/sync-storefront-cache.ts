@@ -70,11 +70,17 @@ async function fetchCollection(collectionName: string): Promise<Record<string, a
     url.searchParams.set('pageSize', '1000');
     if (pageToken) url.searchParams.set('pageToken', pageToken);
 
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      headers: {
+        Referer: 'https://gaugehouse1998-debug.github.io/gauge-house-webapp/',
+        Origin: 'https://gaugehouse1998-debug.github.io',
+      },
+    });
     if (!response.ok) {
+      const responseBody = await response.text();
       throw new Error(
         'Firestore ' + collectionName + ' read failed: ' +
-        response.status + ' ' + response.statusText
+        response.status + ' ' + response.statusText + ' ' + responseBody.slice(0, 600)
       );
     }
 
@@ -91,12 +97,18 @@ async function fetchCollection(collectionName: string): Promise<Record<string, a
 }
 
 async function fetchSettings(): Promise<Record<string, any> | null> {
-  const response = await fetch(firestoreUrl('settings/general'));
+  const response = await fetch(firestoreUrl('settings/general'), {
+    headers: {
+      Referer: 'https://gaugehouse1998-debug.github.io/gauge-house-webapp/',
+      Origin: 'https://gaugehouse1998-debug.github.io',
+    },
+  });
   if (response.status === 404) return null;
   if (!response.ok) {
+    const responseBody = await response.text();
     throw new Error(
       'Firestore settings read failed: ' +
-      response.status + ' ' + response.statusText
+      response.status + ' ' + response.statusText + ' ' + responseBody.slice(0, 600)
     );
   }
   return decodeDocument(await response.json() as FirestoreDocument);
@@ -104,11 +116,19 @@ async function fetchSettings(): Promise<Record<string, any> | null> {
 
 async function main() {
   try {
-    const [products, categories, banners, settings] = await Promise.all([
+    const [products, categories] = await Promise.all([
       fetchCollection('products'),
       fetchCollection('categories'),
-      fetchCollection('banners'),
-      fetchSettings(),
+    ]);
+    const [banners, settings] = await Promise.all([
+      fetchCollection('banners').catch((error) => {
+        console.warn('Optional banner snapshot could not be refreshed:', error);
+        return [];
+      }),
+      fetchSettings().catch((error) => {
+        console.warn('Optional settings snapshot could not be refreshed:', error);
+        return null;
+      }),
     ]);
 
     // Never replace a previously generated snapshot with an accidental empty catalogue.
