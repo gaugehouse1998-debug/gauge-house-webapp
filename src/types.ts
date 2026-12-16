@@ -74,6 +74,8 @@ export interface CartItem {
   productId: string;
   productTitle: string;
   productSlug: string;
+  productCategory?: string;
+  productCategoryId?: string;
   productImage: string;
   sku: string;
   selectedVariant?: {
