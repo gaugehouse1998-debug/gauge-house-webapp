@@ -185,6 +185,7 @@ export interface QuotationRequest {
   gstAmount: number;
   total: number;
   billingEntity: 'gauge_house' | 'parus_enterprises';
+  glycerineRequired?: boolean | null;
   billingBusinessName?: string;
   billingAddress?: string;
   billingNtn?: string;
