@@ -17,7 +17,7 @@ import { submitOrderPaymentProof } from '../services/firestoreService';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { formatCountdown } from '../utils/orderTimeline';
-import { GAUGE_HOUSE_PAYMENT_QR_DATA_URL } from '../assets/gaugeHouseAssets';
+const MEEZAN_PAYMENT_QR_URL = new URL('../assets/meezanPaymentQr.svg', import.meta.url).href;
 
 interface AdvancePaymentVerificationBoxProps {
   order: Order;
@@ -84,9 +84,12 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
     !activeBank.isGstAccount &&
     (activeBank.id === 'bank_meezan_primary' || activeBank.bankName.toLowerCase().includes('meezan'))
   );
-  const paymentQrUrl = activeBank?.qrCodeUrl && !qrImageFailed
-    ? activeBank.qrCodeUrl
-    : (isGaugeHouseMeezanAccount ? GAUGE_HOUSE_PAYMENT_QR_DATA_URL : null);
+  const paymentReference = currentOrder.paymentReference ||
+    `GH-PAY-${(currentOrder.orderNumber || currentOrder.id).replace(/[^a-z0-9]/gi, '').toUpperCase().slice(-12)}`;
+  // Use the supplied, self-hosted QR for the non-GST Meezan account. Other banks use their own uploaded QR.
+  const paymentQrUrl = isGaugeHouseMeezanAccount
+    ? MEEZAN_PAYMENT_QR_URL
+    : (activeBank?.qrCodeUrl && !qrImageFailed ? activeBank.qrCodeUrl : null);
 
   useEffect(() => {
     setQrImageFailed(false);
@@ -127,8 +130,8 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
   const handleSubmitPaymentSent = async (event: React.FormEvent) => {
     event.preventDefault();
     if (isSubmitting || !activeBank) return;
-    if (!transactionId.trim()) {
-      setMessage({ type: 'error', text: 'Please enter your bank Transaction ID (TID) before notifying Gauge House.' });
+    if (!paymentReference) {
+      setMessage({ type: 'error', text: 'This order does not have a payment reference. Please contact Gauge House support.' });
       return;
     }
 
@@ -136,10 +139,11 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
     setMessage(null);
     try {
       const submittedAt = new Date().toISOString();
-      const paymentNotes = 'Customer submitted a Transaction ID (TID). Match the reference and exact amount against the bank statement before approval.';
+      const paymentNotes = `Customer pressed “I Have Sent Payment” using order reference ${paymentReference}. This is an internal Gauge House reference, not a bank-generated TID. Verify the matching bank credit before approval.`;
 
       await submitOrderPaymentProof(currentOrder.id, {
         transactionId: transactionId.trim(),
+        paymentReference,
         paymentNotes,
         selectedBankAccountId: activeBank.id,
         selectedBankName: activeBank.bankName,
@@ -150,6 +154,7 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
         paymentStatus: 'pending_verification',
         paymentSubmittedAt: submittedAt,
         transactionId: transactionId.trim(),
+        paymentReference,
         paymentNotes,
         selectedBankAccountId: activeBank.id,
         selectedBankName: activeBank.bankName,
@@ -158,7 +163,7 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
       setShowPaymentForm(false);
       setMessage({
         type: 'success',
-        text: 'TID notification sent. Your order is now waiting for Gauge House admin approval.',
+        text: 'Payment notification sent with your unique order reference. Gauge House accounts staff will check the bank credit before approval.',
       });
     } catch (error: any) {
       console.error('TID notification failed:', error);
@@ -337,7 +342,7 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
                     />
                   </button>
                   <p className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700"><QrCode className="h-3.5 w-3.5" /> Payment QR · Tap image to enlarge</p>
-                  {isGaugeHouseMeezanAccount && !activeBank.qrCodeUrl && (
+                  {isGaugeHouseMeezanAccount && (
                     <p className="mt-1 max-w-[210px] text-[10px] leading-relaxed text-amber-800">
                       QR label: MOIZ MEHBOOB-8203. Before transferring, verify that your banking app shows the intended beneficiary. Do not pay if the name or account does not match.
                     </p>
@@ -377,18 +382,18 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
           <form onSubmit={handleSubmitPaymentSent} className="space-y-4 rounded-xl border border-neutral-200 p-4 sm:p-5">
             <div>
               <h3 className="text-sm font-extrabold text-neutral-900">Have you transferred the amount?</h3>
-              <p className="mt-1 text-xs leading-relaxed text-neutral-600">Enter your bank Transaction ID (TID). This reference is required so Gauge House can locate the transfer in its bank statement.</p>
+              <p className="mt-1 text-xs leading-relaxed text-neutral-600">Press the button after transferring the exact amount. Your unique order reference will be attached automatically—no bank TID entry is required.</p>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-neutral-700">Transaction ID / TID (required)</label>
+              <label className="mb-1 block text-xs font-bold text-neutral-700">Your unique order payment reference</label>
               <input
-                required
-                value={transactionId}
-                onChange={(event) => setTransactionId(event.target.value)}
-                placeholder="Enter the bank transaction reference"
-                className="w-full rounded-xl border border-neutral-300 px-3 py-3 text-sm focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-100"
+                readOnly
+                value={paymentReference}
+                aria-label="Unique order payment reference"
+                className="w-full rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-3 font-mono text-sm font-extrabold tracking-wide text-emerald-900"
               />
+              <p className="mt-1 text-[10px] leading-relaxed text-neutral-500">This code identifies your invoice inside Gauge House. It is not the bank's transaction ID.</p>
             </div>
 
 
@@ -414,8 +419,9 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
 
         {isPending && showPaymentForm && (
           <form onSubmit={handleSubmitPaymentSent} className="space-y-3 rounded-xl border border-neutral-200 p-4">
-            <h3 className="text-xs font-bold text-neutral-900">Update transaction information</h3>
-            <input required value={transactionId} onChange={(event) => setTransactionId(event.target.value)} placeholder="Transaction ID / TID (required)" className="w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-sm" />
+            <h3 className="text-xs font-bold text-neutral-900">Add bank details (optional)</h3>
+            <label className="block text-[11px] font-semibold text-neutral-600">Bank Transaction ID / TID (optional)</label>
+            <input value={transactionId} onChange={(event) => setTransactionId(event.target.value)} placeholder="Enter bank TID only if available" className="w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-sm" />
             <div className="flex gap-2">
               <button type="submit" disabled={isSubmitting} className="rounded-lg bg-orange-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{isSubmitting ? 'Sending…' : 'Update Payment Details'}</button>
               <button type="button" onClick={() => setShowPaymentForm(false)} className="rounded-lg bg-neutral-100 px-4 py-2 text-xs font-bold text-neutral-700">Cancel</button>
