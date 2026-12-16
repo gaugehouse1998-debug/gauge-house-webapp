@@ -43,7 +43,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ navigate }
           </button>
 
           <span className="text-xs text-neutral-400">
-            Effective Date: September 20, 2026
+            Effective Date: December 16, 2026
           </span>
         </div>
 
@@ -181,12 +181,16 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ navigate }
                     <li>WhatsApp messages sent to our official number</li>
                     <li>Quotations requested for corporate tenders</li>
                     <li>Feedback and technical inquiries</li>
+                    <li>Product and procurement updates only when a visitor voluntarily submits an email and checks the subscription consent box</li>
                   </ul>
                 </div>
               </div>
 
               <div className="bg-neutral-900 border-l-4 border-orange-500 p-3 rounded-r-xl mt-4 text-xs text-neutral-300">
-                <strong>What We Do NOT Collect:</strong> Gauge House does not collect sensitive biometric data, real-time GPS background tracking, advertising identifiers (IDFA/GAID), contact book access, audio/camera streams, or payment card CVV numbers. Payments are arranged via direct interbank transfer, Cash on Delivery, or in-person pickup.
+                <strong>Website Analytics &amp; Email Choices:</strong> Anonymous page-view and session statistics are recorded only after a visitor accepts the analytics choice. These traffic records do not contain Gmail addresses or passwords. Email addresses are saved when a customer registers, submits an order or quotation, or voluntarily subscribes to updates. Visitors who decline analytics can still use the website.
+              </div>
+              <div className="bg-neutral-900 border-l-4 border-neutral-600 p-3 rounded-r-xl mt-3 text-xs text-neutral-300">
+                <strong>What We Do NOT Collect:</strong> Gauge House does not silently read a visitor's Google account, Gmail inbox, contacts, passwords or payment-card CVV. We do not collect sensitive biometric data, background GPS location, contact-book access, audio or camera streams.
               </div>
             </div>
           </section>
@@ -287,7 +291,13 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ navigate }
                   <strong>Customer Service & Notifications:</strong> Communicating order confirmations, tracking numbers, quotation responses, and pickup availability alerts.
                 </li>
                 <li>
-                  <strong>Security & Fraud Prevention:</strong> Verifying administrative access and preventing unauthorized orders or bot abuse.
+                  <strong>Website Improvement:</strong> Reviewing anonymous monthly page-view and session totals when analytics consent is given.
+                </li>
+                <li>
+                  <strong>Email Updates:</strong> Sending occasional product and procurement updates only to visitors who voluntarily subscribe.
+                </li>
+                <li>
+                  <strong>Security & Fraud Prevention:</strong> Verifying administrative access, preventing unauthorized orders or bot abuse, and blocking an email address after an administrator permanently deletes the associated customer account.
                 </li>
                 <li>
                   <strong>Legal Compliance:</strong> Maintaining commercial invoices, billing records, and taxation documentation required by Pakistani commercial law.
@@ -348,7 +358,10 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ navigate }
                   <strong>Completed Orders:</strong> Order receipts, invoice data, and transaction records are retained for historical warranty validation and accounting records as mandated by commercial standards.
                 </li>
                 <li>
-                  <strong>Upon Deletion:</strong> If you request account deletion, your personal authentication records and user profile documents are permanently deleted or anonymized within 30 days.
+                  <strong>Customer-Initiated Deletion:</strong> When a customer requests deletion through their own account, the customer profile and associated personal records are removed in accordance with the applicable retention process.
+                </li>
+                <li>
+                  <strong>Administrator-Initiated Deletion:</strong> When an administrator permanently deletes a customer account, the live customer profile is removed and a minimal SHA-256 email hash is retained in a restricted security blocklist to prevent the same email from registering or signing in again. The plain email is not stored in that blocklist. Historical quotations, orders and invoices are retained for CRM and accounting records.
                 </li>
               </ul>
             </div>
