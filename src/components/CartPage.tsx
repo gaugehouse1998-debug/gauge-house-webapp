@@ -10,7 +10,8 @@ import {
   Truck,
   Layers,
   PackageOpen,
-  Scale
+  Scale,
+  FileText
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
@@ -322,6 +323,14 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                 >
                   <span>Proceed to Checkout</span>
                   <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => navigate('/request-quotation')}
+                  className="w-full py-3 rounded-xl border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-900 font-bold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <span>Request a Quotation</span>
+                  <FileText className="w-4 h-4 text-orange-600" />
                 </button>
 
                 {/* Trust Badges */}
