@@ -15,7 +15,6 @@ import {
 import { Order, PaymentAccount } from '../types';
 import { useStore } from '../context/StoreContext';
 import { submitOrderPaymentProof } from '../services/firestoreService';
-import { uploadImageFile } from '../lib/storageService';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { formatCountdown } from '../utils/orderTimeline';
@@ -36,8 +35,6 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
     initialOrder.selectedBankAccountId || defaultPaymentAccount?.id || activePaymentAccounts[0]?.id || '',
   );
   const [transactionId, setTransactionId] = useState(initialOrder.transactionId || '');
-  const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofPreview, setProofPreview] = useState<string | null>(initialOrder.paymentProofUrl || null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPaymentForm, setShowPaymentForm] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -55,7 +52,6 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
         const liveOrder = { id: snapshot.id, ...snapshot.data() } as Order;
         setCurrentOrder(liveOrder);
         setTransactionId(liveOrder.transactionId || '');
-        setProofPreview(liveOrder.paymentProofUrl || null);
         onPaymentUpdated?.(liveOrder);
       },
       (error) => console.warn('Order payment status listener:', error),
@@ -114,60 +110,30 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
     }
   };
 
-  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    const validType = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || /\.(jpg|jpeg|png|webp)$/i.test(file.name);
-    if (!validType) {
-      setMessage({ type: 'error', text: 'Please choose a JPG, PNG, or WEBP payment receipt.' });
-      event.target.value = '';
-      return;
-    }
-    if (file.size > 15 * 1024 * 1024) {
-      setMessage({ type: 'error', text: 'The receipt image must be smaller than 10 MB.' });
-      event.target.value = '';
-      return;
-    }
-    setProofFile(file);
-    setProofPreview(URL.createObjectURL(file));
-    setMessage(null);
-  };
-
   const handleSubmitPaymentSent = async (event: React.FormEvent) => {
     event.preventDefault();
     if (isSubmitting || !activeBank) return;
+    if (!transactionId.trim()) {
+      setMessage({ type: 'error', text: 'Please enter your bank Transaction ID (TID) before notifying Gauge House.' });
+      return;
+    }
 
     setIsSubmitting(true);
     setMessage(null);
     try {
-      let proofUrl = currentOrder.paymentProofUrl || '';
-      if (proofFile) {
-        const uploaded = await uploadImageFile(
-          proofFile,
-          'payment_proofs',
-          currentOrder.id,
-        );
-        proofUrl = uploaded.url;
-      }
-
       const submittedAt = new Date().toISOString();
-      const paymentNotes = proofUrl
-        ? 'Customer pressed Payment Sent and attached a receipt. Verify against the bank statement before approval.'
-        : 'Customer pressed Payment Sent. Match the exact amount and transfer in the bank statement before approval.';
+      const paymentNotes = 'Customer submitted a Transaction ID (TID). Match the reference and exact amount against the bank statement before approval.';
 
       await submitOrderPaymentProof(currentOrder.id, {
-        paymentProofUrl: proofUrl,
         transactionId: transactionId.trim(),
         paymentNotes,
         selectedBankAccountId: activeBank.id,
         selectedBankName: activeBank.bankName,
       });
 
-      // Optimistically show the review state while the Firestore snapshot arrives.
       setCurrentOrder((previous) => ({
         ...previous,
         paymentStatus: 'pending_verification',
-        paymentProofUrl: proofUrl,
         paymentSubmittedAt: submittedAt,
         transactionId: transactionId.trim(),
         paymentNotes,
@@ -175,15 +141,14 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
         selectedBankName: activeBank.bankName,
       }));
 
-      setProofFile(null);
       setShowPaymentForm(false);
       setMessage({
         type: 'success',
-        text: 'Payment notification sent. Your order is now waiting for Gauge House admin approval.',
+        text: 'TID notification sent. Your order is now waiting for Gauge House admin approval.',
       });
     } catch (error: any) {
-      console.error('Payment notification failed:', error);
-      setMessage({ type: 'error', text: error?.message || 'Could not send your payment notification. Please try again.' });
+      console.error('TID notification failed:', error);
+      setMessage({ type: 'error', text: error?.message || 'Could not send your TID. Please try again.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -263,13 +228,8 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
                 )}
               </div>
             </div>
-            {currentOrder.paymentProofUrl && (
-              <button type="button" onClick={() => setModalImage(currentOrder.paymentProofUrl!)} className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-amber-950 underline">
-                <Eye className="h-3.5 w-3.5" /> View receipt
-              </button>
-            )}
             <button type="button" onClick={() => setShowPaymentForm(true)} className="mt-3 block text-xs font-bold text-amber-950 underline">
-              Update transaction reference or receipt
+              Update Transaction ID (TID)
             </button>
           </div>
         )}
@@ -385,12 +345,13 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
           <form onSubmit={handleSubmitPaymentSent} className="space-y-4 rounded-xl border border-neutral-200 p-4 sm:p-5">
             <div>
               <h3 className="text-sm font-extrabold text-neutral-900">Have you transferred the amount?</h3>
-              <p className="mt-1 text-xs leading-relaxed text-neutral-600">Enter your transaction reference if available. Receipt screenshot is optional, but helps our accounts team match the transfer faster.</p>
+              <p className="mt-1 text-xs leading-relaxed text-neutral-600">Enter your bank Transaction ID (TID). This reference is required so Gauge House can locate the transfer in its bank statement.</p>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold text-neutral-700">Transaction ID / TID (optional)</label>
+              <label className="mb-1 block text-xs font-bold text-neutral-700">Transaction ID / TID (required)</label>
               <input
+                required
                 value={transactionId}
                 onChange={(event) => setTransactionId(event.target.value)}
                 placeholder="Enter the bank transaction reference"
@@ -398,17 +359,6 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
               />
             </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-bold text-neutral-700">Receipt screenshot (optional)</label>
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} className="block w-full text-xs text-neutral-600 file:mr-3 file:rounded-lg file:border-0 file:bg-neutral-900 file:px-3 file:py-2 file:text-xs file:font-bold file:text-white" />
-              {proofPreview && (
-                <div className="mt-2 flex items-center gap-3">
-                  <img src={proofPreview} alt="Payment receipt preview" className="h-14 w-14 rounded-lg border border-neutral-200 object-cover" referrerPolicy="no-referrer" />
-                  <span className="text-[11px] text-neutral-600">{proofFile?.name || 'Previously uploaded payment receipt'}</span>
-                  <button type="button" onClick={() => { setProofFile(null); setProofPreview(null); }} className="text-[11px] font-bold text-red-600">Remove</button>
-                </div>
-              )}
-            </div>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <button
@@ -433,8 +383,7 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
         {isPending && showPaymentForm && (
           <form onSubmit={handleSubmitPaymentSent} className="space-y-3 rounded-xl border border-neutral-200 p-4">
             <h3 className="text-xs font-bold text-neutral-900">Update transaction information</h3>
-            <input value={transactionId} onChange={(event) => setTransactionId(event.target.value)} placeholder="Transaction ID / TID (optional)" className="w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-sm" />
-            <input type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFileChange} className="block w-full text-xs" />
+            <input required value={transactionId} onChange={(event) => setTransactionId(event.target.value)} placeholder="Transaction ID / TID (required)" className="w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-sm" />
             <div className="flex gap-2">
               <button type="submit" disabled={isSubmitting} className="rounded-lg bg-orange-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{isSubmitting ? 'Sending…' : 'Update Payment Details'}</button>
               <button type="button" onClick={() => setShowPaymentForm(false)} className="rounded-lg bg-neutral-100 px-4 py-2 text-xs font-bold text-neutral-700">Cancel</button>
@@ -447,7 +396,7 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/80 p-4" onClick={() => setModalImage(null)}>
           <div className="relative max-h-[90vh] max-w-xl rounded-2xl bg-white p-3" onClick={(event) => event.stopPropagation()}>
             <button type="button" onClick={() => setModalImage(null)} className="absolute right-4 top-4 rounded-full bg-black/70 p-2 text-white"><X className="h-4 w-4" /></button>
-            <img src={modalImage} alt="Payment QR or receipt enlarged" className="max-h-[82vh] max-w-full rounded-xl object-contain" referrerPolicy="no-referrer" />
+            <img src={modalImage} alt="Payment QR enlarged" className="max-h-[82vh] max-w-full rounded-xl object-contain" referrerPolicy="no-referrer" />
           </div>
         </div>
       )}
