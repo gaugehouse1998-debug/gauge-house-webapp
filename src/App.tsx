@@ -193,8 +193,21 @@ function MainApp() {
 
     // 2. Product Detail Page: /product/:slug
     if (currentRoute.startsWith('/product/')) {
-      const slug = currentRoute.replace('/product/', '').split('?')[0];
-      const product = publishedProducts.find((p) => p.slug === slug);
+      const routeKey = currentRoute.replace('/product/', '').split('?')[0];
+      const idSeparator = routeKey.lastIndexOf('~');
+      let productId = '';
+      if (idSeparator >= 0) {
+        try {
+          productId = decodeURIComponent(routeKey.slice(idSeparator + 1));
+        } catch {
+          productId = '';
+        }
+      }
+      // New product links include the Firestore ID so duplicate title-based slugs stay distinct.
+      // Keep legacy /product/:slug links working for older bookmarks and search results.
+      const product = idSeparator >= 0
+        ? publishedProducts.find((p) => p.id === productId)
+        : publishedProducts.find((p) => p.slug === routeKey);
 
       if (product) {
         return <ProductDetailPage product={product} navigate={navigate} />;
