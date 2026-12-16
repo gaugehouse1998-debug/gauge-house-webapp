@@ -36,9 +36,9 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
     },
     parusEnterprises: {
       legalName: "Parus Enterprises",
-      address: "",
-      ntn: "",
-      phones: [],
+      address: "AL MAKKAH MARKET-3, DEWAN STREET #42, BRANDRETH ROAD LAHORE-PAKISTAN",
+      ntn: "1214479-7",
+      phones: ["042-666688", "37639090"],
       email: "",
     },
   },
