@@ -60,7 +60,7 @@ export function isCartItemGlycerineShippingEligible(item: CartItem): boolean {
     return item.glycerineShippingEligible;
   }
   return isGlycerineShippingEligible(
-    { title: item.productTitle, sku: item.sku },
+    { title: item.productTitle, sku: item.sku, category: item.productCategory },
     item.selectedVariant?.attributes,
   );
 }
