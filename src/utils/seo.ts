@@ -84,7 +84,7 @@ export function generateProductSEO(product: Product) {
 
   const title = `${product.title} | ${brandName}`;
   const description = `${product.description ? product.description.slice(0, 110) + '...' : `Shop ${product.title} from Gauge House`}${specText}.${priceText}`.slice(0, 160);
-  const canonicalUrl = getCanonicalUrl(`/product/${product.slug}`);
+  const canonicalUrl = getCanonicalUrl(getProductRoute(product));
   const imageUrl = product.images && product.images.length > 0 ? product.images[0] : `${BASE_URL}/assets/gaugehouse-og.jpg`;
 
   return {
