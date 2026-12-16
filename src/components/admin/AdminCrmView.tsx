@@ -48,6 +48,7 @@ export const AdminCrmView: React.FC<AdminCrmViewProps> = ({ customers, orders, f
   const [visits, setVisits] = useState<WebsiteVisit[]>([]);
   const [liveVisitors, setLiveVisitors] = useState<LiveWebsiteVisitor[]>([]);
   const [loadingLiveVisitors, setLoadingLiveVisitors] = useState(true);
+  const [liveVisitorError, setLiveVisitorError] = useState('');
   const [clockNow, setClockNow] = useState(Date.now());
   const [marketingLeads, setMarketingLeads] = useState<MarketingLead[]>([]);
   const [loadingQuotes, setLoadingQuotes] = useState(true);
@@ -89,10 +90,12 @@ export const AdminCrmView: React.FC<AdminCrmViewProps> = ({ customers, orders, f
     const unsubscribe = subscribeToLiveWebsiteVisitors(
       (rows) => {
         setLiveVisitors(rows);
+        setLiveVisitorError('');
         setLoadingLiveVisitors(false);
       },
       (error) => {
         console.warn('CRM live visitors could not be loaded:', error);
+        setLiveVisitorError('Live visitor feed could not be read. Publish the latest firestore.rules file, then refresh the admin panel.');
         setLoadingLiveVisitors(false);
       },
     );
@@ -240,6 +243,8 @@ export const AdminCrmView: React.FC<AdminCrmViewProps> = ({ customers, orders, f
           </div>
           {loadingLiveVisitors ? (
             <p className="text-xs text-neutral-500">Connecting to live visitor feed…</p>
+          ) : liveVisitorError ? (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{liveVisitorError}</p>
           ) : activeLiveVisitors.length ? (
             <div className="space-y-2">
               {activeLiveVisitors.slice(0, 12).map((visitor) => (
