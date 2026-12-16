@@ -67,7 +67,7 @@ export async function recordWebsitePageView(input: {
   sessionId: string;
   pagePath: string;
 }): Promise<void> {
-  if (!input.id || !input.sessionId || !/^\\d{4}-\\d{2}$/.test(input.month)) return;
+  if (!input.id || !input.sessionId || !/^\d{4}-\d{2}$/.test(input.month)) return;
   const pagePath = String(input.pagePath || '/').slice(0, 180);
   try {
     await setDoc(doc(db, 'website_visits', input.id), {
@@ -102,7 +102,7 @@ export function subscribeToMonthlyWebsiteVisits(
 // Explicit opt-in only: this never reads an email address from a visitor's browser or Google account.
 export async function createMarketingLeadInFirestore(email: string): Promise<void> {
   const normalizedEmail = email.trim().toLowerCase();
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
     throw new Error('Please enter a valid email address.');
   }
   try {
