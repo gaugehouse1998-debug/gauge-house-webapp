@@ -90,6 +90,17 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
 
   const [gstSelected, setGstSelected] = useState(false);
   const [glycerineRequired, setGlycerineRequired] = useState(true);
+  const [selectedPaymentAccountId, setSelectedPaymentAccountId] = useState('');
+
+  const matchingPaymentAccounts = activePaymentAccounts.filter((account) => Boolean(account.isGstAccount) === gstSelected);
+  const preferredMatchingAccount = matchingPaymentAccounts.find((account) => account.isDefault) || matchingPaymentAccounts[0];
+  const selectedPaymentAccount = matchingPaymentAccounts.find((account) => account.id === selectedPaymentAccountId) || preferredMatchingAccount;
+
+  useEffect(() => {
+    if (!matchingPaymentAccounts.some((account) => account.id === selectedPaymentAccountId)) {
+      setSelectedPaymentAccountId(preferredMatchingAccount?.id || '');
+    }
+  }, [gstSelected, activePaymentAccounts, selectedPaymentAccountId]);
 
   const totalWeight = calculateCartTotalWeight(items);
   const eligibleGlycerineItems = items.filter(isCartItemGlycerineShippingEligible);
@@ -207,8 +218,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
       setErrorMessage('Please provide your City.');
       return;
     }
-    if (!defaultPaymentAccount || activePaymentAccounts.length === 0) {
-      setErrorMessage('Online advance payment is temporarily unavailable because no active bank account is configured. Please contact Gauge House before placing this order.');
+    if (!selectedPaymentAccount) {
+      setErrorMessage(gstSelected
+        ? 'A GST collection account has not been configured yet. Please contact Gauge House or choose Without GST.'
+        : 'A non-GST Gauge House payment account has not been configured yet. Please contact Gauge House.');
       return;
     }
 
@@ -268,8 +281,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
         status: isBank ? 'payment_pending' : 'New',
         transactionId: '',
         paidAmount: 0,
-        selectedBankAccountId: isBank ? defaultPaymentAccount?.id || '' : '',
-        selectedBankName: isBank ? defaultPaymentAccount?.bankName || '' : '',
+        selectedBankAccountId: isBank ? selectedPaymentAccount?.id || '' : '',
+        selectedBankName: isBank ? selectedPaymentAccount?.bankName || '' : '',
       });
 
       // Clear shopping cart
@@ -831,6 +844,43 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                       <span className="text-xs font-bold text-neutral-900">Include 18% GST</span>
                     </label>
                   </div>
+                </div>
+
+                <div className="rounded-xl border border-neutral-200 bg-white p-4 space-y-3">
+                  <div>
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900">Payment Account</h3>
+                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
+                      {gstSelected
+                        ? 'GST invoice selected: choose an account marked as a GST Collection Account by Gauge House.'
+                        : 'Without GST selected: only non-GST Gauge House payment accounts are shown.'}
+                    </p>
+                  </div>
+                  {matchingPaymentAccounts.length > 0 ? (
+                    <select
+                      value={selectedPaymentAccount?.id || ''}
+                      onChange={(event) => setSelectedPaymentAccountId(event.target.value)}
+                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-xs font-semibold text-neutral-800"
+                    >
+                      {matchingPaymentAccounts.map((account) => (
+                        <option key={account.id} value={account.id}>
+                          {account.accountTitle} · {account.bankName}{account.isDefault ? ' · Default' : ''}
+                        </option>
+                      ))}
+                    </select>
+                  ) : (
+                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+                      {gstSelected
+                        ? 'No active bank account is marked for GST collection. Please contact Gauge House or select Without GST.'
+                        : 'No active non-GST payment account is configured. Please contact Gauge House.'}
+                    </p>
+                  )}
+                  {selectedPaymentAccount && (
+                    <div className="rounded-lg bg-neutral-50 px-3 py-2 text-[11px] text-neutral-700">
+                      <p><strong>Beneficiary:</strong> {selectedPaymentAccount.accountTitle}</p>
+                      <p><strong>Bank:</strong> {selectedPaymentAccount.bankName}</p>
+                      <p><strong>Account:</strong> <span className="font-mono">{selectedPaymentAccount.accountNumber}</span></p>
+                    </div>
+                  )}
                 </div>
 
                 {/* Pricing Breakdown */}
