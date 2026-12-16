@@ -26,7 +26,18 @@ export function isGlycerineShippingEligible(
     variantText,
   ].join(' ').toLowerCase();
 
-  if (/magnehelic/i.test(text)) return false;
+  // These product families are never supplied with glycerine, regardless of dial-size/spec text.
+  const categoryText = String(product.category || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const excludedCategories = [
+    'magnehelic',
+    'diaphragm all ss',
+    'accessories for gauges',
+    'gauges fitting',
+  ];
+  if (excludedCategories.some((category) => categoryText.includes(category)) ||
+      /magnehelic|diaphragm all ss|accessories for gauges|gauges fitting/i.test(text)) {
+    return false;
+  }
 
   const isTwoPointFiveInch =
     /(?:^|[^0-9])2\.5\s*(?:inch(?:es)?|in\b|["″])/i.test(text) ||
