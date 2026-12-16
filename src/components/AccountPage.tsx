@@ -61,6 +61,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
   const [regEmail, setRegEmail] = useState('');
   const [regPassword, setRegPassword] = useState('');
   const [regPhone, setRegPhone] = useState('');
+  const [regCompanyName, setRegCompanyName] = useState('');
   const [regAddress, setRegAddress] = useState('');
   const [regCity, setRegCity] = useState('Lahore');
 
@@ -72,6 +73,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
   const [editProfileOpen, setEditProfileOpen] = useState(false);
   const [editName, setEditName] = useState('');
   const [editPhone, setEditPhone] = useState('');
+  const [editCompanyName, setEditCompanyName] = useState('');
   const [editAddress, setEditAddress] = useState('');
   const [editCity, setEditCity] = useState('');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -171,6 +173,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
         email: regEmail.trim(),
         password: regPassword,
         phone: regPhone.trim(),
+        companyName: regCompanyName.trim(),
         address: regAddress.trim(),
         city: regCity.trim() || 'Lahore',
       });
@@ -193,6 +196,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
   const handleOpenEditProfile = () => {
     setEditName(customerProfile?.name || user?.displayName || '');
     setEditPhone(customerProfile?.phone || '');
+    setEditCompanyName(customerProfile?.companyName || '');
     setEditAddress(customerProfile?.address || '');
     setEditCity(customerProfile?.city || 'Lahore');
     setEditProfileOpen(true);
@@ -206,6 +210,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
       await updateCustomerData({
         name: editName.trim(),
         phone: editPhone.trim(),
+        companyName: editCompanyName.trim(),
         address: editAddress.trim(),
         city: editCity.trim(),
       });
@@ -442,6 +447,19 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
                     className="w-full px-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-neutral-700 mb-1">
+                  Company / Factory Name <span className="text-neutral-400 font-normal">(Optional)</span>
+                </label>
+                <input
+                  type="text"
+                  value={regCompanyName}
+                  onChange={(e) => setRegCompanyName(e.target.value)}
+                  placeholder="Company or factory name"
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
+                />
               </div>
 
               <div>
@@ -772,6 +790,19 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
                   required
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
+                  className="w-full px-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-neutral-700 mb-1">
+                  Company / Factory Name
+                </label>
+                <input
+                  type="text"
+                  value={editCompanyName}
+                  onChange={(e) => setEditCompanyName(e.target.value)}
+                  placeholder="Company or factory name"
                   className="w-full px-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
                 />
               </div>
