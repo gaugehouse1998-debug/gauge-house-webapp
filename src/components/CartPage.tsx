@@ -17,6 +17,7 @@ import { useStore } from '../context/StoreContext';
 import { calculateCartTotalWeight, getAvailableDeliveryOptions } from '../utils/delivery';
 import { DeliveryMethodType } from '../types';
 import { AdBanner } from './AdBanner';
+import { getProductRoute } from '../utils/seo';
 
 interface CartPageProps {
   navigate: (route: string) => void;
@@ -105,7 +106,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
 
                       <div className="space-y-1">
                         <button
-                          onClick={() => navigate(`/product/${item.productSlug}`)}
+                          onClick={() => navigate(getProductRoute({ id: item.productId, slug: item.productSlug }))}
                           className="font-bold text-sm sm:text-base text-neutral-900 hover:text-orange-600 transition-colors text-left line-clamp-2"
                         >
                           {item.productTitle}
