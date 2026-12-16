@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Printer,
@@ -19,14 +19,45 @@ import { Order } from '../types';
 import { useStore } from '../context/StoreContext';
 import { AdvancePaymentVerificationBox } from './AdvancePaymentVerificationBox';
 import { AdBanner } from './AdBanner';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../lib/firebase';
+import { formatCountdown, getOrderDeliveryEta } from '../utils/orderTimeline';
 
 interface OrderConfirmationPageProps {
   order: Order;
   navigate: (route: string) => void;
 }
 
-export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ order, navigate }) => {
+export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ order: initialOrder, navigate }) => {
   const { formatPrice, settings } = useStore();
+  const [liveOrder, setLiveOrder] = useState<Order>(initialOrder);
+  const [now, setNow] = useState(Date.now());
+  const order = liveOrder;
+
+  useEffect(() => {
+    setLiveOrder(initialOrder);
+  }, [initialOrder]);
+
+  useEffect(() => {
+    if (!initialOrder.id) return;
+    const unsubscribe = onSnapshot(
+      doc(db, 'orders', initialOrder.id),
+      (snapshot) => {
+        if (snapshot.exists()) setLiveOrder({ id: snapshot.id, ...snapshot.data() } as Order);
+      },
+      (error) => console.warn('Order tracking listener:', error),
+    );
+    return () => unsubscribe();
+  }, [initialOrder.id]);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const deliveryEta = getOrderDeliveryEta(order);
+  const deliveryRemaining = deliveryEta ? Math.max(0, deliveryEta.getTime() - now) : null;
+  const isPaymentApproved = order.paymentStatus === 'verified';
 
   const handlePrint = () => {
     window.print();
@@ -86,8 +117,10 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             <CheckCircle2 className="w-10 h-10" />
           </div>
 
-          <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider inline-block mb-3">
-            Order Successfully Placed
+          <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider inline-block mb-3 ${
+            isPaymentApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
+          }`}>
+            {isPaymentApproved ? 'Payment Approved · Order Confirmed' : 'Order Received · Payment Awaiting'}
           </span>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight mb-2">
@@ -95,7 +128,9 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
           </h1>
 
           <p className="text-xs sm:text-sm text-neutral-600 max-w-lg mx-auto leading-relaxed mb-6">
-            Your industrial order has been received and registered in the Gauge House dispatch queue.
+            {isPaymentApproved
+              ? 'Your advance payment has been approved by Gauge House. Your order is confirmed and the delivery timeline is now active.'
+              : 'Your order details have been saved. Transfer the exact amount using the bank QR or account details below, then press “I Have Sent Payment”. Your order is confirmed only after admin approval.'}
           </p>
 
           <div className="p-4 rounded-xl bg-neutral-900 text-white inline-block max-w-md w-full mb-6">
@@ -280,6 +315,51 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             </div>
           </div>
         </div>
+
+        {/* Delivery / self-pickup countdown appears only after the payment is approved */}
+        <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6 print:hidden">
+          {isPaymentApproved ? (
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700">
+                  {order.deliveryMethod === 'self_pickup' || order.deliveryServiceName === 'Self Pickup'
+                    ? 'Self-pickup readiness timeline'
+                    : 'Delivery timeline'}
+                </p>
+                <h2 className="mt-1 text-base font-extrabold text-neutral-900">Order confirmed — preparation is underway</h2>
+                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-neutral-600">
+                  {order.deliveryServiceName || 'Selected delivery'} · {order.deliveryTime || 'Timeline will be confirmed by Gauge House'}
+                  {deliveryEta ? ' · Countdown uses the upper end of the configured estimate.' : ''}
+                </p>
+                {order.verifiedAt && <p className="mt-2 text-[10px] text-neutral-500">Payment approved on {new Date(order.verifiedAt).toLocaleString()}</p>}
+              </div>
+              {deliveryRemaining !== null ? (
+                <div className="min-w-[190px] rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-center">
+                  <span className="block text-[9px] font-bold uppercase tracking-[0.16em] text-emerald-800">
+                    {order.deliveryMethod === 'self_pickup' || order.deliveryServiceName === 'Self Pickup' ? 'Ready for collection in' : 'Estimated arrival in'}
+                  </span>
+                  <strong className="mt-1 block font-mono text-2xl font-black text-emerald-900">{formatCountdown(deliveryRemaining)}</strong>
+                  <span className="mt-1 block text-[9px] text-emerald-800">Estimated target · not a live courier scan</span>
+                </div>
+              ) : (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-900">
+                  Estimated timeline: {order.deliveryTime || 'Gauge House will contact you with an update.'}
+                </div>
+              )}
+              {deliveryRemaining === 0 && (
+                <p className="text-[11px] text-neutral-500 sm:max-w-[180px]">The estimated time has passed. Please contact Gauge House for the latest dispatch or collection update.</p>
+              )}
+            </div>
+          ) : (
+            <div className="flex items-start gap-3">
+              <Clock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+              <div>
+                <h2 className="text-sm font-extrabold text-neutral-900">Delivery countdown starts after admin payment approval</h2>
+                <p className="mt-1 text-xs leading-relaxed text-neutral-600">Your selected method: {order.deliveryServiceName || 'Delivery'} · {order.deliveryTime || 'Timing will be confirmed'}. Once the bank transfer is verified, this area will show the estimated delivery or self-pickup readiness countdown.</p>
+              </div>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );
