@@ -83,6 +83,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const updated = [...prevItems];
         updated[existingIndex] = {
           ...existing,
+          productCategory: product.category,
+          productCategoryId: product.categoryId,
           glycerineShippingEligible: isGlycerineShippingEligible(product, variant?.attributes),
           unitPrice,
           regularPrice,
@@ -99,6 +101,8 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
           productId: product.id,
           productTitle: product.title,
           productSlug: product.slug,
+          productCategory: product.category,
+          productCategoryId: product.categoryId,
           productImage: product.images?.[0] || 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=400&q=80',
           sku,
           selectedVariant: variant?.attributes ? {
