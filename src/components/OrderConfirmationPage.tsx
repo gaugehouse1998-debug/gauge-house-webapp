@@ -83,7 +83,9 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
           ? 'Local Cargo Delivery'
           : 'Door-to-Door Delivery'
       } (${order.deliveryServiceName || (order.deliveryMethod === 'self_pickup' ? 'Self Pickup' : order.deliveryMethod === 'local_cargo' ? 'Local Cargo' : 'TCS')})`,
-      typeof order.totalWeightKg === 'number' && order.totalWeightKg > 0 ? `*Consignment Weight:* ${order.totalWeightKg.toFixed(2)} KG` : '',
+      typeof order.totalWeightKg === 'number' && order.totalWeightKg > 0 ? `*Physical Consignment Weight:* ${order.totalWeightKg.toFixed(2)} KG` : '',
+      typeof order.billableWeightKg === 'number' && order.billableWeightKg !== order.totalWeightKg ? `*TCS Billable Weight:* ${order.billableWeightKg.toFixed(2)} KG` : '',
+      order.glycerineRequired !== undefined && order.glycerineRequired !== null ? `*Glycerine:* ${order.glycerineRequired ? 'With glycerine' : 'Without glycerine'}` : '',
       typeof order.deliveryRatePerKg === 'number' && order.deliveryRatePerKg > 0 ? `*Delivery Rate:* ${formatPrice(order.deliveryRatePerKg)}/KG` : '',
       order.deliveryTime ? `*Estimated Transit:* ${order.deliveryTime}` : '',
       `*Payment Method:* Advance Bank Transfer (1Link / Raast)`,
@@ -99,6 +101,8 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
       }),
       `\n*Subtotal:* ${formatPrice(order.subtotal)}`,
       `*Shipping / Cargo:* ${formatPrice(order.shipping)}`,
+      '*GST:* ' + (order.gstIncluded ? '18% (' + formatPrice(order.gstAmount || 0) + ')' : 'Not selected'),
+      order.glycerineRequired !== undefined && order.glycerineRequired !== null ? '*Glycerine:* ' + (order.glycerineRequired ? 'With glycerine' : 'Without glycerine') : '',
       `*Grand Total:* ${formatPrice(order.total)}`,
       order.notes ? `*Notes:* ${order.notes}` : '',
     ].filter(Boolean).join('\n');
