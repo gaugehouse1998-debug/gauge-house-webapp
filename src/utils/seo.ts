@@ -5,6 +5,14 @@ export const SITE_TAGLINE = 'Precision You Can Trust — Industrial Pressure Gau
 export const BASE_URL = 'https://gaugehouse1998-debug.github.io';
 export const BASE_PATH = '';
 
+/**
+ * Builds a product URL that remains unique even when multiple products share a title-based slug.
+ * The product document ID is stable and lets the detail-page resolver select the exact item.
+ */
+export function getProductRoute(product: Pick<Product, 'id' | 'slug'>): string {
+  return `/product/${encodeURIComponent(product.slug || 'product')}~${encodeURIComponent(product.id)}`;
+}
+
 export const VERIFIED_BUSINESS = {
   name: 'Gauge House',
   legalName: 'Gauge House',
