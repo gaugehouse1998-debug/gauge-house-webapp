@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Activity, BarChart3, Building2, FileCheck2, FileText, Mail, Search, ShoppingCart, Users, UserRound, Wallet } from 'lucide-react';
+import { Activity, FileCheck2, Search, Users } from 'lucide-react';
 import { CustomerUser, Order, QuotationRequest } from '../../types';
 import {
   MarketingLead,
