@@ -809,6 +809,23 @@ export async function seedDefaultPaymentAccountAction(): Promise<void> {
   await savePaymentAccountInFirestore(defaultAccount);
 }
 
+export async function seedParusGstPaymentAccountAction(): Promise<void> {
+  const parusGstAccount: Partial<PaymentAccount> = {
+    id: 'bank_parus_allied_gst',
+    bankName: 'Allied Bank',
+    accountTitle: 'PARUS ENTERPRISES',
+    accountNumber: 'PK16ABPA0010001509730018',
+    iban: 'PK16ABPA0010001509730018',
+    branchName: '',
+    branchCode: '0211',
+    instructions: 'For orders requesting an 18% GST invoice, transfer the exact payable amount to this Parus Enterprises Allied Bank account. Enter the Transaction ID (TID) after payment.',
+    active: true,
+    isDefault: false,
+    isGstAccount: true,
+  };
+  await savePaymentAccountInFirestore(parusGstAccount);
+}
+
 // ---------------- CUSTOMER DATABASE & LEADS ----------------
 
 export function subscribeToCustomers(
