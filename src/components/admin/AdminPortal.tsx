@@ -1020,17 +1020,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
   // Payment Verification Handlers
   const handleVerifyPayment = async (order: Order) => {
     try {
-      await verifyOrderPaymentInFirestore(order.id, user?.email || 'admin@gaugehouse.com');
-      showNotification('success', `Payment for Order ${order.orderNumber} verified. Status updated to Processing.`);
+      const verifiedAt = new Date().toISOString();
+      const deliveryEtaAt = await verifyOrderPaymentInFirestore(order.id, user?.email || 'admin@gaugehouse.com');
+      showNotification('success', `Payment for Order ${order.orderNumber} verified. Order status is now Confirmed.`);
       setOrders((prev) =>
         prev.map((o) =>
           o.id === order.id
             ? {
                 ...o,
                 paymentStatus: 'verified',
-                orderStatus: 'processing',
-                status: 'Processing',
-                verifiedAt: new Date().toISOString(),
+                orderStatus: 'Confirmed',
+                status: 'Confirmed',
+                verifiedAt,
+                deliveryEtaAt,
                 verifiedBy: user?.email || 'admin',
                 rejectionReason: undefined,
               }
@@ -1043,9 +1045,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
             ? {
                 ...prev,
                 paymentStatus: 'verified',
-                orderStatus: 'processing',
-                status: 'Processing',
-                verifiedAt: new Date().toISOString(),
+                orderStatus: 'Confirmed',
+                status: 'Confirmed',
+                verifiedAt,
+                deliveryEtaAt,
                 verifiedBy: user?.email || 'admin',
                 rejectionReason: undefined,
               }
@@ -1618,7 +1621,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                                   ) : order.paymentStatus === 'pending_verification' ? (
                                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 animate-pulse">
                                       <Clock className="w-3 h-3" />
-                                      TID Submitted
+                                      Payment Sent
                                     </span>
                                   ) : order.paymentStatus === 'rejected' ? (
                                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800">
@@ -2861,6 +2864,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                       </p>
                     </div>
                   </div>
+                  {inspectingOrder.paymentNotes && (
+                    <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-3 text-xs text-cyan-950">
+                      <strong className="block text-[10px] uppercase tracking-wider">Customer payment notification</strong>
+                      <p className="mt-1 leading-relaxed">{inspectingOrder.paymentNotes}</p>
+                    </div>
+                  )}
 
                   {/* Amount Check: Order Total vs Paid Amount */}
                   <div className="bg-white p-3 rounded-lg border border-neutral-200 space-y-2">
