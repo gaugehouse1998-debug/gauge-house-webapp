@@ -199,7 +199,7 @@ export interface QuotationRequest {
   paymentAccountNumber?: string;
   paymentIban?: string;
   notes?: string;
-  status: 'new' | 'reviewing' | 'sent' | 'follow_up' | 'revise' | 'closed';
+  status: 'new' | 'reviewing' | 'sent' | 'follow_up' | 'revise' | 'closed' | 'cancelled';
   adminNotes?: string;
   createdAt: string;
   updatedAt: string;
