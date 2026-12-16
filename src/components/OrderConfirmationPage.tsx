@@ -59,6 +59,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
   const deliveryEta = getOrderDeliveryEta(order);
   const deliveryRemaining = deliveryEta ? Math.max(0, deliveryEta.getTime() - now) : null;
   const isPaymentApproved = order.paymentStatus === 'verified';
+  const isAwaitingAdminApproval = order.paymentStatus === 'pending_verification';
 
   const handlePrint = () => {
     window.print();
@@ -114,14 +115,20 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
 
         {/* Success Header Card */}
         <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-10 shadow-xs text-center print:shadow-none print:border-none">
-          <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center mx-auto mb-4">
-            <CheckCircle2 className="w-10 h-10" />
+          <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
+            isPaymentApproved ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-700'
+          }`}>
+            {isPaymentApproved ? <CheckCircle2 className="w-10 h-10" /> : <Clock className="w-10 h-10" />}
           </div>
 
           <span className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider inline-block mb-3 ${
             isPaymentApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'
           }`}>
-            {isPaymentApproved ? 'Payment Approved · Order Confirmed' : 'Order Received · Payment Awaiting'}
+            {isPaymentApproved
+              ? 'Payment Approved · Order Confirmed'
+              : isAwaitingAdminApproval
+                ? 'Waiting for Admin Approval'
+                : 'Order Received · Payment Awaiting'}
           </span>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold text-neutral-900 tracking-tight mb-2">
@@ -131,7 +138,9 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
           <p className="text-xs sm:text-sm text-neutral-600 max-w-lg mx-auto leading-relaxed mb-6">
             {isPaymentApproved
               ? 'Your advance payment has been approved by Gauge House. Your order is confirmed and the delivery timeline is now active.'
-              : 'Your order details have been saved. Transfer the exact amount using the bank QR or account details below, then press “I Have Sent Payment”. Your order is confirmed only after admin approval.'}
+              : isAwaitingAdminApproval
+                ? 'Your payment notification has been submitted. Gauge House accounts staff are checking the bank transfer. Your order will be confirmed as soon as an administrator approves it.'
+                : 'Your order details have been saved. Transfer the exact amount using the bank QR or account details below, then press “I Have Sent Payment”. Your order is confirmed only after admin approval.'}
           </p>
 
           <div className="p-4 rounded-xl bg-neutral-900 text-white inline-block max-w-md w-full mb-6">
