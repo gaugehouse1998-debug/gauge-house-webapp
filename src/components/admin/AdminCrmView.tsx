@@ -2,8 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, FileCheck2, Search, Users } from 'lucide-react';
 import { CustomerUser, Order, QuotationRequest } from '../../types';
 import {
+  LiveWebsiteVisitor,
   MarketingLead,
   WebsiteVisit,
+  subscribeToLiveWebsiteVisitors,
   subscribeToMarketingLeads,
   subscribeToMonthlyWebsiteVisits,
   subscribeToQuotationRequests,
@@ -44,6 +46,9 @@ export const AdminCrmView: React.FC<AdminCrmViewProps> = ({ customers, orders, f
   const [selectedMonth, setSelectedMonth] = useState(() => monthKeyForDate(new Date()));
   const [quotations, setQuotations] = useState<QuotationRequest[]>([]);
   const [visits, setVisits] = useState<WebsiteVisit[]>([]);
+  const [liveVisitors, setLiveVisitors] = useState<LiveWebsiteVisitor[]>([]);
+  const [loadingLiveVisitors, setLoadingLiveVisitors] = useState(true);
+  const [clockNow, setClockNow] = useState(Date.now());
   const [marketingLeads, setMarketingLeads] = useState<MarketingLead[]>([]);
   const [loadingQuotes, setLoadingQuotes] = useState(true);
   const [loadingVisits, setLoadingVisits] = useState(true);
@@ -81,6 +86,25 @@ export const AdminCrmView: React.FC<AdminCrmViewProps> = ({ customers, orders, f
   }, [selectedMonth]);
 
   useEffect(() => {
+    const unsubscribe = subscribeToLiveWebsiteVisitors(
+      (rows) => {
+        setLiveVisitors(rows);
+        setLoadingLiveVisitors(false);
+      },
+      (error) => {
+        console.warn('CRM live visitors could not be loaded:', error);
+        setLoadingLiveVisitors(false);
+      },
+    );
+    return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClockNow(Date.now()), 5000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
     const unsubscribe = subscribeToMarketingLeads(
       (rows) => {
         setMarketingLeads(rows);
@@ -108,6 +132,12 @@ export const AdminCrmView: React.FC<AdminCrmViewProps> = ({ customers, orders, f
   const lifetimeNonGstInvoices = orders.filter((order) => !order.gstIncluded);
   const monthRevenue = monthOrders.reduce((sum, order) => sum + (order.status === 'cancelled' ? 0 : Number(order.total || 0)), 0);
   const uniqueSessions = new Set(visits.map((visit) => visit.sessionId).filter(Boolean)).size;
+  const activeLiveVisitors = useMemo(
+    () => liveVisitors
+      .filter((visitor) => visitor.consentGiven && clockNow - toMillis(visitor.lastSeenAt) <= 45_000)
+      .sort((a, b) => toMillis(b.lastSeenAt) - toMillis(a.lastSeenAt)),
+    [liveVisitors, clockNow],
+  );
 
   const dailyVisits = useMemo(() => {
     const [year, month] = selectedMonth.split('-').map(Number);
@@ -195,11 +225,38 @@ export const AdminCrmView: React.FC<AdminCrmViewProps> = ({ customers, orders, f
 
       <section className="space-y-3">
         <div className="flex items-center gap-2"><Activity className="h-4 w-4 text-orange-600" /><h3 className="text-sm font-extrabold text-neutral-900">Website Traffic · {selectedMonthLabel}</h3></div>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Live Visitors Now</p><strong className="mt-1 block text-2xl text-emerald-950">{loadingLiveVisitors ? '…' : activeLiveVisitors.length.toLocaleString()}</strong><p className="mt-1 text-[10px] text-emerald-800">Real-time · heartbeat every 15 sec</p></div>
           <div className="rounded-xl border border-neutral-200 bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Page Views</p><strong className="mt-1 block text-2xl text-neutral-950">{loadingVisits ? '…' : visits.length.toLocaleString()}</strong><p className="mt-1 text-[10px] text-neutral-500">Consent-based analytics</p></div>
           <div className="rounded-xl border border-neutral-200 bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Unique Sessions</p><strong className="mt-1 block text-2xl text-neutral-950">{loadingVisits ? '…' : uniqueSessions.toLocaleString()}</strong><p className="mt-1 text-[10px] text-neutral-500">Anonymous browser sessions</p></div>
           <div className="rounded-xl border border-neutral-200 bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Monthly Orders</p><strong className="mt-1 block text-2xl text-neutral-950">{monthOrders.length.toLocaleString()}</strong><p className="mt-1 text-[10px] text-neutral-500">All checkout orders</p></div>
           <div className="rounded-xl border border-neutral-200 bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Monthly Order Value</p><strong className="mt-1 block truncate text-xl text-neutral-950">{formatPrice(monthRevenue)}</strong><p className="mt-1 text-[10px] text-neutral-500">Cancelled orders excluded</p></div>
+        </div>
+
+        <div className="rounded-xl border border-neutral-200 bg-white p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-xs font-extrabold text-neutral-900">Visitors on Website Right Now</h4>
+            <span className="text-[10px] text-neutral-500">{loadingLiveVisitors ? 'Connecting…' : 'Live Firestore updates'}</span>
+          </div>
+          {loadingLiveVisitors ? (
+            <p className="text-xs text-neutral-500">Connecting to live visitor feed…</p>
+          ) : activeLiveVisitors.length ? (
+            <div className="space-y-2">
+              {activeLiveVisitors.slice(0, 12).map((visitor) => (
+                <div key={visitor.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2 text-xs">
+                  <div className="min-w-0">
+                    <strong className="block text-neutral-800">Anonymous visitor · {visitor.sessionId.slice(0, 7)}</strong>
+                    <span className="block truncate font-mono text-[10px] text-neutral-500">{visitor.pagePath || '/'}</span>
+                  </div>
+                  <span className="shrink-0 text-[10px] font-semibold text-emerald-700">Active {Math.max(0, Math.floor((clockNow - toMillis(visitor.lastSeenAt)) / 1000))} sec ago</span>
+                </div>
+              ))}
+              {activeLiveVisitors.length > 12 && <p className="text-[10px] text-neutral-500">Showing 12 of {activeLiveVisitors.length} active visitors.</p>}
+            </div>
+          ) : (
+            <p className="text-xs text-neutral-500">No consented live visitors at this moment. A visitor appears after choosing “Allow anonymous analytics” on the storefront.</p>
+          )}
+          <p className="mt-3 text-[10px] leading-relaxed text-neutral-400">Visitors are anonymous. A session disappears from this live list after 45 seconds without a heartbeat or when the browser tab becomes inactive.</p>
         </div>
 
         <div className="rounded-xl border border-neutral-200 bg-white p-4">
