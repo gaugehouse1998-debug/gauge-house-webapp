@@ -45,7 +45,7 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
   const [modalImage, setModalImage] = useState<string | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [now, setNow] = useState(Date.now());
-  const [paymentWindowEndsAt] = useState(() => Date.now() + 60_000);
+  const [paymentWindowEndsAt, setPaymentWindowEndsAt] = useState<number | null>(null);
 
   useEffect(() => {
     if (!currentOrder.id) return;
@@ -87,8 +87,20 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
   const isVerified = paymentStatus === 'verified';
   const isPending = paymentStatus === 'pending_verification';
   const isRejected = paymentStatus === 'rejected';
-  const paymentWindowRemaining = Math.max(0, paymentWindowEndsAt - now);
+  const paymentWindowRemaining = Math.max(0, (paymentWindowEndsAt ?? (now + 60_000)) - now);
   const submittedAt = currentOrder.paymentSubmittedAt ? new Date(currentOrder.paymentSubmittedAt).getTime() : 0;
+
+  // Start the one-minute reminder only once the payment account / QR is available.
+  useEffect(() => {
+    if (isPending || isVerified) return;
+    if (isRejected) {
+      setPaymentWindowEndsAt(null);
+      return;
+    }
+    if (activeBank && paymentWindowEndsAt === null) {
+      setPaymentWindowEndsAt(Date.now() + 60_000);
+    }
+  }, [activeBank?.id, isPending, isVerified, isRejected, paymentWindowEndsAt]);
   const reviewRemaining = submittedAt
     ? Math.max(0, 30 * 60 * 1000 - (now - submittedAt))
     : 30 * 60 * 1000;
@@ -142,7 +154,6 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
       await submitOrderPaymentProof(currentOrder.id, {
         paymentProofUrl: proofUrl,
         transactionId: transactionId.trim(),
-        paidAmount: currentOrder.total,
         paymentNotes: proofUrl
           ? 'Customer pressed Payment Sent and attached a receipt. Verify against the bank statement before approval.'
           : 'Customer pressed Payment Sent. Match the exact amount and transfer in the bank statement before approval.',
