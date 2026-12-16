@@ -597,7 +597,7 @@ export async function updateQuotationRequestInFirestore(
   }
 }
 
-// ---------------- ADVANCE PAYMENT & TID VERIFICATION ----------------
+// ---------------- ORDER PAYMENT REFERENCE & BANK VERIFICATION ----------------
 
 export async function submitOrderPaymentProof(
   orderId: string,
