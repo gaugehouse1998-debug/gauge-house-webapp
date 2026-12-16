@@ -138,7 +138,7 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
               </div>
             </div>
 
-            <article className="quotation-document rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-10 print:rounded-none print:border-0 print:p-0 print:shadow-none">
+            <article className="print-document quotation-document rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-10 print:rounded-none print:border-0 print:p-0 print:shadow-none">
               <div className="flex flex-col gap-5 border-b-2 border-neutral-900 pb-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-4">
                   {submittedQuote.billingEntity === 'gauge_house' && <img src={GAUGE_HOUSE_LOGO_DATA_URL} alt="Gauge House" className="h-20 w-24 object-contain" />}
