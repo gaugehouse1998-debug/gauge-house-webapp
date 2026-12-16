@@ -52,6 +52,7 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
   const [qrUploadError, setQrUploadError] = useState<string | null>(null);
   const [isActive, setIsActive] = useState(true);
   const [isDefault, setIsDefault] = useState(false);
+  const [isGstAccount, setIsGstAccount] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const handleOpenAddModal = () => {
@@ -67,6 +68,7 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
     setQrUploadError(null);
     setIsActive(true);
     setIsDefault(accounts.length === 0);
+    setIsGstAccount(false);
     setFormError(null);
     setModalOpen(true);
   };
@@ -84,6 +86,7 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
     setQrUploadError(null);
     setIsActive(acc.active !== false);
     setIsDefault(Boolean(acc.isDefault));
+    setIsGstAccount(Boolean(acc.isGstAccount));
     setFormError(null);
     setModalOpen(true);
   };
@@ -119,6 +122,7 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
         qrCodeUrl: qrCodeUrl.trim(),
         active: isActive,
         isDefault: isDefault,
+        isGstAccount,
         createdAt: editingAccount?.createdAt,
       });
 
@@ -319,6 +323,9 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
                               <Star className="w-2.5 h-2.5 fill-amber-500 text-amber-500" />
                               Default
                             </span>
+                          )}
+                          {acc.isGstAccount && (
+                            <span className="inline-flex items-center rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-blue-800">GST Invoice Account</span>
                           )}
                         </div>
                         <p className="text-[11px] text-neutral-500 font-medium">
@@ -659,6 +666,15 @@ export const AdminBankAccountsView: React.FC<AdminBankAccountsViewProps> = ({
 
               {/* Toggles */}
               <div className="bg-neutral-50 rounded-lg p-3 border border-neutral-200 space-y-2.5">
+                <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-neutral-800">
+                  <input
+                    type="checkbox"
+                    checked={isGstAccount}
+                    onChange={(e) => setIsGstAccount(e.target.checked)}
+                    className="w-4 h-4 text-blue-600 rounded border-neutral-300 focus:ring-blue-500 cursor-pointer"
+                  />
+                  <span>GST Collection Account (shown when customer requests an 18% GST invoice)</span>
+                </label>
                 <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-neutral-800">
                   <input
                     type="checkbox"
