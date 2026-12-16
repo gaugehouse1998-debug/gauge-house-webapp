@@ -93,9 +93,11 @@ export const AdminCrmView: React.FC<AdminCrmViewProps> = ({ customers, orders, f
         setLiveVisitorError('');
         setLoadingLiveVisitors(false);
       },
-      (error) => {
+      (error: any) => {
         console.warn('CRM live visitors could not be loaded:', error);
-        setLiveVisitorError('Live visitor feed could not be read. Publish the latest firestore.rules file, then refresh the admin panel.');
+        const code = String(error?.code || 'unknown');
+        const detail = String(error?.message || 'No additional error details were provided.').slice(0, 220);
+        setLiveVisitorError(`Firestore error: ${code}. ${detail}`);
         setLoadingLiveVisitors(false);
       },
     );
