@@ -362,7 +362,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 <ProductCard
                   key={p.id}
                   product={p}
-                  onNavigate={(slug) => navigate(`/product/${slug}`)}
+                  onNavigate={navigate}
                 />
               ))}
             </div>
