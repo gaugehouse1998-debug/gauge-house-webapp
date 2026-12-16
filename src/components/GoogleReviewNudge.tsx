@@ -49,7 +49,7 @@ export const GoogleReviewNudge: React.FC = () => {
           <p className="mt-1 text-xs leading-relaxed text-neutral-600">Your Google review helps other industrial buyers find a reliable gauge supplier. We would appreciate your feedback.</p>
         </div>
       </div>
-      <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noreferrer" onClick={() => setVisible(false)} className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-orange-700">
+      <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noreferrer" className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-orange-700">
         Write a Google Review <ExternalLink className="h-3.5 w-3.5" />
       </a>
       <button type="button" onClick={markCompleted} className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-900">
