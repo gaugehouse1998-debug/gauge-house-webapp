@@ -16,6 +16,7 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
   const [loading, setLoading] = useState(true);
   const [drafts, setDrafts] = useState<Record<string, { status: QuotationRequest['status']; notes: string }>>({});
   const [savingId, setSavingId] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     const unsubscribe = subscribeToQuotationRequests((rows) => {
@@ -30,11 +31,11 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
       setLoading(false);
     }, (error) => {
       console.error('Quotation House subscription failed:', error);
+      setLoadError('Quotation requests could not be loaded. The Firestore quotation_requests rules may need to be deployed.');
       setLoading(false);
-      showNotification('error', 'Quotation requests could not be loaded. Check Firestore rules deployment.');
     });
     return () => unsubscribe();
-  }, [showNotification]);
+  }, []);
 
   const saveRequest = async (row: QuotationRequest) => {
     const draft = drafts[row.id] || { status: row.status, notes: row.adminNotes || '' };
@@ -58,6 +59,7 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
         </div>
         <span className="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-bold text-neutral-700">{requests.length} requests</span>
       </div>
+      {loadError && <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{loadError}</p>}
       {loading ? (
         <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-xs text-neutral-500"><RefreshCw className="mx-auto mb-2 h-5 w-5 animate-spin" />Loading quotation requests…</div>
       ) : requests.length === 0 ? (
@@ -105,6 +107,7 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
                   <p className="flex justify-between"><span>GST</span><strong>{row.gstIncluded ? formatPrice(row.gstAmount) : 'Not selected'}</strong></p>
                   <p className="flex justify-between border-t border-neutral-200 pt-2 text-sm"><span className="font-extrabold">Total before shipping</span><strong className="text-orange-700">{formatPrice(row.total)}</strong></p>
                 </div>
+                {(row.paymentBankName || row.paymentAccountNumber) && <p className="rounded-lg bg-blue-50 p-3 text-xs text-blue-950"><strong>Payment account:</strong> {row.paymentAccountTitle || 'Account'} · {row.paymentBankName || ''}{row.paymentAccountNumber ? ' · ' + row.paymentAccountNumber : ''}</p>}
                 {row.notes && <p className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-700"><strong>Customer notes:</strong> {row.notes}</p>}
                 <div className="grid grid-cols-1 gap-3 border-t border-neutral-100 pt-4 md:grid-cols-2">
                   <label className="text-xs font-bold text-neutral-700">Request status
