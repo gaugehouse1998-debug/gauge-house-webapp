@@ -1,0 +1,78 @@
+import { CartItem, DeliveryMethodType, Product } from '../types';
+
+/**
+ * Shipping-weight concession for non-glycerine gauges:
+ * - All 2.5-inch / 63 mm gauges.
+ * - 4-inch / 100 mm all-stainless-steel and SS-brass gauges.
+ * Magnehelic gauges are oil-free and are never included.
+ */
+export function isGlycerineShippingEligible(
+  product: Partial<Product>,
+  variantAttributes?: Record<string, string>,
+): boolean {
+  const specificationText = Object.entries(product.specifications || {})
+    .flatMap(([key, value]) => [key, value])
+    .join(' ');
+  const variantText = Object.entries(variantAttributes || {})
+    .flatMap(([key, value]) => [key, value])
+    .join(' ');
+  const text = [
+    product.title || '',
+    product.category || '',
+    product.brand || '',
+    product.sku || '',
+    ...(product.tags || []),
+    specificationText,
+    variantText,
+  ].join(' ').toLowerCase();
+
+  if (/magnehelic/i.test(text)) return false;
+
+  const isTwoPointFiveInch =
+    /(?:^|[^0-9])2\.5\s*(?:inch(?:es)?|in\b|["″])/i.test(text) ||
+    /\b63\s*mm\b/i.test(text);
+  if (isTwoPointFiveInch) return true;
+
+  const isFourInch =
+    /(?:^|[^0-9])4\s*(?:inch(?:es)?|in\b|["″])/i.test(text) ||
+    /\b100\s*mm\b/i.test(text);
+  const isAllStainless =
+    /\ball\s*(?:ss|stainless(?:\s*steel)?)\b/i.test(text);
+  const isSsBrass =
+    /\bss\s*brass\b|\bstainless(?:\s*steel)?\s*brass\b|\bbrass\s*ss\b/i.test(text);
+
+  return isFourInch && (isAllStainless || isSsBrass);
+}
+
+export function isCartItemGlycerineShippingEligible(item: CartItem): boolean {
+  if (typeof item.glycerineShippingEligible === 'boolean') {
+    return item.glycerineShippingEligible;
+  }
+  return isGlycerineShippingEligible(
+    { title: item.productTitle, sku: item.sku },
+    item.selectedVariant?.attributes,
+  );
+}
+
+export function getBillableShippingWeight(
+  items: CartItem[],
+  glycerineRequired: boolean,
+  deliveryMethod: DeliveryMethodType,
+): number {
+  const actualWeight = items.reduce(
+    (sum, item) => sum + Math.max(0, Number(item.weightKg) || 0) * Math.max(0, Number(item.quantity) || 0),
+    0,
+  );
+
+  // The concession is specific to door-to-door courier/TCS, not local cargo or pickup.
+  if (glycerineRequired || deliveryMethod !== 'door_to_door') {
+    return Math.round(actualWeight * 100) / 100;
+  }
+
+  const eligibleWeight = items.reduce((sum, item) => {
+    if (!isCartItemGlycerineShippingEligible(item)) return sum;
+    return sum + Math.max(0, Number(item.weightKg) || 0) * Math.max(0, Number(item.quantity) || 0);
+  }, 0);
+
+  return Math.round(Math.max(0, actualWeight - eligibleWeight * 0.5) * 100) / 100;
+}
