@@ -1,7 +1,6 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
     function isSignedIn() {
       return request.auth != null;
     }
@@ -20,11 +19,20 @@ service cloud.firestore {
       );
     }
 
+    function isBlockedCustomerSession() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/blocked_customer_uids/$(request.auth.uid));
+    }
+
+    function isCustomerSessionAllowed() {
+      return !isBlockedCustomerSession();
+    }
+
     match /test/{testId} {
       allow read: if true;
     }
 
-    // Default deny. More specific collection rules below grant the required access.
+    // Default deny. Collection-specific rules below grant only required access.
     match /{document=**} {
       allow read, write: if false;
     }
@@ -45,7 +53,8 @@ service cloud.firestore {
     }
 
     match /quotation_requests/{quotationId} {
-      allow create: if request.resource.data.quotationNumber is string &&
+      allow create: if isCustomerSessionAllowed() &&
+        request.resource.data.quotationNumber is string &&
         request.resource.data.customerName is string &&
         request.resource.data.customerEmail is string &&
         request.resource.data.customerPhone is string &&
@@ -57,11 +66,13 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
-      allow create: if request.resource.data.orderNumber is string &&
+      allow create: if isCustomerSessionAllowed() &&
+        request.resource.data.orderNumber is string &&
         request.resource.data.total is number;
-      allow read: if true;
-      allow read, delete: if isAuthorizedAdmin();
+      allow read: if isAuthorizedAdmin() || isCustomerSessionAllowed();
+      allow delete: if isAuthorizedAdmin();
       allow update: if isAuthorizedAdmin() || (
+        isCustomerSessionAllowed() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'paymentStatus',
           'transactionId',
@@ -80,7 +91,7 @@ service cloud.firestore {
       );
     }
 
-    // Consent-based anonymous page views only. No email, account ID or password is accepted here.
+    // Consent-based anonymous page views only. No email, account ID or password.
     match /website_visits/{visitId} {
       allow create: if request.resource.data.keys().hasOnly([
           'month', 'sessionId', 'pagePath', 'consentGiven', 'createdAt'
@@ -99,9 +110,10 @@ service cloud.firestore {
       allow read, update, delete: if isAuthorizedAdmin();
     }
 
-    // Customer email is stored only after an explicit email signup action.
+    // Email marketing contacts are saved only after explicit consent.
     match /marketing_leads/{leadId} {
-      allow create: if request.resource.data.keys().hasOnly([
+      allow create: if isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly([
           'email', 'source', 'consentGiven', 'status', 'createdAt'
         ]) &&
         request.resource.data.keys().hasAll([
@@ -116,12 +128,15 @@ service cloud.firestore {
       allow read, update, delete: if isAuthorizedAdmin();
     }
 
-    // Hashed email tombstones permanently prevent a deleted customer from re-registering.
-    // Authenticated customers can only get a known hash document; listing remains admin-only.
+    // Hashed email tombstones block new identities. A separate UID tombstone blocks existing sessions.
     match /blocked_customer_accounts/{emailHash} {
       allow get: if isAuthorizedAdmin() || isSignedIn();
       allow list: if isAuthorizedAdmin();
       allow create, update, delete: if isAuthorizedAdmin();
+    }
+
+    match /blocked_customer_uids/{uid} {
+      allow get, list, create, update, delete: if isAuthorizedAdmin();
     }
 
     match /payment_accounts/{accountId} {
@@ -130,16 +145,22 @@ service cloud.firestore {
     }
 
     match /users/{userId} {
-      allow read: if isSignedIn() && (request.auth.uid == userId || isAuthorizedAdmin());
-      allow create: if isSignedIn() && (
-        (request.auth.uid == userId && (!('role' in request.resource.data) || request.resource.data.role == 'customer')) ||
-        isAuthorizedAdmin()
+      allow read: if isAuthorizedAdmin() ||
+        (isSignedIn() && request.auth.uid == userId && isCustomerSessionAllowed());
+      allow create: if isAuthorizedAdmin() || (
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        isCustomerSessionAllowed() &&
+        (!('role' in request.resource.data) || request.resource.data.role == 'customer')
       );
-      allow update: if isSignedIn() && (
-        (request.auth.uid == userId && (!('role' in request.resource.data) || request.resource.data.role == 'customer')) ||
-        isAuthorizedAdmin()
+      allow update: if isAuthorizedAdmin() || (
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        isCustomerSessionAllowed() &&
+        (!('role' in request.resource.data) || request.resource.data.role == 'customer')
       );
-      allow delete: if isSignedIn() && (request.auth.uid == userId || isAuthorizedAdmin());
+      allow delete: if isAuthorizedAdmin() ||
+        (isSignedIn() && request.auth.uid == userId && isCustomerSessionAllowed());
     }
 
     match /settings/{documentId} {
@@ -149,7 +170,8 @@ service cloud.firestore {
 
     match /uploaded_media/{mediaId} {
       allow read: if true;
-      allow write: if isAuthorizedAdmin() || request.resource.data.folder == 'payment_proofs';
+      allow write: if isAuthorizedAdmin() ||
+        (isCustomerSessionAllowed() && request.resource.data.folder == 'payment_proofs');
     }
 
     match /admin_users/{uid} {
