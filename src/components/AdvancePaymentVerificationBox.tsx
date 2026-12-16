@@ -39,6 +39,7 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
   const [showPaymentForm, setShowPaymentForm] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [modalImage, setModalImage] = useState<string | null>(null);
+  const [qrImageFailed, setQrImageFailed] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [now, setNow] = useState(Date.now());
   const [paymentWindowEndsAt, setPaymentWindowEndsAt] = useState<number | null>(null);
@@ -77,6 +78,19 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
     activePaymentAccounts.find((account) => account.id === currentOrder.selectedBankAccountId) ||
     defaultPaymentAccount ||
     activePaymentAccounts[0];
+
+  const isGaugeHouseMeezanAccount = Boolean(
+    activeBank &&
+    !activeBank.isGstAccount &&
+    (activeBank.id === 'bank_meezan_primary' || activeBank.bankName.toLowerCase().includes('meezan'))
+  );
+  const paymentQrUrl = activeBank?.qrCodeUrl && !qrImageFailed
+    ? activeBank.qrCodeUrl
+    : (isGaugeHouseMeezanAccount ? GAUGE_HOUSE_PAYMENT_QR_DATA_URL : null);
+
+  useEffect(() => {
+    setQrImageFailed(false);
+  }, [activeBank?.id, activeBank?.qrCodeUrl]);
 
   const paymentStatus = currentOrder.paymentStatus || 'payment_pending';
   const isVerified = paymentStatus === 'verified';
@@ -306,24 +320,26 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
             </div>
 
             <div className="flex flex-col items-center justify-center rounded-xl border border-neutral-200 bg-white p-3 text-center">
-              {(activeBank.qrCodeUrl || activeBank.bankName.toLowerCase().includes('meezan')) ? (
+              {paymentQrUrl ? (
                 <>
                   <button
                     type="button"
-                    onClick={() => setModalImage(activeBank.qrCodeUrl || GAUGE_HOUSE_PAYMENT_QR_DATA_URL)}
+                    onClick={() => setModalImage(paymentQrUrl)}
                     className="rounded-xl p-1 focus:outline-none focus:ring-2 focus:ring-orange-500"
+                    aria-label="Open payment QR code in large view"
                   >
                     <img
-                      src={activeBank.qrCodeUrl || GAUGE_HOUSE_PAYMENT_QR_DATA_URL}
+                      src={paymentQrUrl}
                       alt={`${activeBank.bankName} Raast payment QR`}
                       className="h-44 w-44 rounded-lg object-contain"
                       referrerPolicy="no-referrer"
+                      onError={() => setQrImageFailed(true)}
                     />
                   </button>
-                  <p className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700"><QrCode className="h-3.5 w-3.5" /> Official bank QR · Tap to enlarge</p>
-                  {!activeBank.qrCodeUrl && (
+                  <p className="mt-2 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700"><QrCode className="h-3.5 w-3.5" /> Payment QR · Tap image to enlarge</p>
+                  {isGaugeHouseMeezanAccount && !activeBank.qrCodeUrl && (
                     <p className="mt-1 max-w-[210px] text-[10px] leading-relaxed text-amber-800">
-                      Meezan Raast QR label: MOIZ MEHBOOB-8203. Please verify the beneficiary name shown in your banking app before confirming the transfer.
+                      QR label: MOIZ MEHBOOB-8203. Before transferring, verify that your banking app shows the intended beneficiary. Do not pay if the name or account does not match.
                     </p>
                   )}
                   {activeBank.qrCodeUrl && (
