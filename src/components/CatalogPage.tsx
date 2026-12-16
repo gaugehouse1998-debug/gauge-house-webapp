@@ -582,7 +582,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                   <ProductCard
                     key={product.id}
                     product={product}
-                    onNavigate={(slug) => navigate(`/product/${slug}`)}
+                    onNavigate={navigate}
                   />
                 ))}
               </div>
