@@ -248,7 +248,7 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
               </div>
             </div>
             <button type="button" onClick={() => setShowPaymentForm(true)} className="mt-3 block text-xs font-bold text-amber-950 underline">
-              Update Transaction ID (TID)
+              Add Bank Transaction ID (optional)
             </button>
           </div>
         )}
