@@ -128,33 +128,6 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
         {/* Top Responsive Ad Banner */}
         <AdBanner slotKey="orderConfirmationTop" className="print:hidden mb-6" />
 
-        {/* Business-specific invoice identity; ordinary flow prevents text/logo overlap */}
-        <section className="mb-6 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7 print:mb-5 print:rounded-none print:border-b-2 print:border-x-0 print:border-t-0 print:p-0 print:pb-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex min-w-0 items-center gap-4">
-              {!isParusInvoice && <img src={GAUGE_HOUSE_LOGO_DATA_URL} alt="Gauge House logo" className="h-20 w-24 shrink-0 object-contain sm:h-24 sm:w-32" />}
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-700">{isParusInvoice ? 'GST Billing Identity' : 'Official Business Identity'}</p>
-                <h2 className="mt-1 break-words text-xl font-black text-neutral-950 sm:text-2xl">{billingName}</h2>
-                {billingAddress && <p className="mt-1 whitespace-pre-line break-words text-[11px] leading-relaxed text-neutral-600">{billingAddress}</p>}
-                {billingNtn && <p className="mt-1 text-[11px] text-neutral-700"><strong>NTN:</strong> {billingNtn}</p>}
-                {!!billingPhones.length && <p className="mt-1 break-words text-[11px] text-neutral-700"><strong>Phone:</strong> {billingPhones.join(' · ')}</p>}
-                {billingEmail && <p className="break-all text-[11px] text-neutral-700">{billingEmail}</p>}
-              </div>
-            </div>
-            <div className="shrink-0 text-left sm:text-right">
-              <h3 className="text-lg font-black uppercase tracking-wider text-neutral-900">{isParusInvoice ? 'GST Tax Invoice' : 'Sales Invoice'}</h3>
-              <p className="mt-1 text-[11px] text-neutral-600">{isParusInvoice ? 'GST included at 18%' : 'Without GST'}</p>
-              <p className="mt-1 font-mono text-xs font-bold text-neutral-800">{order.orderNumber}</p>
-              <p className="text-[11px] text-neutral-500">{new Date(order.createdAt).toLocaleDateString()}</p>
-            </div>
-          </div>
-          <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 print:border print:bg-white">
-            <p className="text-xs font-extrabold text-neutral-950">Order and purchase through the Gauge House Android App</p>
-            <a href="https://play.google.com/store/apps/details?id=com.gaugehouse.industrial&pcampaignid=web_share" target="_blank" rel="noreferrer" className="mt-1 block break-all text-[11px] font-bold text-orange-800 underline">Download Gauge House App · Google Play</a>
-          </div>
-        </section>
-
         {/* Success Header Card */}
         <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-10 shadow-xs text-center print:shadow-none print:border-none">
           <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
@@ -229,20 +202,30 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
 
         {/* Itemized Order Details & Invoice View */}
         <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-8 print:shadow-none print:border-neutral-300">
-          {/* Header Row for Print Invoice */}
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center pb-6 border-b border-neutral-200 gap-4">
-            <div>
-              <span className="text-xl font-extrabold text-neutral-900 uppercase">
-                GAUGE <span className="text-orange-600">HOUSE</span>
-              </span>
-              <p className="text-xs text-neutral-500">{settings.tagline}</p>
-              <p className="text-xs text-neutral-500">{settings.address}</p>
+          {/* Business-specific invoice identity; natural document flow avoids overlap */}
+          <div className="flex flex-col gap-4 border-b-2 border-neutral-900 pb-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-4">
+              {!isParusInvoice && <img src={GAUGE_HOUSE_LOGO_DATA_URL} alt="Gauge House logo" className="h-20 w-24 shrink-0 object-contain sm:h-24 sm:w-32" />}
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-700">{isParusInvoice ? 'GST Billing Identity' : 'Official Business Identity'}</p>
+                <h2 className="mt-1 break-words text-xl font-black text-neutral-950 sm:text-2xl">{billingName}</h2>
+                {billingAddress && <p className="mt-1 whitespace-pre-line break-words text-[11px] leading-relaxed text-neutral-600">{billingAddress}</p>}
+                {billingNtn && <p className="mt-1 text-[11px] text-neutral-700"><strong>NTN:</strong> {billingNtn}</p>}
+                {!!billingPhones.length && <p className="mt-1 break-words text-[11px] text-neutral-700"><strong>Phone:</strong> {billingPhones.join(' · ')}</p>}
+                {billingEmail && <p className="break-all text-[11px] text-neutral-700">{billingEmail}</p>}
+              </div>
             </div>
-            <div className="sm:text-right text-xs text-neutral-600">
-              <p><strong>Order No:</strong> {order.orderNumber}</p>
-              <p><strong>Date:</strong> {new Date(order.createdAt).toLocaleDateString()}</p>
-              <p><strong>Status:</strong> <span className="uppercase text-orange-600 font-bold">{order.status}</span></p>
+            <div className="shrink-0 text-left text-xs sm:text-right">
+              <h3 className="text-lg font-black uppercase tracking-wider text-neutral-900">{isParusInvoice ? 'GST Tax Invoice' : 'Sales Invoice'}</h3>
+              <p className="mt-1 text-[11px] text-neutral-600">{isParusInvoice ? 'GST included at 18%' : 'Without GST'}</p>
+              <p className="mt-1 font-mono font-bold text-neutral-800">{order.orderNumber}</p>
+              <p className="text-[11px] text-neutral-500">{new Date(order.createdAt).toLocaleDateString()}</p>
+              <p className="mt-1 text-[10px] font-bold uppercase text-orange-700">{order.status}</p>
             </div>
+          </div>
+          <div className="mt-4 rounded-xl border border-orange-200 bg-orange-50 px-4 py-3 print:border print:bg-white">
+            <p className="text-xs font-extrabold text-neutral-950">Order and purchase through the Gauge House Android App</p>
+            <a href="https://play.google.com/store/apps/details?id=com.gaugehouse.industrial&pcampaignid=web_share" target="_blank" rel="noreferrer" className="mt-1 block break-all text-[11px] font-bold text-orange-800 underline">Download Gauge House App · Google Play</a>
           </div>
 
           {/* Customer & Shipping Summary */}
