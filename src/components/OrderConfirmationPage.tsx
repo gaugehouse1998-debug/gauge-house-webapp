@@ -245,10 +245,16 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
               )}
               {typeof order.totalWeightKg === 'number' && order.totalWeightKg > 0 && (
                 <p>
-                  <strong>Total Weight:</strong>{' '}
+                  <strong>Physical Consignment Weight:</strong>{' '}
                   <span className="font-mono font-bold text-neutral-900">{order.totalWeightKg.toFixed(2)} KG</span>
                   {order.deliveryTime && <span className="text-neutral-500 font-sans"> • Estimated Transit: {order.deliveryTime}</span>}
                 </p>
+              )}
+              {typeof order.billableWeightKg === 'number' && order.billableWeightKg !== order.totalWeightKg && (
+                <p><strong>TCS Billable Weight:</strong> <span className="font-mono font-bold text-cyan-800">{order.billableWeightKg.toFixed(2)} KG</span></p>
+              )}
+              {order.glycerineRequired !== undefined && order.glycerineRequired !== null && (
+                <p><strong>Glycerine Filling:</strong> {order.glycerineRequired ? 'With glycerine' : 'Without glycerine'}</p>
               )}
               <p>
                 <strong>Payment Mode:</strong>{' '}
@@ -294,6 +300,12 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                               .join(' | ')}
                           </p>
                         )}
+                        {item.glycerineShippingEligible && order.glycerineRequired !== undefined && order.glycerineRequired !== null && (
+                          <p className="text-[10px] text-cyan-700">Glycerine: {order.glycerineRequired ? 'Required' : 'Not required'}</p>
+                        )}
+                        {/magnehelic/i.test(item.productTitle) && (
+                          <p className="text-[10px] text-neutral-500">Glycerine: Not applicable (oil-free)</p>
+                        )}
                       </td>
                       <td className="py-3 px-4 font-mono text-neutral-600">{item.sku}</td>
                       <td className="py-3 px-4 text-center font-bold text-neutral-900">{item.quantity}</td>
@@ -321,6 +333,10 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
               <div className="flex justify-between text-neutral-600">
                 <span>Shipping ({order.deliveryServiceName || ((order.deliveryMethod === 'self_pickup' || order.deliveryServiceName === 'Self Pickup') ? 'Self Pickup' : order.deliveryMethod === 'local_cargo' ? 'Cargo' : 'Courier')}):</span>
                 <span className="font-bold text-neutral-900">{formatPrice(order.shipping)}</span>
+              </div>
+              <div className="flex justify-between text-neutral-600">
+                <span>GST (18% on products):</span>
+                <span className="font-bold text-neutral-900">{order.gstIncluded ? formatPrice(order.gstAmount || 0) : 'Not selected'}</span>
               </div>
               <div className="border-t border-neutral-200 pt-2 flex justify-between text-sm">
                 <span className="font-bold text-neutral-900">Total:</span>
