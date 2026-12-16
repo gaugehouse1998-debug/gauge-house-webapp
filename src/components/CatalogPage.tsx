@@ -34,7 +34,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   initialCategorySlug,
   initialSearchQuery = '',
 }) => {
-  const { publishedProducts, activeCategories, formatPrice } = useStore();
+  const { publishedProducts, activeCategories, formatPrice, loading } = useStore();
 
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [selectedCategory, setSelectedCategory] = useState<string>(() => {
@@ -576,7 +576,13 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             {/* Above Products Listing Advertisement */}
             <AdBanner slotKey="aboveProducts" className="mb-6" />
 
-            {filteredProducts.length > 0 ? (
+            {loading && publishedProducts.length === 0 ? (
+              <div className="bg-white rounded-2xl border border-neutral-200 p-12 text-center max-w-lg mx-auto my-8">
+                <div className="w-8 h-8 border-4 border-orange-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+                <h3 className="text-base font-bold text-neutral-900 mb-1">Loading live Gauge House inventory</h3>
+                <p className="text-xs text-neutral-500">Your published products will appear here automatically.</p>
+              </div>
+            ) : filteredProducts.length > 0 ? (
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6">
                 {filteredProducts.map((product) => (
                   <ProductCard
