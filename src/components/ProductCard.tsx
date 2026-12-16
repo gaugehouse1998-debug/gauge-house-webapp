@@ -8,7 +8,7 @@ import { getProductRoute } from '../utils/seo';
 
 interface ProductCardProps {
   product: Product;
-  onNavigate: (slug: string) => void;
+  onNavigate: (route: string) => void;
   onQuickView?: (product: Product) => void;
 }
 
