@@ -53,8 +53,7 @@ export const disableDeletedCustomerAuth = onDocumentCreated(
   async (event) => {
     const record = event.data?.data();
     const uid = String(record?.uid || '').trim();
-    const email = normalizeEmail(record?.email);
-    if (!uid || !email || email === ADMIN_EMAIL) return;
+    if (!uid) return;
 
     try {
       await auth.updateUser(uid, { disabled: true });
