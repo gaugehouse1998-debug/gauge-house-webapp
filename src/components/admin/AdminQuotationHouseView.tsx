@@ -52,7 +52,11 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
       setDrafts((previous) => {
         const next = { ...previous };
         rows.forEach((row) => {
-          if (!next[row.id]) next[row.id] = { status: row.status || 'new', notes: row.adminNotes || '' };
+          // Firestore is the source of truth for status; keep any in-progress notes draft.
+          next[row.id] = {
+            status: row.status || 'new',
+            notes: previous[row.id]?.notes ?? row.adminNotes ?? '',
+          };
         });
         return next;
       });
@@ -74,6 +78,39 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
       showNotification('success', `Quotation ${row.quotationNumber} updated.`);
     } catch (error: any) {
       showNotification('error', error?.message || 'Could not update quotation request.');
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  const changeStatus = async (row: QuotationRequest, nextStatus: QuotationRequest['status']) => {
+    const previousStatus = row.status || 'new';
+    if (nextStatus === previousStatus || savingId === row.id) return;
+
+    // Update the UI immediately, then persist so Client Contacts and its counters stay in sync.
+    setDrafts((previous) => ({
+      ...previous,
+      [row.id]: {
+        status: nextStatus,
+        notes: previous[row.id]?.notes ?? row.adminNotes ?? '',
+      },
+    }));
+    setRequests((previous) => previous.map((item) =>
+      item.id === row.id ? { ...item, status: nextStatus } : item
+    ));
+    setSavingId(row.id);
+    try {
+      await updateQuotationRequestInFirestore(row.id, nextStatus, row.adminNotes || '');
+      showNotification('success', `Quotation ${row.quotationNumber} status saved.`);
+    } catch (error: any) {
+      setRequests((previous) => previous.map((item) =>
+        item.id === row.id ? { ...item, status: previousStatus } : item
+      ));
+      setDrafts((previous) => ({
+        ...previous,
+        [row.id]: { status: previousStatus, notes: previous[row.id]?.notes ?? row.adminNotes ?? '' },
+      }));
+      showNotification('error', error?.message || 'Could not update quotation status. Check Firestore permissions.');
     } finally {
       setSavingId(null);
     }
@@ -111,6 +148,9 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
   }), [requests, contactFilter, contactSearch]);
 
   const statusCounts = {
+    new: requests.filter((row) => row.status === 'new').length,
+    reviewing: requests.filter((row) => row.status === 'reviewing').length,
+    sent: requests.filter((row) => row.status === 'sent').length,
     follow_up: requests.filter((row) => row.status === 'follow_up').length,
     revise: requests.filter((row) => row.status === 'revise').length,
     closed: requests.filter((row) => row.status === 'closed').length,
@@ -133,8 +173,9 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
     <label className="text-xs font-bold text-neutral-700">Quotation status
       <select
         value={draft.status}
-        onChange={(event) => setDrafts((previous) => ({ ...previous, [row.id]: { ...draft, status: event.target.value as QuotationRequest['status'] } }))}
-        className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2.5 font-normal"
+        onChange={(event) => changeStatus(row, event.target.value as QuotationRequest['status'])}
+        disabled={savingId === row.id}
+        className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2.5 font-normal disabled:opacity-60"
       >
         <option value="new">New</option>
         <option value="reviewing">Reviewing</option>
@@ -154,7 +195,17 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
           <h2 className="text-xl font-extrabold text-neutral-900">Quotation House</h2>
           <p className="mt-1 text-xs text-neutral-500">Manage quotation requests, customer follow-ups and saved contacts.</p>
         </div>
-        <span className="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-bold text-neutral-700">{requests.length} quotations</span>
+        <span className="rounded-full bg-neutral-100 px-3 py-1.5 text-xs font-bold text-neutral-700">{requests.length} total quotations</span>
+      </div>
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
+        <div className="rounded-xl border border-neutral-200 bg-white p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-neutral-500">Total</p><strong className="mt-1 block text-2xl text-neutral-900">{requests.length}</strong></div>
+        <div className="rounded-xl border border-blue-200 bg-blue-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-blue-800">New</p><strong className="mt-1 block text-2xl text-blue-950">{statusCounts.new}</strong></div>
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-amber-800">Reviewing</p><strong className="mt-1 block text-2xl text-amber-950">{statusCounts.reviewing}</strong></div>
+        <div className="rounded-xl border border-violet-200 bg-violet-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-violet-800">Sent</p><strong className="mt-1 block text-2xl text-violet-950">{statusCounts.sent}</strong></div>
+        <div className="rounded-xl border border-orange-200 bg-orange-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-orange-800">Follow Up</p><strong className="mt-1 block text-2xl text-orange-950">{statusCounts.follow_up}</strong></div>
+        <div className="rounded-xl border border-cyan-200 bg-cyan-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-cyan-800">Revise</p><strong className="mt-1 block text-2xl text-cyan-950">{statusCounts.revise}</strong></div>
+        <div className="rounded-xl border border-neutral-200 bg-neutral-100 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-neutral-600">Closed / Cancelled</p><strong className="mt-1 block text-2xl text-neutral-900">{statusCounts.closed + statusCounts.cancelled}</strong></div>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-neutral-200 pb-3">
