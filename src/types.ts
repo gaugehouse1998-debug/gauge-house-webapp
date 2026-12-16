@@ -246,7 +246,7 @@ export interface Order {
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
   paymentReference?: string; // Unique Gauge House reference generated for this order
-  transactionId?: string; // Customer submitted TID / Ref No
+  transactionId?: string; // Optional actual bank-generated transaction ID
   paidAmount?: number;
   paymentProofUrl?: string; // Screenshot or receipt image URL
   paymentSubmittedAt?: string;
