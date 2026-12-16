@@ -242,9 +242,10 @@ export interface Order {
   billingPhones?: string[];
   billingEmail?: string;
   deliveryRatePerKg?: number;
-  // Payment Details & TID Verification
+  // Payment Details & order-specific payment matching
   paymentMethod: PaymentMethod;
   paymentStatus: PaymentStatus;
+  paymentReference?: string; // Unique Gauge House reference generated for this order
   transactionId?: string; // Customer submitted TID / Ref No
   paidAmount?: number;
   paymentProofUrl?: string; // Screenshot or receipt image URL
