@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, ArrowRight, PackageOpen, Layers } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { getProductRoute } from '../utils/seo';
 
 interface SearchModalProps {
   isOpen: boolean;
@@ -46,8 +47,8 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, navig
       }).slice(0, 8)
     : [];
 
-  const handleSelectProduct = (slug: string) => {
-    navigate(`/product/${slug}`);
+  const handleSelectProduct = (product: (typeof publishedProducts)[number]) => {
+    navigate(getProductRoute(product));
     onClose();
   };
 
@@ -108,7 +109,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({ isOpen, onClose, navig
               {results.map((product) => (
                 <div
                   key={product.id}
-                  onClick={() => handleSelectProduct(product.slug)}
+                  onClick={() => handleSelectProduct(product)}
                   className="p-2.5 rounded-xl hover:bg-orange-50/80 border border-transparent hover:border-orange-200 flex items-center justify-between gap-3 cursor-pointer transition-all group"
                 >
                   <div className="flex items-center gap-3 min-w-0">
