@@ -807,7 +807,7 @@ export async function seedDefaultPaymentAccountAction(): Promise<void> {
     iban: 'PK12MEZN0002010105829102',
     branchName: 'Main Boulevard Branch, Lahore',
     branchCode: '0201',
-    instructions: 'Please transfer the exact order amount via Online Banking (1Link / Raast) or ATM Transfer. After payment, enter your Transaction ID (TID) and upload the receipt screenshot below for rapid verification & dispatch.',
+    instructions: 'Please transfer the exact order amount via Online Banking (1Link / Raast) or ATM Transfer. Your invoice displays a unique Gauge House payment reference. After transfer, press “I Have Sent Payment”; no bank TID entry is required.',
     active: true,
     isDefault: true,
   };
@@ -823,7 +823,7 @@ export async function seedParusGstPaymentAccountAction(): Promise<void> {
     iban: '',
     branchName: '',
     branchCode: '0211',
-    instructions: 'For orders requesting an 18% GST invoice, transfer the exact payable amount to this Parus Enterprises Allied Bank account. Enter the Transaction ID (TID) after payment.',
+    instructions: 'For orders requesting an 18% GST invoice, transfer the exact payable amount to this Parus Enterprises Allied Bank account. Your invoice displays a unique payment reference; press “I Have Sent Payment” after transfer.',
     active: true,
     isDefault: false,
     isGstAccount: true,
