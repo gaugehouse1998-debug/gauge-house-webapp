@@ -8,7 +8,6 @@ import {
   AlertTriangle,
   QrCode,
   X,
-  Eye,
   MessageCircle,
   ArrowRight,
 } from 'lucide-react';
