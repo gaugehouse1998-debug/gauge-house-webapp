@@ -101,7 +101,8 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
       order.glycerineRequired !== undefined && order.glycerineRequired !== null ? `*Glycerine:* ${order.glycerineRequired ? 'With glycerine' : 'Without glycerine'}` : '',
       typeof order.deliveryRatePerKg === 'number' && order.deliveryRatePerKg > 0 ? `*Delivery Rate:* ${formatPrice(order.deliveryRatePerKg)}/KG` : '',
       order.deliveryTime ? `*Estimated Transit:* ${order.deliveryTime}` : '',
-      `*Payment Method:* Advance Bank Transfer (1Link / Raast)`,
+      `*Payment Method:* ${order.gstIncluded ? (order.paymentChannel === 'cheque_deposit' ? 'Cheque Deposit' : 'Online Payment') : 'Advance Bank Transfer (1Link / Raast)'}`,
+      order.paymentChannel === 'cheque_deposit' && order.chequeNumber ? `*Cheque Number:* ${order.chequeNumber}` : '',
       `*Unique Payment Reference:* ${paymentReference}`,
       order.transactionId ? `*Bank Transaction ID (TID):* ${order.transactionId}` : '',
       order.paymentStatus ? `*Payment Status:* ${order.paymentStatus}` : '',
@@ -285,9 +286,14 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
               <p>
                 <strong>Payment Mode:</strong>{' '}
                 <span className="font-semibold text-neutral-900">
-                  Advance Bank Transfer (1Link / Raast)
+                  {order.gstIncluded
+                    ? (order.paymentChannel === 'cheque_deposit' ? 'Cheque Deposit' : 'Online Payment')
+                    : 'Advance Bank Transfer (1Link / Raast)'}
                 </span>
               </p>
+              {order.paymentChannel === 'cheque_deposit' && order.chequeNumber && (
+                <p><strong>Cheque Number:</strong> <span className="font-mono font-extrabold text-orange-800">{order.chequeNumber}</span></p>
+              )}
               <p>
                 <strong>Unique Payment Reference:</strong>{' '}
                 <span className="font-mono font-extrabold text-emerald-800">{paymentReference}</span>
