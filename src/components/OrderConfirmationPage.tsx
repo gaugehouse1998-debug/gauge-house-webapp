@@ -201,7 +201,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
         </div>
 
         {/* Itemized Order Details & Invoice View */}
-        <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-8 print:shadow-none print:border-neutral-300">
+        <div className="print-document bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 shadow-xs space-y-8 print:shadow-none print:border-neutral-300">
           {/* Business-specific invoice identity; natural document flow avoids overlap */}
           <div className="flex flex-col gap-4 border-b-2 border-neutral-900 pb-5 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-4">
