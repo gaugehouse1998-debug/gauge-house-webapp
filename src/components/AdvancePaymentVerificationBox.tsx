@@ -139,7 +139,9 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
     setMessage(null);
     try {
       const submittedAt = new Date().toISOString();
-      const paymentNotes = `Customer pressed “I Have Sent Payment” using order reference ${paymentReference}. This is an internal Gauge House reference, not a bank-generated TID. Verify the matching bank credit before approval.`;
+      const paymentNotes = transactionId.trim()
+        ? `Customer pressed “I Have Sent Payment” using order reference ${paymentReference} and supplied bank TID ${transactionId.trim()}. Verify the matching bank credit before approval.`
+        : `Customer pressed “I Have Sent Payment” using order reference ${paymentReference}. This is an internal Gauge House reference, not a bank-generated TID. Verify the matching bank credit before approval.`;
 
       await submitOrderPaymentProof(currentOrder.id, {
         transactionId: transactionId.trim(),
