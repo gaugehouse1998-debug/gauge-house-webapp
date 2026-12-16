@@ -22,7 +22,7 @@ import { SearchModal } from './components/SearchModal';
 import { QuickViewModal } from './components/QuickViewModal';
 import { GoogleReviewNudge } from './components/GoogleReviewNudge';
 import { Product, Order } from './types';
-import { recordWebsitePageView, seedDefaultCategories } from './services/firestoreService';
+import { recordWebsitePageView, recordWebsiteLivePresence, seedDefaultCategories } from './services/firestoreService';
 import { AnalyticsConsentBanner } from './components/AnalyticsConsentBanner';
 
 function MainApp() {
@@ -103,31 +103,57 @@ function MainApp() {
     return normalizeRoute(window.location.pathname || '/');
   });
 
-  // Store one anonymous page-view record per route transition only after analytics consent.
+  // Record consented anonymous page views and maintain live presence with a heartbeat.
+  // Presence refreshes every 15 seconds; the CRM hides sessions after 45 seconds without a heartbeat.
   useEffect(() => {
     const isAdminPage = currentRoute === '/admin' || currentRoute.startsWith('/admin/');
     if (analyticsConsent !== 'accepted' || isAdminPage || authLoading) return;
-    const safePath = currentRoute.split('?')[0] || '/';
-    if (lastTrackedRoute.current === safePath) return;
-    lastTrackedRoute.current = safePath;
 
+    const safePath = currentRoute.split('?')[0] || '/';
     try {
       if (!analyticsSessionId.current) {
         const storedSession = window.sessionStorage.getItem('gh_analytics_session');
         analyticsSessionId.current = storedSession || window.crypto.randomUUID();
         window.sessionStorage.setItem('gh_analytics_session', analyticsSessionId.current);
       }
-      const now = new Date();
-      const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
-      void recordWebsitePageView({
-        id: window.crypto.randomUUID(),
-        month,
+
+      if (lastTrackedRoute.current !== safePath) {
+        lastTrackedRoute.current = safePath;
+        const now = new Date();
+        const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+        void recordWebsitePageView({
+          id: window.crypto.randomUUID(),
+          month,
+          sessionId: analyticsSessionId.current,
+          pagePath: safePath,
+        });
+      }
+    } catch (error) {
+      console.warn('Anonymous analytics could not start in this browser:', error);
+      return;
+    }
+
+    const sendPresence = () => {
+      if (document.visibilityState === 'hidden') return;
+      void recordWebsiteLivePresence({
         sessionId: analyticsSessionId.current,
         pagePath: safePath,
       });
-    } catch (error) {
-      console.warn('Anonymous analytics could not start in this browser:', error);
-    }
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') sendPresence();
+    };
+
+    sendPresence();
+    const heartbeat = window.setInterval(sendPresence, 15_000);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', sendPresence);
+
+    return () => {
+      window.clearInterval(heartbeat);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', sendPresence);
+    };
   }, [analyticsConsent, currentRoute, authLoading]);
 
   // Modals & temporary views state
