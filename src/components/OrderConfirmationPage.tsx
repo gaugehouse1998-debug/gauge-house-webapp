@@ -13,7 +13,8 @@ import {
   Truck,
   User,
   CreditCard,
-  Banknote
+  Banknote,
+  Clock
 } from 'lucide-react';
 import { Order } from '../types';
 import { useStore } from '../context/StoreContext';
