@@ -678,6 +678,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
       return (
         o.orderNumber?.toLowerCase().includes(q) ||
         o.paymentReference?.toLowerCase().includes(q) ||
+        o.chequeNumber?.toLowerCase().includes(q) ||
         o.customer?.fullName?.toLowerCase().includes(q) ||
         o.customer?.phone?.toLowerCase().includes(q) ||
         o.customer?.city?.toLowerCase().includes(q)
@@ -2910,6 +2911,20 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                       </p>
                     </div>
                   </div>
+                  {(inspectingOrder.gstIncluded || inspectingOrder.paymentChannel === 'cheque_deposit') && (
+                    <div className="grid grid-cols-1 gap-2 rounded-lg border border-neutral-200 bg-white p-3 sm:grid-cols-2">
+                      <div>
+                        <span className="block text-[10px] font-bold uppercase text-neutral-500">GST Payment Method</span>
+                        <p className="mt-1 font-extrabold text-neutral-900">{inspectingOrder.paymentChannel === 'cheque_deposit' ? 'Cheque Deposit' : 'Online Payment'}</p>
+                      </div>
+                      {inspectingOrder.paymentChannel === 'cheque_deposit' && (
+                        <div>
+                          <span className="block text-[10px] font-bold uppercase text-neutral-500">Cheque Number</span>
+                          <p className="mt-1 font-mono font-extrabold text-orange-800">{inspectingOrder.chequeNumber || 'Not provided'}</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
                   {inspectingOrder.transactionId && (
                     <p className="text-[11px] text-neutral-600">Actual bank TID (optional): <span className="font-mono font-bold text-neutral-900">{inspectingOrder.transactionId}</span></p>
                   )}
