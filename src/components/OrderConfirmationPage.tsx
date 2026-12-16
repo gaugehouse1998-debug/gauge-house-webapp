@@ -129,7 +129,7 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
         <AdBanner slotKey="orderConfirmationTop" className="print:hidden mb-6" />
 
         {/* Success Header Card */}
-        <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-10 shadow-xs text-center print:shadow-none print:border-none">
+        <div className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-10 shadow-xs text-center print:hidden">
           <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${
             isPaymentApproved ? 'bg-emerald-50 text-emerald-600' : 'bg-amber-50 text-amber-700'
           }`}>
