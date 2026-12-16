@@ -34,6 +34,7 @@ import {
   SAMPLE_PRODUCTS
 } from '../data/defaults';
 import { calculateCartTotalWeight, calculateDeliveryFee } from '../utils/delivery';
+import { isGlycerineShippingEligible } from '../utils/glycerineShipping';
 import { getDeliveryDurationMs } from '../utils/orderTimeline';
 
 const SUPER_ADMIN_EMAIL = 'gaugehouse1998@gmail.com';
@@ -321,6 +322,7 @@ export async function createOrderInFirestore(
         let weightKg = typeof item.weightKg === 'number' && !isNaN(item.weightKg) && item.weightKg >= 0
           ? item.weightKg
           : 0;
+        let glycerineShippingEligible = Boolean(item.glycerineShippingEligible);
         if (item.productId) {
           try {
             const prodSnap = await getDoc(doc(db, 'products', item.productId));
@@ -329,23 +331,34 @@ export async function createOrderInFirestore(
               if (typeof pData.weightKg === 'number' && !isNaN(pData.weightKg) && pData.weightKg >= 0) {
                 weightKg = pData.weightKg;
               }
+              // Re-check eligibility against the live catalog product rather than trusting cart data.
+              glycerineShippingEligible = isGlycerineShippingEligible(pData, item.selectedVariant?.attributes);
             }
           } catch {
-            // Keep item.weightKg
+            // Keep item snapshots if the catalog lookup is temporarily unavailable.
           }
         }
         return {
           ...item,
           weightKg: Math.round(weightKg * 100) / 100,
+          glycerineShippingEligible,
         };
       })
     );
 
     const trustedTotalWeightKg = calculateCartTotalWeight(validatedItems);
+    const eligibleGaugeWeightKg = calculateCartTotalWeight(
+      validatedItems.filter((item) => item.glycerineShippingEligible),
+    );
 
     const isSelfPickup = orderData.deliveryMethod === 'self_pickup' || (orderData.deliveryMethod as any) === 'Self Pickup';
     const isLocalCargo = orderData.deliveryMethod === 'local_cargo';
     const deliveryMethod: DeliveryMethodType = isSelfPickup ? 'self_pickup' : (isLocalCargo ? 'local_cargo' : 'door_to_door');
+    const glycerineRequired = orderData.glycerineRequired !== false;
+    const appliesTcsWeightConcession = deliveryMethod === 'door_to_door' && !glycerineRequired;
+    const trustedBillableWeightKg = appliesTcsWeightConcession
+      ? Math.round(Math.max(0, trustedTotalWeightKg - eligibleGaugeWeightKg * 0.5) * 100) / 100
+      : trustedTotalWeightKg;
 
     let trustedRatePerKg = 500;
     let trustedServiceName = 'TCS';
@@ -370,8 +383,11 @@ export async function createOrderInFirestore(
       (trustedSettings.freeShippingThreshold > 0 &&
       orderData.subtotal >= trustedSettings.freeShippingThreshold);
 
-    const trustedShippingFee = isSelfPickup ? 0 : (isFreeShipping ? 0 : calculateDeliveryFee(trustedTotalWeightKg, trustedRatePerKg));
-    const trustedGrandTotal = orderData.subtotal + trustedShippingFee;
+    const trustedShippingFee = isSelfPickup ? 0 : (isFreeShipping ? 0 : calculateDeliveryFee(trustedBillableWeightKg, trustedRatePerKg));
+    const gstIncluded = Boolean(orderData.gstIncluded);
+    const gstRate = gstIncluded ? 18 : 0;
+    const gstAmount = gstIncluded ? Math.round(Number(orderData.subtotal || 0) * 0.18) : 0;
+    const trustedGrandTotal = Number(orderData.subtotal || 0) + trustedShippingFee + gstAmount;
 
     const order: Order = cleanFirestoreData({
       ...orderData,
@@ -390,6 +406,12 @@ export async function createOrderInFirestore(
       deliveryServiceName: trustedServiceName,
       deliveryTime: trustedDeliveryTime,
       totalWeightKg: trustedTotalWeightKg,
+      billableWeightKg: trustedBillableWeightKg,
+      glycerineShippingDiscountKg: Math.round((trustedTotalWeightKg - trustedBillableWeightKg) * 100) / 100,
+      glycerineRequired: validatedItems.some((item) => item.glycerineShippingEligible) ? glycerineRequired : null,
+      gstIncluded,
+      gstRate,
+      gstAmount,
       deliveryRatePerKg: trustedRatePerKg,
       shipping: trustedShippingFee,
       total: trustedGrandTotal,
@@ -486,8 +508,7 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus): P
 export async function submitOrderPaymentProof(
   orderId: string,
   paymentData: {
-    paymentProofUrl: string;
-    transactionId?: string;
+    transactionId: string;
     paidAmount?: number;
     paymentNotes?: string;
     selectedBankAccountId?: string;
@@ -499,7 +520,6 @@ export async function submitOrderPaymentProof(
     const now = new Date().toISOString();
     const updatePayload = cleanFirestoreData({
       paymentStatus: 'pending_verification',
-      paymentProofUrl: paymentData.paymentProofUrl || '',
       paymentSubmittedAt: now,
       transactionId: paymentData.transactionId ? paymentData.transactionId.trim() : '',
       paidAmount: paymentData.paidAmount !== undefined ? Number(paymentData.paidAmount) : undefined,
@@ -769,7 +789,7 @@ export async function saveCustomerProfile(
 
 export async function syncCustomerOnAuth(
   user: User,
-  extra?: { name?: string; phone?: string; address?: string; city?: string }
+  extra?: { name?: string; companyName?: string; phone?: string; address?: string; city?: string }
 ): Promise<CustomerUser | null> {
   const userEmail = (user.email || auth.currentUser?.email || user.providerData?.[0]?.email || '').toLowerCase().trim();
   // Admin account must NEVER be stored or synced in users collection
@@ -792,6 +812,9 @@ export async function syncCustomerOnAuth(
       if (extra?.name && (!existing.name || existing.name === 'Customer')) {
         updateData.name = extra.name.trim();
       }
+      if (extra?.companyName && !existing.companyName) {
+        updateData.companyName = extra.companyName.trim();
+      }
       if (extra?.phone && !existing.phone) {
         updateData.phone = extra.phone.trim();
       }
@@ -809,6 +832,7 @@ export async function syncCustomerOnAuth(
         uid: user.uid,
         name: extra?.name?.trim() || user.displayName || user.email?.split('@')[0] || 'Customer',
         email: (user.email || '').toLowerCase().trim(),
+        companyName: extra?.companyName?.trim() || '',
         role: 'customer',
         phone: extra?.phone?.trim() || user.phoneNumber || '',
         address: extra?.address?.trim() || '',
