@@ -4,3 +4,22 @@
 ins.adsbygoogle[data-ad-status="unfilled"] {
   display: none !important;
 }
+
+
+/* Print only the official invoice or quotation document; hide storefront chrome. */
+@media print {
+  @page { margin: 12mm; }
+  html, body, #root { min-height: 0 !important; height: auto !important; background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .print-document,
+  .print-document * { visibility: visible !important; }
+  .print-document {
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+  }
+}
