@@ -15,7 +15,8 @@ import {
   ensureAdminRecord,
   syncCustomerOnAuth,
   saveCustomerProfile,
-  deleteCustomerAccountInFirestore
+  deleteCustomerAccountInFirestore,
+  isCustomerEmailPermanentlyBlocked
 } from '../services/firestoreService';
 import { CustomerUser } from '../types';
 
@@ -94,22 +95,38 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      setUser(currentUser);
       try {
         if (currentUser) {
           const isAdm = await verifyAdmin(currentUser);
           if (!isAdm) {
+            const blocked = await isCustomerEmailPermanentlyBlocked(currentUser.email || '');
+            if (blocked) {
+              await fbSignOut(auth);
+              setUser(null);
+              setCustomerProfile(null);
+              setIsAdmin(false);
+              return;
+            }
+            setUser(currentUser);
             await syncProfile(currentUser);
           } else {
+            setUser(currentUser);
             setCustomerProfile(null);
           }
         } else {
+          setUser(null);
           setIsAdmin(false);
           setCustomerProfile(null);
         }
       } catch (err) {
         console.error('Error in auth state change:', err);
         setIsAdmin(false);
+        // Fail closed for customer sessions if the blocklist cannot be checked.
+        if (currentUser && currentUser.email?.toLowerCase() !== AUTHORIZED_ADMIN_EMAIL.toLowerCase()) {
+          await fbSignOut(auth).catch(() => undefined);
+          setUser(null);
+          setCustomerProfile(null);
+        }
       } finally {
         setLoading(false);
       }
@@ -134,10 +151,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
-    setUser(authUser);
-
-    // Verify if admin or sync as customer
+    // Admin account is not subject to customer blocklist rules.
     const isAuthAdmin = await verifyAdmin(authUser);
+    if (!isAuthAdmin) {
+      const blocked = await isCustomerEmailPermanentlyBlocked(authUser.email || cleanEmail);
+      if (blocked) {
+        await fbSignOut(auth);
+        setUser(null);
+        setCustomerProfile(null);
+        setIsAdmin(false);
+        throw new Error('This customer account has been permanently blocked from Gauge House. Please contact the administrator if you believe this is an error.');
+      }
+    }
+
+    setUser(authUser);
     if (!isAuthAdmin) {
       await syncProfile(authUser);
     }
@@ -231,6 +258,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     const result = await createUserWithEmailAndPassword(auth, cleanEmail, data.password);
+
+    // Second-layer guard for existing block records; the server-side Auth blocking function
+    // rejects this email before account creation once deployed.
+    if (await isCustomerEmailPermanentlyBlocked(cleanEmail)) {
+      await result.user.delete().catch(() => fbSignOut(auth));
+      setUser(null);
+      setCustomerProfile(null);
+      throw new Error('This email address is permanently blocked from creating a Gauge House account.');
+    }
 
     if (data.name.trim()) {
       try {
