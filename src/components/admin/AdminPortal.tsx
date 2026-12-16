@@ -1008,7 +1008,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
       ) {
         showNotification(
           'error',
-          'Admin verification is required for Advance Payment orders before moving to Processing or Shipped. Please verify the TID first.'
+          'Admin verification is required for Advance Payment orders before moving to Processing or Shipped. Please match the order payment reference with an actual bank credit first.'
         );
         return;
       }
@@ -1069,7 +1069,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
       open: true,
       orderId: order.id,
       orderNumber: order.orderNumber,
-      reason: 'Transaction ID not found in bank statement / Deposit mismatch. Please resubmit valid payment proof.',
+      reason: 'Order payment reference could not be matched with a bank credit / Deposit mismatch. Please resubmit payment details.',
       isSubmitting: false,
     });
   };
@@ -3231,7 +3231,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                   Reject Advance Payment Proof
                 </h3>
                 <p className="text-xs text-neutral-500 leading-relaxed">
-                  Order: <strong className="text-neutral-800 font-mono">{rejectModal.orderNumber}</strong>. The customer will be informed of this reason and allowed to re-submit a valid TID and transfer slip.
+                  Order: <strong className="text-neutral-800 font-mono">{rejectModal.orderNumber}</strong>. The customer will be informed of this reason and allowed to submit another payment notification and any available bank transfer details.
                 </p>
               </div>
             </div>
