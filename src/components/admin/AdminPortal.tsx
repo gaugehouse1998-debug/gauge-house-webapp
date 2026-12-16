@@ -2803,6 +2803,21 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
               </div>
             </div>
 
+            {/* GST and glycerine courier calculation summary */}
+            <div className="rounded-xl border border-cyan-200 bg-cyan-50/60 p-4 space-y-2 text-xs">
+              <h4 className="font-extrabold uppercase tracking-wider text-cyan-950">GST &amp; Courier Billing Selections</h4>
+              <div className="flex justify-between gap-3"><span className="text-neutral-600">GST selection</span><strong className="text-neutral-900">{inspectingOrder.gstIncluded ? '18% · ' + formatPrice(inspectingOrder.gstAmount || 0) : 'Without GST'}</strong></div>
+              {inspectingOrder.glycerineRequired !== undefined && inspectingOrder.glycerineRequired !== null && (
+                <div className="flex justify-between gap-3"><span className="text-neutral-600">Gauge glycerine filling</span><strong className="text-neutral-900">{inspectingOrder.glycerineRequired ? 'With glycerine' : 'Without glycerine'}</strong></div>
+              )}
+              <div className="flex justify-between gap-3"><span className="text-neutral-600">Physical consignment weight</span><strong className="font-mono text-neutral-900">{Number(inspectingOrder.totalWeightKg || 0).toFixed(2)} KG</strong></div>
+              <div className="flex justify-between gap-3"><span className="text-neutral-600">Courier billable weight</span><strong className="font-mono text-neutral-900">{Number(inspectingOrder.billableWeightKg ?? inspectingOrder.totalWeightKg ?? 0).toFixed(2)} KG</strong></div>
+              {Number(inspectingOrder.glycerineShippingDiscountKg || 0) > 0 && (
+                <div className="flex justify-between gap-3 text-cyan-900"><span>Eligible no-glycerine weight concession</span><strong className="font-mono">{Number(inspectingOrder.glycerineShippingDiscountKg).toFixed(2)} KG</strong></div>
+              )}
+              <p className="text-[10px] leading-relaxed text-cyan-900">Product prices remain unchanged. The shipping concession applies only to eligible 2.5-inch gauges and 4-inch All SS / SS Brass gauges when door-to-door delivery is selected; Magnehelic is excluded.</p>
+            </div>
+
             {/* Payment Verification & Bank Audit Section */}
             <div className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/80 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
