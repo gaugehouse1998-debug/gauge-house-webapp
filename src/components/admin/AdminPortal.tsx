@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { updatePassword, EmailAuthProvider, reauthenticateWithCredential } from 'firebase/auth';
 import {
   LayoutDashboard,
+  Activity,
   Package,
   ShoppingCart,
   FolderTree,
@@ -68,6 +69,7 @@ import { CustomersView } from './CustomersView';
 import { AdminBankAccountsView } from './AdminBankAccountsView';
 import { AdminBusinessBillingView } from './AdminBusinessBillingView';
 import { AdminQuotationHouseView } from './AdminQuotationHouseView';
+import { AdminCrmView } from './AdminCrmView';
 import { SingleImageUploader } from './ImageUploader';
 import { deleteImageFromStorage } from '../../lib/storageService';
 import { getOrderConfirmationMailto, getCustomerWelcomeMailto } from '../../utils/emailComposer';
@@ -91,7 +93,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
   const { products, categories, banners, settings, formatPrice, paymentAccounts } = useStore();
 
   const [activeTab, setActiveTab] = useState<
-    'dashboard' | 'orders' | 'customers' | 'leads' | 'payments' | 'products' | 'categories' | 'banners' | 'settings' | 'tools' | 'billing' | 'quotations'
+    'dashboard' | 'crm' | 'orders' | 'customers' | 'leads' | 'payments' | 'products' | 'categories' | 'banners' | 'settings' | 'tools' | 'billing' | 'quotations'
   >('dashboard');
   const [orders, setOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -1235,6 +1237,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
           <div className="max-w-7xl mx-auto flex items-center gap-1 sm:gap-2 overflow-x-auto py-2">
             {[
               { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+              { id: 'crm', label: 'CRM & Analytics', icon: Activity },
               { id: 'orders', label: `Orders (${orders.length})`, icon: ShoppingCart },
               { id: 'customers', label: `Customers (${customers.length})`, icon: Users },
               { id: 'leads', label: `Customer Leads (${purchasingCustomersCount})`, icon: UserCheck },
@@ -1776,6 +1779,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         {/* INVOICE IDENTITIES */}
         {activeTab === 'billing' && (
           <AdminBusinessBillingView settings={settings} showNotification={showNotification} />
+        )}
+
+        {/* CRM & ANALYTICS */}
+        {activeTab === 'crm' && (
+          <AdminCrmView customers={customers} orders={orders} formatPrice={formatPrice} />
         )}
 
         {/* QUOTATION REQUESTS */}
