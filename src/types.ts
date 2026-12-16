@@ -185,6 +185,16 @@ export interface QuotationRequest {
   gstAmount: number;
   total: number;
   billingEntity: 'gauge_house' | 'parus_enterprises';
+  billingBusinessName?: string;
+  billingAddress?: string;
+  billingNtn?: string;
+  billingPhones?: string[];
+  billingEmail?: string;
+  paymentAccountId?: string;
+  paymentBankName?: string;
+  paymentAccountTitle?: string;
+  paymentAccountNumber?: string;
+  paymentIban?: string;
   notes?: string;
   status: 'new' | 'reviewing' | 'sent' | 'closed';
   adminNotes?: string;
