@@ -51,6 +51,14 @@ export interface WebsiteVisit {
   createdAt?: any;
 }
 
+export interface LiveWebsiteVisitor {
+  id: string;
+  sessionId: string;
+  pagePath: string;
+  consentGiven: boolean;
+  lastSeenAt?: any;
+}
+
 export interface MarketingLead {
   id: string;
   email: string;
@@ -81,6 +89,40 @@ export async function recordWebsitePageView(input: {
     // Analytics must never interrupt a customer's shopping or checkout journey.
     console.warn('Anonymous website analytics could not be recorded:', error);
   }
+}
+
+// Keep one consented anonymous presence record per browser tab/session.
+// The admin CRM treats a visitor as live while lastSeenAt is within its 45-second window.
+export async function recordWebsiteLivePresence(input: {
+  sessionId: string;
+  pagePath: string;
+}): Promise<void> {
+  if (!input.sessionId || input.sessionId.length > 80) return;
+  try {
+    await setDoc(doc(db, 'website_live_visitors', input.sessionId), {
+      sessionId: input.sessionId,
+      pagePath: String(input.pagePath || '/').slice(0, 180),
+      consentGiven: true,
+      lastSeenAt: serverTimestamp(),
+    }, { merge: true });
+  } catch (error) {
+    // Live analytics must never interrupt the storefront.
+    console.warn('Live visitor presence could not be recorded:', error);
+  }
+}
+
+export function subscribeToLiveWebsiteVisitors(
+  onData: (visitors: LiveWebsiteVisitor[]) => void,
+  onError?: (error: unknown) => void,
+) {
+  return onSnapshot(
+    collection(db, 'website_live_visitors'),
+    (snapshot) => onData(snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as LiveWebsiteVisitor))),
+    (error) => {
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.GET, 'website_live_visitors');
+    },
+  );
 }
 
 export function subscribeToMonthlyWebsiteVisits(
