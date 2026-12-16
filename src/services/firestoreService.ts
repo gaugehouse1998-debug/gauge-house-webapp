@@ -25,7 +25,8 @@ import {
   PaymentAccount,
   PaymentMethod,
   PaymentStatus,
-  DeliveryMethodType
+  DeliveryMethodType,
+  QuotationRequest
 } from '../types';
 import {
   DEFAULT_STORE_SETTINGS,
@@ -304,6 +305,23 @@ export async function createOrderInFirestore(
 
     const initialOrderStatus: OrderStatus =
       (orderData.orderStatus as OrderStatus) || 'payment_pending';
+    const gstIncluded = Boolean(orderData.gstIncluded);
+
+    // Match the payment destination to the customer's invoice choice.
+    if (orderData.selectedBankAccountId) {
+      const selectedAccountSnap = await getDoc(doc(db, 'payment_accounts', orderData.selectedBankAccountId));
+      if (!selectedAccountSnap.exists()) {
+        throw new Error('The selected payment account is no longer available. Please refresh checkout.');
+      }
+      const selectedAccountIsGst = Boolean(selectedAccountSnap.data()?.isGstAccount);
+      if (selectedAccountIsGst !== gstIncluded) {
+        throw new Error(gstIncluded
+          ? 'Please choose the Parus Enterprises GST payment account for a GST invoice.'
+          : 'Please choose a non-GST Gauge House payment account for this order.');
+      }
+    } else {
+      throw new Error('Please select an active payment account before placing your order.');
+    }
 
     // Rate authority verification: obtain current admin delivery settings and calculate trusted shipping
     let trustedSettings: StoreSettings = DEFAULT_STORE_SETTINGS;
@@ -384,10 +402,13 @@ export async function createOrderInFirestore(
       orderData.subtotal >= trustedSettings.freeShippingThreshold);
 
     const trustedShippingFee = isSelfPickup ? 0 : (isFreeShipping ? 0 : calculateDeliveryFee(trustedBillableWeightKg, trustedRatePerKg));
-    const gstIncluded = Boolean(orderData.gstIncluded);
     const gstRate = gstIncluded ? 18 : 0;
     const gstAmount = gstIncluded ? Math.round(Number(orderData.subtotal || 0) * 0.18) : 0;
     const trustedGrandTotal = Number(orderData.subtotal || 0) + trustedShippingFee + gstAmount;
+    const billingEntity = gstIncluded ? 'parus_enterprises' : 'gauge_house';
+    const billingProfile = gstIncluded
+      ? trustedSettings.billingProfiles?.parusEnterprises
+      : trustedSettings.billingProfiles?.gaugeHouse;
 
     const order: Order = cleanFirestoreData({
       ...orderData,
@@ -412,6 +433,12 @@ export async function createOrderInFirestore(
       gstIncluded,
       gstRate,
       gstAmount,
+      billingEntity,
+      billingBusinessName: billingProfile?.legalName || (gstIncluded ? 'Parus Enterprises' : 'Gauge House'),
+      billingAddress: billingProfile?.address || '',
+      billingNtn: billingProfile?.ntn || '',
+      billingPhones: Array.isArray(billingProfile?.phones) ? billingProfile!.phones : [],
+      billingEmail: billingProfile?.email || '',
       deliveryRatePerKg: trustedRatePerKg,
       shipping: trustedShippingFee,
       total: trustedGrandTotal,
@@ -500,6 +527,70 @@ export async function updateOrderStatus(orderId: string, status: OrderStatus): P
     await updateDoc(doc(db, 'orders', orderId), updatePayload);
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+// ---------------- CUSTOMER QUOTATION REQUESTS ----------------
+
+export function subscribeToQuotationRequests(
+  onData: (requests: QuotationRequest[]) => void,
+  onError?: (err: unknown) => void,
+) {
+  const path = 'quotation_requests';
+  return onSnapshot(
+    collection(db, path),
+    (snapshot) => {
+      const list: QuotationRequest[] = [];
+      snapshot.forEach((item) => list.push({ id: item.id, ...item.data() } as QuotationRequest));
+      list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      onData(list);
+    },
+    (err) => {
+      if (onError) onError(err);
+      else handleFirestoreError(err, OperationType.GET, path);
+    },
+  );
+}
+
+export async function createQuotationRequestInFirestore(
+  requestData: Omit<QuotationRequest, 'id' | 'quotationNumber' | 'status' | 'createdAt' | 'updatedAt'>,
+): Promise<QuotationRequest> {
+  const now = new Date().toISOString();
+  const year = new Date().getFullYear();
+  const reference = Math.floor(100000 + Math.random() * 900000);
+  const id = `quote_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  const quotation: QuotationRequest = cleanFirestoreData({
+    ...requestData,
+    id,
+    quotationNumber: `GH-Q-${year}-${reference}`,
+    status: 'new',
+    createdAt: now,
+    updatedAt: now,
+  });
+  try {
+    await setDoc(doc(db, 'quotation_requests', id), quotation);
+    return quotation;
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `quotation_requests/${id}`);
+    throw error;
+  }
+}
+
+export async function updateQuotationRequestInFirestore(
+  requestId: string,
+  status: QuotationRequest['status'],
+  adminNotes = '',
+): Promise<void> {
+  const now = new Date().toISOString();
+  try {
+    await updateDoc(doc(db, 'quotation_requests', requestId), cleanFirestoreData({
+      status,
+      adminNotes: adminNotes.trim(),
+      updatedAt: now,
+    }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `quotation_requests/${requestId}`);
+    throw error;
   }
 }
 
@@ -663,6 +754,7 @@ export async function savePaymentAccountInFirestore(
       instructions: (account.instructions || '').trim(),
       active: account.active !== false,
       isDefault: Boolean(account.isDefault),
+      isGstAccount: Boolean(account.isGstAccount),
       createdAt: account.createdAt || now,
       updatedAt: now,
     });
