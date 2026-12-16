@@ -34,6 +34,7 @@ interface AuthContextType {
     name: string;
     email: string;
     password: string;
+    companyName?: string;
     phone?: string;
     address?: string;
     city?: string;
@@ -219,6 +220,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     name: string;
     email: string;
     password: string;
+    companyName?: string;
     phone?: string;
     address?: string;
     city?: string;
@@ -241,6 +243,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(result.user);
     const profile = await syncCustomerOnAuth(result.user, {
       name: data.name.trim(),
+      companyName: data.companyName?.trim(),
       phone: data.phone?.trim(),
       address: data.address?.trim(),
       city: data.city?.trim(),
