@@ -7,7 +7,7 @@ import { createQuotationRequestInFirestore } from '../services/firestoreService'
 import { QuotationRequest } from '../types';
 import { DEFAULT_STORE_SETTINGS } from '../data/defaults';
 import { GAUGE_HOUSE_LOGO_DATA_URL } from '../assets/gaugeHouseAssets';
-import { isCartItemGlycerineShippingEligible } from '../utils/glycerineShipping';
+import { isCartItemGlycerineShippingEligible, isGlycerineShippingEligible } from '../utils/glycerineShipping';
 
 interface QuotationRequestPageProps {
   navigate: (route: string) => void;
@@ -18,7 +18,7 @@ const APP_URL = 'https://play.google.com/store/apps/details?id=com.gaugehouse.in
 export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navigate }) => {
   const { items, subtotal } = useCart();
   const { user, customerProfile } = useAuth();
-  const { formatPrice, settings, activePaymentAccounts } = useStore();
+  const { formatPrice, settings, activePaymentAccounts, products } = useStore();
   const [customerName, setCustomerName] = useState(customerProfile?.name || user?.displayName || '');
   const [customerEmail, setCustomerEmail] = useState(customerProfile?.email || user?.email || '');
   const [customerPhone, setCustomerPhone] = useState(customerProfile?.phone || '');
@@ -37,7 +37,16 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
     : { ...defaultProfiles.gaugeHouse, ...(settings.billingProfiles?.gaugeHouse || {}) };
   const paymentAccountsForQuote = activePaymentAccounts.filter((account) => Boolean(account.isGstAccount) === gstSelected);
   const selectedPaymentAccount = paymentAccountsForQuote.find((account) => account.isDefault) || paymentAccountsForQuote[0];
-  const glycerineEligibleItems = items.filter(isCartItemGlycerineShippingEligible);
+  const quoteItemsWithEligibility = items.map((item) => {
+    const liveProduct = products.find((product) => product.id === item.productId);
+    return {
+      ...item,
+      glycerineShippingEligible: liveProduct
+        ? isGlycerineShippingEligible(liveProduct, item.selectedVariant?.attributes)
+        : isCartItemGlycerineShippingEligible(item),
+    };
+  });
+  const glycerineEligibleItems = quoteItemsWithEligibility.filter(isCartItemGlycerineShippingEligible);
   const gstAmount = gstSelected ? Math.round(subtotal * 0.18) : 0;
   const total = subtotal + gstAmount;
   const physicalWeightKg = useMemo(
@@ -65,7 +74,7 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
         customerPhone: customerPhone.trim(),
         companyName: companyName.trim(),
         customerUid: user?.uid || '',
-        items,
+        items: quoteItemsWithEligibility,
         subtotal,
         gstIncluded: gstSelected,
         gstRate: gstSelected ? 18 : 0,
