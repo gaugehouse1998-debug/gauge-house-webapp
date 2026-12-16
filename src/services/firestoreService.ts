@@ -1139,7 +1139,6 @@ export async function blockAndDeleteCustomerAccount(
 export async function deleteCustomerPermanently(
   customerUid: string,
   customerEmail?: string,
-  permanentlyBlockAccount = false,
 ): Promise<{ deletedOrdersCount: number; deletedProofsCount: number }> {
   const path = `users/${customerUid}`;
   try {
@@ -1151,19 +1150,6 @@ export async function deleteCustomerPermanently(
       auth.currentUser?.uid === customerUid ? auth.currentUser.email : ''
     );
     const cleanEmail = String(profileEmail || '').toLowerCase().trim();
-
-    // Preserve only a hashed-email access tombstone when an administrator permanently deletes an account.
-    // The original customer profile and associated personal records are still removed below.
-    if (permanentlyBlockAccount && cleanEmail) {
-      const emailHash = await hashCustomerEmail(cleanEmail);
-      await setDoc(doc(db, 'blocked_customer_accounts', emailHash), {
-        email: cleanEmail,
-        uid: customerUid,
-        reason: 'admin_permanently_deleted',
-        status: 'blocked',
-        createdAt: serverTimestamp(),
-      });
-    }
 
     // 1. Delete customer profile document from Firestore (`users/{uid}`)
     await deleteDoc(doc(db, 'users', customerUid));
