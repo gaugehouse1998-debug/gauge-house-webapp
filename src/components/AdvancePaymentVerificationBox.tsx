@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Clock,
   AlertTriangle,
-  UploadCloud,
   QrCode,
   X,
   Eye,
