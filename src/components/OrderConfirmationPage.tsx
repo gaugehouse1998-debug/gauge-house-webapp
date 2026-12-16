@@ -71,6 +71,8 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
   const deliveryRemaining = deliveryEta ? Math.max(0, deliveryEta.getTime() - now) : null;
   const isPaymentApproved = order.paymentStatus === 'verified';
   const isAwaitingAdminApproval = order.paymentStatus === 'pending_verification';
+  const paymentReference = order.paymentReference ||
+    `GH-PAY-${(order.orderNumber || order.id).replace(/[^a-z0-9]/gi, '').toUpperCase().slice(-12)}`;
 
   const handlePrint = () => {
     window.print();
@@ -100,7 +102,8 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
       typeof order.deliveryRatePerKg === 'number' && order.deliveryRatePerKg > 0 ? `*Delivery Rate:* ${formatPrice(order.deliveryRatePerKg)}/KG` : '',
       order.deliveryTime ? `*Estimated Transit:* ${order.deliveryTime}` : '',
       `*Payment Method:* Advance Bank Transfer (1Link / Raast)`,
-      order.transactionId ? `*Transaction ID (TID):* ${order.transactionId}` : '',
+      `*Unique Payment Reference:* ${paymentReference}`,
+      order.transactionId ? `*Bank Transaction ID (TID):* ${order.transactionId}` : '',
       order.paymentStatus ? `*Payment Status:* ${order.paymentStatus}` : '',
       `\n*Items Ordered:*`,
       ...(order.items || []).map((it, idx) => {
@@ -165,6 +168,8 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
             <span className="text-2xl sm:text-3xl font-mono font-extrabold text-orange-400">
               {order.orderNumber}
             </span>
+            <span className="mt-3 block text-[10px] font-bold uppercase tracking-widest text-neutral-400">Unique Payment Reference</span>
+            <span className="mt-1 block font-mono text-lg font-extrabold tracking-wide text-emerald-300">{paymentReference}</span>
           </div>
 
           {/* Action Buttons */}
@@ -283,9 +288,13 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
                   Advance Bank Transfer (1Link / Raast)
                 </span>
               </p>
+              <p>
+                <strong>Unique Payment Reference:</strong>{' '}
+                <span className="font-mono font-extrabold text-emerald-800">{paymentReference}</span>
+              </p>
               {order.transactionId && (
                 <p>
-                  <strong>Transaction ID (TID):</strong>{' '}
+                  <strong>Bank Transaction ID (TID):</strong>{' '}
                   <span className="font-mono font-bold text-neutral-900">{order.transactionId}</span>
                 </p>
               )}
