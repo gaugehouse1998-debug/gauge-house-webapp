@@ -140,6 +140,7 @@ export type PaymentStatus = 'unpaid' | 'payment_pending' | 'pending_verification
 
 export interface PaymentAccount {
   id: string;
+  isGstAccount?: boolean; // Payment account reserved for orders requesting a GST invoice
   bankName: string; // e.g. "Meezan Bank", "Bank Alfalah", "HBL"
   accountTitle: string; // e.g. "Gauge House"
   accountNumber: string; // e.g. "02010105829102"
@@ -155,6 +156,41 @@ export interface PaymentAccount {
 }
 
 export type DeliveryMethodType = 'door_to_door' | 'local_cargo' | 'self_pickup' | 'Self Pickup';
+
+export interface BusinessBillingProfile {
+  legalName: string;
+  address: string;
+  ntn: string;
+  phones: string[];
+  email: string;
+}
+
+export interface BusinessBillingProfiles {
+  gaugeHouse: BusinessBillingProfile;
+  parusEnterprises: BusinessBillingProfile;
+}
+
+export interface QuotationRequest {
+  id: string;
+  quotationNumber: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  companyName?: string;
+  customerUid?: string;
+  items: CartItem[];
+  subtotal: number;
+  gstIncluded: boolean;
+  gstRate: number;
+  gstAmount: number;
+  total: number;
+  billingEntity: 'gauge_house' | 'parus_enterprises';
+  notes?: string;
+  status: 'new' | 'reviewing' | 'sent' | 'closed';
+  adminNotes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
 
 export interface Order {
   id: string;
@@ -186,6 +222,12 @@ export interface Order {
   gstIncluded?: boolean;
   gstRate?: number;
   gstAmount?: number;
+  billingEntity?: 'gauge_house' | 'parus_enterprises';
+  billingBusinessName?: string;
+  billingAddress?: string;
+  billingNtn?: string;
+  billingPhones?: string[];
+  billingEmail?: string;
   deliveryRatePerKg?: number;
   // Payment Details & TID Verification
   paymentMethod: PaymentMethod;
@@ -238,5 +280,6 @@ export interface StoreSettings {
   localCargoName: string;
   localCargoRatePerKg: number;
   localCargoDeliveryTime: string;
+  billingProfiles?: BusinessBillingProfiles;
   updatedAt?: string;
 }
