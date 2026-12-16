@@ -124,7 +124,7 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
       return;
     }
     if (file.size > 15 * 1024 * 1024) {
-      setMessage({ type: 'error', text: 'The receipt image must be smaller than 15 MB.' });
+      setMessage({ type: 'error', text: 'The receipt image must be smaller than 10 MB.' });
       event.target.value = '';
       return;
     }
@@ -150,15 +150,30 @@ export const AdvancePaymentVerificationBox: React.FC<AdvancePaymentVerificationB
         proofUrl = uploaded.url;
       }
 
+      const submittedAt = new Date().toISOString();
+      const paymentNotes = proofUrl
+        ? 'Customer pressed Payment Sent and attached a receipt. Verify against the bank statement before approval.'
+        : 'Customer pressed Payment Sent. Match the exact amount and transfer in the bank statement before approval.';
+
       await submitOrderPaymentProof(currentOrder.id, {
         paymentProofUrl: proofUrl,
         transactionId: transactionId.trim(),
-        paymentNotes: proofUrl
-          ? 'Customer pressed Payment Sent and attached a receipt. Verify against the bank statement before approval.'
-          : 'Customer pressed Payment Sent. Match the exact amount and transfer in the bank statement before approval.',
+        paymentNotes,
         selectedBankAccountId: activeBank.id,
         selectedBankName: activeBank.bankName,
       });
+
+      // Optimistically show the review state while the Firestore snapshot arrives.
+      setCurrentOrder((previous) => ({
+        ...previous,
+        paymentStatus: 'pending_verification',
+        paymentProofUrl: proofUrl,
+        paymentSubmittedAt: submittedAt,
+        transactionId: transactionId.trim(),
+        paymentNotes,
+        selectedBankAccountId: activeBank.id,
+        selectedBankName: activeBank.bankName,
+      }));
 
       setProofFile(null);
       setShowPaymentForm(false);
