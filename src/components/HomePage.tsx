@@ -29,7 +29,7 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
-  const { publishedProducts, featuredProducts, activeCategories, activeBanners, settings, loading } = useStore();
+  const { publishedProducts, featuredProducts, activeCategories, activeBanners, settings } = useStore();
   const [currentBannerIdx, setCurrentBannerIdx] = useState(0);
 
   // Auto-advance banner every 6 seconds if multiple banners exist
@@ -292,12 +292,6 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             </SEOLink>
           </div>
 
-          {loading && activeCategories.length === 0 ? (
-            <div className="bg-white border border-neutral-200 rounded-2xl p-8 flex items-center justify-center gap-3 text-sm text-neutral-600">
-              <div className="w-5 h-5 border-2 border-orange-600 border-t-transparent rounded-full animate-spin" />
-              Loading Gauge House live catalog...
-            </div>
-          ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
             {activeCategories.map((cat) => (
               <SEOLink
@@ -332,7 +326,6 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               </SEOLink>
             ))}
           </div>
-          )}
         </div>
       </section>
 
