@@ -677,6 +677,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
       const q = orderSearch.toLowerCase().trim();
       return (
         o.orderNumber?.toLowerCase().includes(q) ||
+        o.paymentReference?.toLowerCase().includes(q) ||
         o.customer?.fullName?.toLowerCase().includes(q) ||
         o.customer?.phone?.toLowerCase().includes(q) ||
         o.customer?.city?.toLowerCase().includes(q)
@@ -1634,13 +1635,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                                     </span>
                                   ) : (
                                     <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-neutral-100 text-neutral-600">
-                                      Pending TID
+                                      Awaiting Payment
                                     </span>
                                   )}
                                 </div>
-                                {order.transactionId && (
-                                  <span className="font-mono text-[10px] text-neutral-500 block truncate max-w-[120px]">
-                                    TID: {order.transactionId}
+                                {(order.paymentReference || order.transactionId) && (
+                                  <span className="font-mono text-[10px] text-neutral-500 block truncate max-w-[150px]">
+                                    Ref: {order.paymentReference || order.transactionId}
                                   </span>
                                 )}
                               </div>
@@ -2872,31 +2873,31 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
 
               {inspectingOrder.paymentMethod === 'bank_transfer' ? (
                 <div className="space-y-3 pt-2 border-t border-neutral-200 text-xs">
-                  {/* TID & Selected Bank */}
+                  {/* Unique Payment Reference & Selected Bank */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white p-3 rounded-lg border border-neutral-200">
                     <div>
                       <span className="text-[10px] uppercase font-bold text-neutral-500 block">
-                        Transaction ID (TID)
+                        Unique Order Payment Reference
                       </span>
-                      {inspectingOrder.transactionId ? (
+                      {inspectingOrder.paymentReference ? (
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span className="font-mono font-extrabold text-neutral-900 bg-neutral-100 px-2 py-0.5 rounded text-xs select-all">
-                            {inspectingOrder.transactionId}
+                          <span className="font-mono font-extrabold text-emerald-900 bg-emerald-50 px-2 py-0.5 rounded text-xs select-all">
+                            {inspectingOrder.paymentReference}
                           </span>
                           <button
                             type="button"
                             onClick={() => {
-                              navigator.clipboard.writeText(inspectingOrder.transactionId!);
-                              showNotification('success', `Copied TID: ${inspectingOrder.transactionId}`);
+                              navigator.clipboard.writeText(inspectingOrder.paymentReference!);
+                              showNotification('success', `Copied payment reference: ${inspectingOrder.paymentReference}`);
                             }}
                             className="p-1 text-neutral-400 hover:text-orange-600 rounded cursor-pointer"
-                            title="Copy TID"
+                            title="Copy payment reference"
                           >
                             <Copy className="w-3.5 h-3.5" />
                           </button>
                         </div>
                       ) : (
-                        <span className="text-neutral-400 italic">No TID submitted yet by customer</span>
+                        <span className="text-neutral-400 italic">No payment reference saved</span>
                       )}
                     </div>
 
@@ -2909,6 +2910,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                       </p>
                     </div>
                   </div>
+                  {inspectingOrder.transactionId && (
+                    <p className="text-[11px] text-neutral-600">Actual bank TID (optional): <span className="font-mono font-bold text-neutral-900">{inspectingOrder.transactionId}</span></p>
+                  )}
                   {inspectingOrder.paymentNotes && (
                     <div className="rounded-lg border border-cyan-200 bg-cyan-50 p-3 text-xs text-cyan-950">
                       <strong className="block text-[10px] uppercase tracking-wider">Customer payment notification</strong>
