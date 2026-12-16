@@ -110,6 +110,24 @@ service cloud.firestore {
       allow read, update, delete: if isAuthorizedAdmin();
     }
 
+    // Live anonymous visitor presence. A session may update only its own session document.
+    match /website_live_visitors/{visitorId} {
+      allow create, update: if request.resource.data.keys().hasOnly([
+          'sessionId', 'pagePath', 'consentGiven', 'lastSeenAt'
+        ]) &&
+        request.resource.data.keys().hasAll([
+          'sessionId', 'pagePath', 'consentGiven', 'lastSeenAt'
+        ]) &&
+        request.resource.data.sessionId == visitorId &&
+        request.resource.data.sessionId is string &&
+        request.resource.data.sessionId.size() <= 80 &&
+        request.resource.data.pagePath is string &&
+        request.resource.data.pagePath.size() <= 180 &&
+        request.resource.data.consentGiven == true &&
+        request.resource.data.lastSeenAt == request.time;
+      allow read, delete: if isAuthorizedAdmin();
+    }
+
     // Email marketing contacts are saved only after explicit consent.
     match /marketing_leads/{leadId} {
       allow create: if isCustomerSessionAllowed() &&
