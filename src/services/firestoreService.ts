@@ -1106,6 +1106,36 @@ export async function syncCustomerOnAuth(
   }
 }
 
+export async function blockAndDeleteCustomerAccount(
+  customerUid: string,
+  customerEmail: string,
+): Promise<{ deletedOrdersCount: number; deletedProofsCount: number }> {
+  const normalizedEmail = String(customerEmail || '').trim().toLowerCase();
+  if (!customerUid || !normalizedEmail || normalizedEmail === SUPER_ADMIN_EMAIL) {
+    throw new Error('A valid customer account is required for permanent deletion.');
+  }
+
+  try {
+    const emailHash = await hashCustomerEmail(normalizedEmail);
+    // The email itself is not stored in the block record. The SHA-256 document ID is the tombstone.
+    await setDoc(doc(db, 'blocked_customer_accounts', emailHash), {
+      uid: customerUid,
+      reason: 'admin_permanently_deleted',
+      status: 'blocked',
+      createdAt: serverTimestamp(),
+    });
+
+    // Remove the live customer profile but keep historical orders, quotations and invoices
+    // so the CRM and statutory accounting history remain complete.
+    await deleteDoc(doc(db, 'users', customerUid));
+
+    return { deletedOrdersCount: 0, deletedProofsCount: 0 };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, `users/${customerUid}`);
+    throw error;
+  }
+}
+
 export async function deleteCustomerPermanently(
   customerUid: string,
   customerEmail?: string,
