@@ -3,6 +3,7 @@ import { X, ShoppingCart, Layers, ExternalLink, ShieldCheck, Check } from 'lucid
 import { Product } from '../types';
 import { useStore } from '../context/StoreContext';
 import { useCart } from '../context/CartContext';
+import { getProductRoute } from '../utils/seo';
 
 interface QuickViewModalProps {
   product: Product | null;
@@ -30,7 +31,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
 
   const handleAdd = () => {
     if (hasVariants) {
-      navigate(`/product/${product.slug}`);
+      navigate(getProductRoute(product));
       onClose();
     } else {
       addItem(product, quantity);
@@ -43,7 +44,7 @@ export const QuickViewModal: React.FC<QuickViewModalProps> = ({
   };
 
   const handleFullDetails = () => {
-    navigate(`/product/${product.slug}`);
+    navigate(getProductRoute(product));
     onClose();
   };
 
