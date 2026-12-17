@@ -32,8 +32,6 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   onSave,
   buyingCost = 0,
 }) => {
-  if (!isOpen) return null;
-
   const [title, setTitle] = useState(product?.title || '');
   const [slug, setSlug] = useState(product?.slug || '');
   const [category, setCategory] = useState(product?.category || categories[0]?.name || 'Pressure Gauges');
@@ -618,7 +616,9 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
                         .map(([k, val]) => `${k}: ${val}`)
                         .join(' | ');
 
-                      return (
+                      if (!isOpen) return null;
+
+  return (
                         <div
                           key={v.id || vIdx}
                           className="p-3 bg-white rounded-lg border border-neutral-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs"
