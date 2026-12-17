@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, FolderOpen, X } from 'lucide-react';
+import { ChevronUp, FolderOpen, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 interface FloatingCategoryNavigatorProps {
