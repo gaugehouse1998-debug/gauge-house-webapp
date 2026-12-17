@@ -81,8 +81,37 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setTitle(product?.title || '');
+    setSlug(product?.slug || '');
+    setCategory(product?.category || categories[0]?.name || 'Pressure Gauges');
+    setBrand(product?.brand || 'Gauge House');
+    setSku(product?.sku || 'GH-');
+    setPrice(product?.price || 0);
+    setSalePrice(product?.salePrice || 0);
     setBuyingCostValue(Number(buyingCost) || 0);
-  }, [product?.id, buyingCost, isOpen]);
+    setStock(product?.stock ?? 10);
+    setUnit(product?.unit || 'Piece');
+    setWeightKg(product?.weightKg ?? 0);
+    setDescription(product?.description || '');
+    setPublished(product?.published ?? true);
+    setFeatured(product?.featured ?? false);
+    setImages(product?.images && product.images.length > 0
+      ? product.images
+      : ['https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80']);
+    setNewImageUrl('');
+    setSpecs(product?.specifications
+      ? Object.entries(product.specifications).map(([key, value]) => ({ key, value }))
+      : [
+          { key: 'Dial Size', value: '4 inch (100mm)' },
+          { key: 'Pressure Range', value: '0–10 bar (0–150 psi)' },
+          { key: 'Connection', value: '1/2" NPT Bottom Entry' },
+          { key: 'Accuracy', value: '±1.0% F.S. (Class 1)' },
+          { key: 'Case Material', value: 'Stainless Steel AISI 304' },
+        ]);
+    setVariantDimensions(product?.variantDimensions || []);
+    setVariants(product?.variants || []);
+    setError(null);
+  }, [product?.id, isOpen]);
 
   // Auto-generate slug from title if new product
   const handleTitleChange = (val: string) => {
