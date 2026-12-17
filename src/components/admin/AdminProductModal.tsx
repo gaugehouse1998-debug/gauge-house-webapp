@@ -82,6 +82,10 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setBuyingCostValue(Number(buyingCost) || 0);
+  }, [product?.id, buyingCost, isOpen]);
+
   // Auto-generate slug from title if new product
   const handleTitleChange = (val: string) => {
     setTitle(val);
