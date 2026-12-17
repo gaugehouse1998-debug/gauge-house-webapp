@@ -20,7 +20,8 @@ interface AdminProductModalProps {
   categories: Category[];
   isOpen: boolean;
   onClose: () => void;
-  onSave: (productData: Partial<Product>) => Promise<void>;
+  buyingCost?: number;
+  onSave: (productData: Partial<Product>, buyingCost: number) => Promise<void>;
 }
 
 export const AdminProductModal: React.FC<AdminProductModalProps> = ({
@@ -29,6 +30,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   isOpen,
   onClose,
   onSave,
+  buyingCost = 0,
 }) => {
   if (!isOpen) return null;
 
@@ -39,6 +41,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   const [sku, setSku] = useState(product?.sku || 'GH-');
   const [price, setPrice] = useState<number>(product?.price || 0);
   const [salePrice, setSalePrice] = useState<number>(product?.salePrice || 0);
+  const [buyingCostValue, setBuyingCostValue] = useState<number>(buyingCost || 0);
   const [stock, setStock] = useState<number>(product?.stock ?? 10);
   const [unit, setUnit] = useState(product?.unit || 'Piece');
   const [weightKg, setWeightKg] = useState<number>(product?.weightKg ?? 0);
@@ -297,7 +300,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         payload.salePrice = Number(salePrice);
       }
 
-      await onSave(payload);
+      await onSave(payload, Number(buyingCostValue) || 0);
       onClose();
     } catch (err: any) {
       console.error('Error saving product:', err);
@@ -427,6 +430,21 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
                 placeholder="0 if none"
                 className="w-full px-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-lg focus:bg-white focus:outline-hidden"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-neutral-700 mb-1">
+                Buying Cost (PKR) <span className="text-neutral-400 font-normal">(Admin only)</span>
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={buyingCostValue || ''}
+                onChange={(e) => setBuyingCostValue(Number(e.target.value) || 0)}
+                placeholder="Enter your purchase cost"
+                className="w-full px-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-lg focus:bg-white focus:outline-hidden"
+              />
+              <p className="mt-1 text-[10px] text-neutral-500">Stored privately and never sent to the customer catalog.</p>
             </div>
 
             <div>
