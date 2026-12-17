@@ -298,6 +298,7 @@ export async function deleteProduct(productId: string): Promise<void> {
   const path = `products/${productId}`;
   try {
     await deleteDoc(doc(db, 'products', productId));
+    await deleteDoc(doc(db, 'product_costs', productId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
   }
