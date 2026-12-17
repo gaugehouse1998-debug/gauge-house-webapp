@@ -362,8 +362,20 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
           {/* Total Breakdown */}
           <div className="flex justify-end">
             <div className="w-full sm:w-64 space-y-2 text-xs">
+              {order.bulkDiscountAmount ? (
+                <>
+                  <div className="flex justify-between text-neutral-600">
+                    <span>Items Subtotal:</span>
+                    <span className="font-bold text-neutral-900">{formatPrice(order.catalogSubtotal || order.subtotal + order.bulkDiscountAmount)}</span>
+                  </div>
+                  <div className="flex justify-between text-emerald-700">
+                    <span>{order.bulkDiscountLabel || 'Bulk Discount'}:</span>
+                    <span className="font-bold">− {formatPrice(order.bulkDiscountAmount)}</span>
+                  </div>
+                </>
+              ) : null}
               <div className="flex justify-between text-neutral-600">
-                <span>Subtotal:</span>
+                <span>Discounted Subtotal:</span>
                 <span className="font-bold text-neutral-900">{formatPrice(order.subtotal)}</span>
               </div>
               <div className="flex justify-between text-neutral-600">
