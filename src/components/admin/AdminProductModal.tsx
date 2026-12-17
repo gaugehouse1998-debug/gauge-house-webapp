@@ -111,7 +111,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
     setVariantDimensions(product?.variantDimensions || []);
     setVariants(product?.variants || []);
     setError(null);
-  }, [product?.id, isOpen]);
+  }, [product?.id, isOpen, buyingCost, categories]);
 
   // Auto-generate slug from title if new product
   const handleTitleChange = (val: string) => {
