@@ -14,6 +14,7 @@ export const FloatingCategoryNavigator: React.FC<FloatingCategoryNavigatorProps>
   const { activeCategories } = useStore();
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false);
+  const canBrowseCategories = !['/admin', '/cart', '/checkout', '/account'].some((route) => currentRoute === route || currentRoute.startsWith(route + '/'));
 
   useEffect(() => {
     setDismissed(false);
@@ -32,12 +33,12 @@ export const FloatingCategoryNavigator: React.FC<FloatingCategoryNavigatorProps>
 
   useEffect(() => {
     const handleScroll = () => {
-      if (dismissed) return;
+      if (dismissed || !canBrowseCategories) return;
       if (window.scrollY > 260) setOpen(true);
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [dismissed]);
+  }, [dismissed, canBrowseCategories]);
 
   if (!activeCategories.length) return null;
 
