@@ -33,7 +33,7 @@ interface CheckoutPageProps {
 }
 
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuccess }) => {
-  const { items, subtotal, clearCart } = useCart();
+  const { items, subtotal, catalogSubtotal, bulkDiscountAmount, bulkDiscountRate, bulkDiscountLabel, clearCart } = useCart();
   const { formatPrice, settings, activePaymentAccounts, products } = useStore();
   const {
     user,
@@ -280,6 +280,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
         totalAmount: grandTotal,
         items: itemsWithGlycerineEligibility,
         subtotal,
+        catalogSubtotal,
+        bulkDiscountAmount,
+        bulkDiscountRate,
+        bulkDiscountLabel,
         shipping: shippingFee,
         total: grandTotal,
         gstIncluded: gstSelected,
@@ -904,8 +908,18 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                 {/* Pricing Breakdown */}
                 <div className="border-t border-neutral-200 pt-4 space-y-2.5 text-xs">
                   <div className="flex justify-between text-neutral-600">
-                    <span>Subtotal</span>
-                    <span className="font-bold text-neutral-900">{formatPrice(subtotal)}</span>
+                    <span>Items Subtotal</span>
+                    <span className="font-bold text-neutral-900">{formatPrice(catalogSubtotal)}</span>
+                  </div>
+                  {bulkDiscountAmount > 0 && (
+                    <div className="flex justify-between gap-3 rounded-lg bg-emerald-50 px-3 py-2 text-emerald-800">
+                      <span className="font-bold">{bulkDiscountLabel} ({Math.round(bulkDiscountRate * 100)}%)</span>
+                      <span className="font-extrabold">− {formatPrice(bulkDiscountAmount)}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-neutral-100 pt-2 text-neutral-700">
+                    <span className="font-semibold">Discounted Subtotal</span>
+                    <span className="font-extrabold text-neutral-900">{formatPrice(subtotal)}</span>
                   </div>
 
                   <div className="flex justify-between items-center text-neutral-600">
