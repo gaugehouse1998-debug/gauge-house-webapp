@@ -16,7 +16,7 @@ interface QuotationRequestPageProps {
 const APP_URL = 'https://play.google.com/store/apps/details?id=com.gaugehouse.industrial&pcampaignid=web_share';
 
 export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navigate }) => {
-  const { items, subtotal } = useCart();
+  const { items, subtotal, catalogSubtotal, bulkDiscountAmount, bulkDiscountRate, bulkDiscountLabel } = useCart();
   const { user, customerProfile } = useAuth();
   const { formatPrice, settings, activePaymentAccounts, products } = useStore();
   const [customerName, setCustomerName] = useState(customerProfile?.name || user?.displayName || '');
@@ -76,6 +76,10 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
         customerUid: user?.uid || '',
         items: quoteItemsWithEligibility,
         subtotal,
+        catalogSubtotal,
+        bulkDiscountAmount,
+        bulkDiscountRate,
+        bulkDiscountLabel,
         gstIncluded: gstSelected,
         gstRate: gstSelected ? 18 : 0,
         gstAmount,
@@ -192,7 +196,9 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
                 </table>
               </div>
               <div className="ml-auto mt-5 max-w-xs space-y-2 text-xs">
-                <p className="flex justify-between"><span>Subtotal</span><strong>{formatPrice(submittedQuote.subtotal)}</strong></p>
+                <p className="flex justify-between"><span>Items Subtotal</span><strong>{formatPrice(submittedQuote.catalogSubtotal ?? submittedQuote.subtotal)}</strong></p>
+                {(submittedQuote.bulkDiscountAmount || 0) > 0 && <p className="flex justify-between text-emerald-700"><span>{submittedQuote.bulkDiscountLabel || 'Bulk discount'} ({Math.round((submittedQuote.bulkDiscountRate || 0) * 100)}%)</span><strong>− {formatPrice(submittedQuote.bulkDiscountAmount)}</strong></p>}
+                <p className="flex justify-between"><span>Discounted Subtotal</span><strong>{formatPrice(submittedQuote.subtotal)}</strong></p>
                 <p className="flex justify-between"><span>GST (18%)</span><strong>{submittedQuote.gstIncluded ? formatPrice(submittedQuote.gstAmount) : 'Not selected'}</strong></p>
                 <p className="flex justify-between border-t border-neutral-200 pt-3 text-sm"><span className="font-extrabold">Estimated Total</span><strong className="text-base font-black text-orange-700">{formatPrice(submittedQuote.total)}</strong></p>
                 <p className="text-right text-[10px] text-neutral-500">Courier / freight will be confirmed in the formal quotation.</p>
