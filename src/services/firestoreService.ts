@@ -271,6 +271,29 @@ export async function saveProduct(product: Omit<Product, 'id'> & { id?: string }
   }
 }
 
+// Private buying costs are stored outside public product documents.
+export function subscribeToProductCosts(onData: (costs: Record<string, number>) => void, onError?: (error: unknown) => void) {
+  return onSnapshot(collection(db, 'product_costs'), (snapshot) => {
+    const costs: Record<string, number> = {};
+    snapshot.forEach((item) => {
+      const value = Number(item.data().buyingCost);
+      if (Number.isFinite(value) && value >= 0) costs[item.id] = value;
+    });
+    onData(costs);
+  }, (error) => {
+    if (onError) onError(error);
+    else handleFirestoreError(error, OperationType.GET, 'product_costs');
+  });
+}
+
+export async function saveProductCostInFirestore(productId: string, buyingCost: number): Promise<void> {
+  if (!productId || !Number.isFinite(buyingCost) || buyingCost < 0) throw new Error('Enter a valid non-negative buying cost.');
+  try {
+    await setDoc(doc(db, 'product_costs', productId), { buyingCost: Math.round(buyingCost * 100) / 100, updatedAt: new Date().toISOString() }, { merge: true });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'product_costs/' + productId);
+  }
+}
 export async function deleteProduct(productId: string): Promise<void> {
   const path = `products/${productId}`;
   try {
