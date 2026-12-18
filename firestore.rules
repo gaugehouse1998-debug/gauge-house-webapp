@@ -7,6 +7,7 @@ service cloud.firestore {
 
     function isAuthorizedAdmin() {
       return isSignedIn() && (
+        request.auth.uid == 'Zvva9EugjJS1XNrmhBn8u8UCbYk2' ||
         ('email' in request.auth.token && request.auth.token.email.matches('(?i)gaugehouse1998@gmail\\.com')) ||
         (
           exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
