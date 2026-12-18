@@ -148,7 +148,7 @@ const emailLayout = (title, body) => `
   </div>`;
 
 export const sendCustomerWelcomeEmail = onDocumentCreated(
-  { document: 'users/{uid}', database: DATABASE_ID, secrets: [BREVO_API_KEY] },
+  { document: 'users/{uid}', database: DATABASE_ID, secrets: [BREVO_API_KEY], retry: true },
   async (event) => {
     const customer = event.data?.data();
     const email = normalizeEmail(customer?.email);
@@ -169,7 +169,7 @@ export const sendCustomerWelcomeEmail = onDocumentCreated(
 );
 
 export const sendQuotationConfirmationEmail = onDocumentCreated(
-  { document: 'quotation_requests/{quotationId}', database: DATABASE_ID, secrets: [BREVO_API_KEY] },
+  { document: 'quotation_requests/{quotationId}', database: DATABASE_ID, secrets: [BREVO_API_KEY], retry: true },
   async (event) => {
     const quotation = event.data?.data();
     const email = normalizeEmail(quotation?.customerEmail);
@@ -193,7 +193,7 @@ export const sendQuotationConfirmationEmail = onDocumentCreated(
 );
 
 export const sendMarketingWelcomeEmail = onDocumentCreated(
-  { document: 'marketing_leads/{leadId}', database: DATABASE_ID, secrets: [BREVO_API_KEY] },
+  { document: 'marketing_leads/{leadId}', database: DATABASE_ID, secrets: [BREVO_API_KEY], retry: true },
   async (event) => {
     const lead = event.data?.data();
     const email = normalizeEmail(lead?.email);
