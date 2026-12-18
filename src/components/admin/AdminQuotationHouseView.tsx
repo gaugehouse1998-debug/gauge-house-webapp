@@ -173,25 +173,29 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
     const productLines = (row.items || []).map((item, index) => {
       const specifications = Object.entries(item.selectedVariant?.attributes || {})
         .map(([key, value]) => `${key}: ${value}`)
-        .join(', ');
-      return `${index + 1}. ${item.productTitle}${specifications ? ` — ${specifications}` : ''}${item.sku ? ` (SKU: ${item.sku})` : ''} | Quantity: ${item.quantity}`;
+        .join(' | ');
+      return `${index + 1}. ${item.productTitle}${specifications ? ` — ${specifications}` : ''}\n   Quantity: ${item.quantity}${item.sku ? ` | Item Code: ${item.sku}` : ''}`;
     });
-    const subject = `Follow-up on Gauge House Quotation ${row.quotationNumber}`;
+    const subject = `Follow-up on Quotation ${row.quotationNumber} | Gauge House`;
     const body = [
       `Dear ${row.customerName || 'Customer'},`,
       '',
-      `I hope you are doing well. I am following up regarding your quotation request ${row.quotationNumber} with Gauge House.`,
+      `We are writing to follow up on your quotation request ${row.quotationNumber} submitted to Gauge House.`,
       row.companyName ? `Company: ${row.companyName}` : '',
       '',
-      'Requested product specifications:',
+      'PRODUCT DETAILS',
+      '------------------------------',
       ...productLines,
       '',
-      `Quotation total (before shipping): ${formatPrice(row.total)}`,
+      `Quoted value (excluding shipping): ${formatPrice(row.total)}`,
       '',
-      'Please let us know if you have reviewed the quotation or require any clarification, revision, or additional information. We will be pleased to assist you.',
+      'Kindly let us know if you have had an opportunity to review the quotation. Should you require any technical clarification, a revised offer, or further commercial details, please let us know. We will be glad to assist.',
       '',
-      'Best regards,',
-      'Gauge House Team',
+      'We look forward to hearing from you.',
+      '',
+      'Sincerely,',
+      'Sales Team',
+      'Gauge House',
       'gaugehouse1998@gmail.com',
     ].filter(Boolean).join('\\n');
     return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(row.customerEmail || '')}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
