@@ -45,6 +45,8 @@ import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
 import {
   saveProductInFirestore,
+  subscribeToProductCosts,
+  saveProductCostInFirestore,
   deleteProductInFirestore,
   saveCategoryInFirestore,
   deleteCategoryInFirestore,
@@ -197,6 +199,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
   // Product Modal State
   const [productModalOpen, setProductModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [productCosts, setProductCosts] = useState<Record<string, number>>({});
 
   // Selected Order for Modal/Inspection
   const [inspectingOrder, setInspectingOrder] = useState<Order | null>(null);
@@ -414,6 +417,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
     };
   }, [isAdmin]);
 
+  useEffect(() => {
+    if (!isAdmin) return;
+    return subscribeToProductCosts(
+      setProductCosts,
+      (error) => console.warn('Private product costs could not be loaded:', error),
+    );
+  }, [isAdmin]);
   // Handle Auth Gate
   if (authLoading) {
     return (
@@ -857,10 +867,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
     });
   };
 
-  const handleSaveProduct = async (data: Partial<Product>) => {
+  const handleSaveProduct = async (data: Partial<Product>, buyingCost: number) => {
     const payload = editingProduct?.id ? { ...data, id: editingProduct.id } : data;
-    await saveProductInFirestore(payload as any);
-    showNotification('success', `Product "${data.title || ''}" saved successfully.`);
+    const savedProductId = await saveProductInFirestore(payload as any);
+    await saveProductCostInFirestore(savedProductId, buyingCost);
+    showNotification('success', `Product "${data.title || ''}" and private buying cost saved successfully.`);
   };
 
   // Handlers for Category
@@ -1833,6 +1844,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                       <th className="py-3 px-4">Category</th>
                       <th className="py-3 px-4">SKU</th>
                       <th className="py-3 px-4">Price</th>
+                      <th className="py-3 px-4">Buying Cost</th>
                       <th className="py-3 px-4">Stock</th>
                       <th className="py-3 px-4">Variants</th>
                       <th className="py-3 px-4">Status</th>
@@ -1870,6 +1882,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
 
                             <td className="py-3 px-4 font-extrabold text-neutral-900">
                               {formatPrice(product.salePrice || product.price)}
+                            </td>
+                            <td className="py-3 px-4 font-semibold text-neutral-700">
+                              {productCosts[product.id] !== undefined ? formatPrice(productCosts[product.id]) : <span className="text-neutral-400">Not set</span>}
                             </td>
 
                             <td className="py-3 px-4 font-semibold text-neutral-800">{product.stock}</td>
@@ -2508,6 +2523,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
       <AdminProductModal
         isOpen={productModalOpen}
         product={editingProduct}
+        buyingCost={editingProduct ? (productCosts[editingProduct.id] ?? 0) : 0}
         categories={categories}
         onClose={() => setProductModalOpen(false)}
         onSave={handleSaveProduct}

@@ -20,7 +20,8 @@ interface AdminProductModalProps {
   categories: Category[];
   isOpen: boolean;
   onClose: () => void;
-  onSave: (productData: Partial<Product>) => Promise<void>;
+  buyingCost?: number;
+  onSave: (productData: Partial<Product>, buyingCost: number) => Promise<void>;
 }
 
 export const AdminProductModal: React.FC<AdminProductModalProps> = ({
@@ -29,9 +30,8 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   isOpen,
   onClose,
   onSave,
+  buyingCost = 0,
 }) => {
-  if (!isOpen) return null;
-
   const [title, setTitle] = useState(product?.title || '');
   const [slug, setSlug] = useState(product?.slug || '');
   const [category, setCategory] = useState(product?.category || categories[0]?.name || 'Pressure Gauges');
@@ -39,6 +39,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   const [sku, setSku] = useState(product?.sku || 'GH-');
   const [price, setPrice] = useState<number>(product?.price || 0);
   const [salePrice, setSalePrice] = useState<number>(product?.salePrice || 0);
+  const [buyingCostValue, setBuyingCostValue] = useState<number>(buyingCost || 0);
   const [stock, setStock] = useState<number>(product?.stock ?? 10);
   const [unit, setUnit] = useState(product?.unit || 'Piece');
   const [weightKg, setWeightKg] = useState<number>(product?.weightKg ?? 0);
@@ -78,6 +79,39 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
 
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTitle(product?.title || '');
+    setSlug(product?.slug || '');
+    setCategory(product?.category || categories[0]?.name || 'Pressure Gauges');
+    setBrand(product?.brand || 'Gauge House');
+    setSku(product?.sku || 'GH-');
+    setPrice(product?.price || 0);
+    setSalePrice(product?.salePrice || 0);
+    setBuyingCostValue(Number(buyingCost) || 0);
+    setStock(product?.stock ?? 10);
+    setUnit(product?.unit || 'Piece');
+    setWeightKg(product?.weightKg ?? 0);
+    setDescription(product?.description || '');
+    setPublished(product?.published ?? true);
+    setFeatured(product?.featured ?? false);
+    setImages(product?.images && product.images.length > 0
+      ? product.images
+      : ['https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80']);
+    setNewImageUrl('');
+    setSpecs(product?.specifications
+      ? Object.entries(product.specifications).map(([key, value]) => ({ key, value }))
+      : [
+          { key: 'Dial Size', value: '4 inch (100mm)' },
+          { key: 'Pressure Range', value: '0–10 bar (0–150 psi)' },
+          { key: 'Connection', value: '1/2" NPT Bottom Entry' },
+          { key: 'Accuracy', value: '±1.0% F.S. (Class 1)' },
+          { key: 'Case Material', value: 'Stainless Steel AISI 304' },
+        ]);
+    setVariantDimensions(product?.variantDimensions || []);
+    setVariants(product?.variants || []);
+    setError(null);
+  }, [product?.id, isOpen, buyingCost, categories]);
 
   // Auto-generate slug from title if new product
   const handleTitleChange = (val: string) => {
@@ -297,7 +331,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         payload.salePrice = Number(salePrice);
       }
 
-      await onSave(payload);
+      await onSave(payload, Number(buyingCostValue) || 0);
       onClose();
     } catch (err: any) {
       console.error('Error saving product:', err);
@@ -427,6 +461,21 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
                 placeholder="0 if none"
                 className="w-full px-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-lg focus:bg-white focus:outline-hidden"
               />
+            </div>
+            <div>
+              <label className="block text-xs font-bold text-neutral-700 mb-1">
+                Buying Cost (PKR) <span className="text-neutral-400 font-normal">(Admin only)</span>
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="0.01"
+                value={buyingCostValue || ''}
+                onChange={(e) => setBuyingCostValue(Number(e.target.value) || 0)}
+                placeholder="Enter your purchase cost"
+                className="w-full px-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-lg focus:bg-white focus:outline-hidden"
+              />
+              <p className="mt-1 text-[10px] text-neutral-500">Stored privately and never sent to the customer catalog.</p>
             </div>
 
             <div>
@@ -596,7 +645,9 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
                         .map(([k, val]) => `${k}: ${val}`)
                         .join(' | ');
 
-                      return (
+                      if (!isOpen) return null;
+
+  return (
                         <div
                           key={v.id || vIdx}
                           className="p-3 bg-white rounded-lg border border-neutral-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs"

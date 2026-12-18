@@ -25,7 +25,7 @@ interface CartPageProps {
 }
 
 export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
-  const { items, updateQuantity, removeItem, clearCart, subtotal, itemCount, totalWeight: contextTotalWeight } = useCart();
+  const { items, updateQuantity, removeItem, clearCart, subtotal, catalogSubtotal, bulkDiscountAmount, bulkDiscountRate, bulkDiscountLabel, itemCount, totalWeight: contextTotalWeight } = useCart();
   const { formatPrice, settings } = useStore();
 
   const totalWeight = typeof contextTotalWeight === 'number' && contextTotalWeight >= 0
@@ -230,8 +230,21 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
 
                 <div className="space-y-3 text-sm text-neutral-600">
                   <div className="flex justify-between">
-                    <span>Catalog Subtotal</span>
-                    <span className="font-bold text-neutral-900">{formatPrice(subtotal)}</span>
+                    <span>Items Subtotal</span>
+                    <span className="font-bold text-neutral-900">{formatPrice(catalogSubtotal)}</span>
+                  </div>
+                  {bulkDiscountAmount > 0 && (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 space-y-1">
+                      <div className="flex items-center justify-between gap-3 text-emerald-800">
+                        <span className="font-bold">{bulkDiscountLabel} ({Math.round(bulkDiscountRate * 100)}%)</span>
+                        <span className="font-extrabold">− {formatPrice(bulkDiscountAmount)}</span>
+                      </div>
+                      <p className="text-[10px] text-emerald-700">Automatic quantity discount applied to your products.</p>
+                    </div>
+                  )}
+                  <div className="flex justify-between border-t border-neutral-100 pt-2">
+                    <span className="font-semibold">Discounted Subtotal</span>
+                    <span className="font-extrabold text-neutral-900">{formatPrice(subtotal)}</span>
                   </div>
 
                   {/* Consignment Total Weight */}

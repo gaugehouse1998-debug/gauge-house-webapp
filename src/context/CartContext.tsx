@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { CartItem, Product, ProductVariant } from '../types';
 import { getItemPriceBreakdown, calculateLineSubtotal } from '../utils/pricing';
 import { isGlycerineShippingEligible } from '../utils/glycerineShipping';
+import { calculateBulkDiscount } from '../utils/bulkDiscount';
 
 interface CartContextType {
   items: CartItem[];
@@ -12,6 +13,10 @@ interface CartContextType {
   clearCart: () => void;
   itemCount: number;
   subtotal: number;
+  catalogSubtotal: number;
+  bulkDiscountAmount: number;
+  bulkDiscountRate: number;
+  bulkDiscountLabel: string;
   totalWeight: number;
 }
 
@@ -161,7 +166,12 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const subtotal = items.reduce((sum, item) => sum + item.subtotal, 0);
+  const bulkPricing = calculateBulkDiscount(items);
+  const catalogSubtotal = bulkPricing.catalogSubtotal;
+  const bulkDiscountAmount = bulkPricing.discountAmount;
+  const bulkDiscountRate = bulkPricing.discountRate;
+  const bulkDiscountLabel = bulkPricing.discountLabel;
+  const subtotal = bulkPricing.discountedSubtotal;
   const totalWeight = Math.round(items.reduce((sum, item) => sum + ((item.weightKg || 0) * item.quantity), 0) * 100) / 100;
 
   return (
@@ -175,6 +185,10 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
         clearCart,
         itemCount,
         subtotal,
+        catalogSubtotal,
+        bulkDiscountAmount,
+        bulkDiscountRate,
+        bulkDiscountLabel,
         totalWeight,
       }}
     >

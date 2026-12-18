@@ -24,6 +24,7 @@ import { GoogleReviewNudge } from './components/GoogleReviewNudge';
 import { Product, Order } from './types';
 import { recordWebsitePageView, recordWebsiteLivePresence, seedDefaultCategories } from './services/firestoreService';
 import { AnalyticsConsentBanner } from './components/AnalyticsConsentBanner';
+import { FloatingCategoryNavigator } from './components/FloatingCategoryNavigator';
 
 function MainApp() {
   const { publishedProducts, categories, loading } = useStore();
@@ -474,6 +475,10 @@ function MainApp() {
       <main className="flex-1">
         {renderRouteContent()}
       </main>
+
+      {!isAdminRoute && (
+        <FloatingCategoryNavigator currentRoute={currentRoute} navigate={navigate} />
+      )}
 
       {/* Customer Footer (hidden on Admin route) */}
       {!isAdminRoute && <Footer navigate={navigate} />}

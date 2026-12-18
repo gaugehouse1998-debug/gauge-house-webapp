@@ -182,6 +182,10 @@ export interface QuotationRequest {
   customerUid?: string;
   items: CartItem[];
   subtotal: number;
+  catalogSubtotal?: number;
+  bulkDiscountAmount?: number;
+  bulkDiscountRate?: number;
+  bulkDiscountLabel?: string;
   gstIncluded: boolean;
   gstRate: number;
   gstAmount: number;
@@ -219,6 +223,10 @@ export interface Order {
   customerType?: 'registered' | 'guest';
   items: CartItem[];
   subtotal: number;
+  catalogSubtotal?: number;
+  bulkDiscountAmount?: number;
+  bulkDiscountRate?: number;
+  bulkDiscountLabel?: string;
   shipping: number;
   total: number;
   totalAmount?: number; // alias for total
