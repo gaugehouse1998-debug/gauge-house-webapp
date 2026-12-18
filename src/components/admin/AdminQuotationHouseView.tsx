@@ -197,7 +197,7 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
       'Sales Team',
       'Gauge House',
       'gaugehouse1998@gmail.com',
-    ].filter(Boolean).join('\\n');
+    ].filter(Boolean).join('\n');
     return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(row.customerEmail || '')}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   };
 
