@@ -341,8 +341,6 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/70 backdrop-blur-xs overflow-y-auto">
       <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-neutral-200 my-8 overflow-hidden flex flex-col max-h-[90vh]">
