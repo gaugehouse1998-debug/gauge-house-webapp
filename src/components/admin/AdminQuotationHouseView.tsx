@@ -169,6 +169,34 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
     return `https://wa.me/${row.customerPhone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(message)}`;
   };
 
+  const makeGmailFollowUpUrl = (row: QuotationRequest) => {
+    const productLines = (row.items || []).map((item, index) => {
+      const specifications = Object.entries(item.selectedVariant?.attributes || {})
+        .map(([key, value]) => `${key}: ${value}`)
+        .join(', ');
+      return `${index + 1}. ${item.productTitle}${specifications ? ` — ${specifications}` : ''}${item.sku ? ` (SKU: ${item.sku})` : ''} | Quantity: ${item.quantity}`;
+    });
+    const subject = `Follow-up on Gauge House Quotation ${row.quotationNumber}`;
+    const body = [
+      `Dear ${row.customerName || 'Customer'},`,
+      '',
+      `I hope you are doing well. I am following up regarding your quotation request ${row.quotationNumber} with Gauge House.`,
+      row.companyName ? `Company: ${row.companyName}` : '',
+      '',
+      'Requested product specifications:',
+      ...productLines,
+      '',
+      `Quotation total (before shipping): ${formatPrice(row.total)}`,
+      '',
+      'Please let us know if you have reviewed the quotation or require any clarification, revision, or additional information. We will be pleased to assist you.',
+      '',
+      'Best regards,',
+      'Gauge House Team',
+      'gaugehouse1998@gmail.com',
+    ].filter(Boolean).join('\\n');
+    return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(row.customerEmail || '')}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
   const renderStatusSelector = (row: QuotationRequest, draft: { status: QuotationRequest['status']; notes: string }) => (
     <label className="text-xs font-bold text-neutral-700">Quotation status
       <select
@@ -263,6 +291,7 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
                         <td className="p-3"><span className={`inline-flex rounded-full border px-2.5 py-1 text-[10px] font-bold ${statusClass[row.status] || statusClass.new}`}>{statusLabel[row.status] || row.status}</span></td>
                         <td className="p-3"><div className="flex justify-end gap-1.5">
                           <a title="WhatsApp customer" href={makeWhatsAppUrl(row)} target="_blank" rel="noreferrer" className="rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-emerald-800"><MessageCircle className="h-4 w-4" /></a>
+                          <a title="Prepare Gmail follow-up" href={makeGmailFollowUpUrl(row)} target="_blank" rel="noreferrer" className="rounded-lg border border-blue-200 bg-blue-50 p-2 text-blue-800"><Mail className="h-4 w-4" /></a>
                           <button type="button" title="Delete quotation and contact" onClick={() => deleteRequest(row)} disabled={deletingId === row.id} className="rounded-lg border border-red-200 bg-red-50 p-2 text-red-700 disabled:opacity-50"><Trash2 className="h-4 w-4" /></button>
                         </div></td>
                       </tr>
@@ -330,6 +359,7 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
                 </div>
                 <div className="flex flex-wrap justify-end gap-2">
                   <a href={makeWhatsAppUrl(row)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800"><ExternalLink className="h-3.5 w-3.5" /> WhatsApp customer</a>
+                  <a href={makeGmailFollowUpUrl(row)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800"><Mail className="h-3.5 w-3.5" /> Email Follow-up</a>
                   <button type="button" onClick={() => deleteRequest(row)} disabled={deletingId === row.id} className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-bold text-red-700 disabled:opacity-50"><Trash2 className="h-3.5 w-3.5" /> {deletingId === row.id ? 'Deleting…' : 'Delete'}</button>
                   <button type="button" onClick={() => saveRequest(row)} disabled={savingId === row.id} className="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50"><Save className="h-3.5 w-3.5" /> {savingId === row.id ? 'Saving…' : 'Save Update'}</button>
                 </div>
