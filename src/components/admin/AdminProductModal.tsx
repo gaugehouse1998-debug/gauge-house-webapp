@@ -341,6 +341,8 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
     }
   };
 
+  if (!isOpen) return null;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/70 backdrop-blur-xs overflow-y-auto">
       <div className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-neutral-200 my-8 overflow-hidden flex flex-col max-h-[90vh]">
@@ -355,7 +357,9 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close product form"
             className="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-200 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
@@ -645,9 +649,7 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
                         .map(([k, val]) => `${k}: ${val}`)
                         .join(' | ');
 
-                      if (!isOpen) return null;
-
-  return (
+                      return (
                         <div
                           key={v.id || vIdx}
                           className="p-3 bg-white rounded-lg border border-neutral-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs"
