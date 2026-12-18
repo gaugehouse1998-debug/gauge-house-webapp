@@ -355,7 +355,9 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
             </p>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close product form"
             className="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-200 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
