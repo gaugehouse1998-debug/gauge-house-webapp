@@ -239,6 +239,31 @@ function MainApp() {
     navigate('/order-confirmation');
   };
 
+  // Full product information is available only after a customer or admin is signed in.
+  // Keep the requested route so successful registration/sign-in returns here automatically.
+  const renderProductPage = (product: Product, requestedRoute: string) => {
+    if (authLoading) {
+      return (
+        <div className="min-h-[60vh] flex items-center justify-center">
+          <div className="w-8 h-8 border-4 border-orange-600 border-t-transparent rounded-full animate-spin" />
+        </div>
+      );
+    }
+
+    if (!user) {
+      return (
+        <AccountPage
+          navigate={navigate}
+          returnTo={requestedRoute}
+          initialAuthMode="register"
+          productAccessPrompt
+        />
+      );
+    }
+
+    return <ProductDetailPage product={product} navigate={navigate} />;
+  };
+
   // Route matching logic
   const renderRouteContent = () => {
     // 1. Admin Portal
@@ -286,7 +311,7 @@ function MainApp() {
         : publishedProducts.find((p) => p.slug === routeKey);
 
       if (product) {
-        return <ProductDetailPage product={product} navigate={navigate} />;
+        return renderProductPage(product, currentRoute);
       }
 
       if (loading) {
@@ -421,7 +446,7 @@ function MainApp() {
       const potentialProductSlug = parts[parts.length - 1];
       const matchedProduct = publishedProducts.find((p) => p.slug === potentialProductSlug);
       if (matchedProduct) {
-        return <ProductDetailPage product={matchedProduct} navigate={navigate} />;
+        return renderProductPage(matchedProduct, currentRoute);
       }
     }
 
