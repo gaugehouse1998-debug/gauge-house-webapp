@@ -38,6 +38,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   const {
     user,
     customerProfile,
+    loading: authLoading,
     signInWithEmail,
     registerWithEmail,
     updateCustomerData
@@ -98,6 +99,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   });
 
   const [gstSelected, setGstSelected] = useState(false);
+  useEffect(() => {
+    if (!authLoading && !user) setGstSelected(true);
+  }, [authLoading, user]);
   const [glycerineRequired, setGlycerineRequired] = useState(true);
   const [selectedPaymentAccountId, setSelectedPaymentAccountId] = useState('');
 
