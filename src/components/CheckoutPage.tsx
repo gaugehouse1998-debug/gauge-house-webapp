@@ -38,6 +38,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   const {
     user,
     customerProfile,
+    loading: authLoading,
     signInWithEmail,
     registerWithEmail,
     updateCustomerData
@@ -98,6 +99,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   });
 
   const [gstSelected, setGstSelected] = useState(false);
+  useEffect(() => {
+    if (!authLoading && !user) setGstSelected(true);
+  }, [authLoading, user]);
   const [glycerineRequired, setGlycerineRequired] = useState(true);
   const [selectedPaymentAccountId, setSelectedPaymentAccountId] = useState('');
 
@@ -154,6 +158,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   const shippingFee = items.length === 0 ? 0 : isPickupSelected ? 0 : isFreeShipping ? 0 : (selectedDeliveryOption?.fee ?? 0);
   const gstAmount = gstSelected ? Math.round(subtotal * 0.18) : 0;
   const grandTotal = subtotal + shippingFee + gstAmount;
+  const guestGstEstimate = !user ? Math.round(subtotal * 0.18) : 0;
+  const visibleGstAmount = user ? gstAmount : guestGstEstimate;
+  const visibleGrandTotal = subtotal + shippingFee + visibleGstAmount;
 
   if (items.length === 0) {
     return (
@@ -853,57 +860,66 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
 
                 <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-4 space-y-3">
                   <div>
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900">GST Invoice Preference</h3>
-                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">Choose whether to add 18% GST to the product subtotal. Shipping charges are shown separately.</p>
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900">{user ? 'GST Invoice Preference' : 'Guest Price Estimate'}</h3>
+                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">{user ? 'Choose whether to add 18% GST to the product subtotal. Shipping charges are shown separately.' : 'Your guest estimate automatically includes 18% GST on the product subtotal. Sign up or sign in to choose your final billing preference.'}</p>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <label className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer ${!gstSelected ? 'border-orange-500 bg-white' : 'border-orange-100 bg-white/70'}`}>
-                      <input type="radio" name="gstPreference" checked={!gstSelected} onChange={() => setGstSelected(false)} className="accent-orange-600" />
-                      <span className="text-xs font-bold text-neutral-900">Without GST</span>
-                    </label>
-                    <label className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer ${gstSelected ? 'border-orange-500 bg-white' : 'border-orange-100 bg-white/70'}`}>
-                      <input type="radio" name="gstPreference" checked={gstSelected} onChange={() => setGstSelected(true)} className="accent-orange-600" />
-                      <span className="text-xs font-bold text-neutral-900">Include 18% GST</span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="rounded-xl border border-neutral-200 bg-white p-4 space-y-3">
-                  <div>
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900">Payment Account</h3>
-                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
-                      {gstSelected
-                        ? 'GST invoice selected: choose an account marked as a GST Collection Account by Gauge House.'
-                        : 'Without GST selected: only non-GST Gauge House payment accounts are shown.'}
-                    </p>
-                  </div>
-                  {matchingPaymentAccounts.length > 0 ? (
-                    <select
-                      value={selectedPaymentAccount?.id || ''}
-                      onChange={(event) => setSelectedPaymentAccountId(event.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-xs font-semibold text-neutral-800"
-                    >
-                      {matchingPaymentAccounts.map((account) => (
-                        <option key={account.id} value={account.id}>
-                          {account.accountTitle} · {account.bankName}{account.isDefault ? ' · Default' : ''}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
-                      {gstSelected
-                        ? 'No active bank account is marked for GST collection. Please contact Gauge House or select Without GST.'
-                        : 'No active non-GST payment account is configured. Please contact Gauge House.'}
-                    </p>
-                  )}
-                  {selectedPaymentAccount && (
-                    <div className="rounded-lg bg-neutral-50 px-3 py-2 text-[11px] text-neutral-700">
-                      <p><strong>Beneficiary:</strong> {selectedPaymentAccount.accountTitle}</p>
-                      <p><strong>Bank:</strong> {selectedPaymentAccount.bankName}</p>
-                      <p><strong>Account:</strong> <span className="font-mono">{selectedPaymentAccount.accountNumber}</span></p>
+                  {user && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer ${!gstSelected ? 'border-orange-500 bg-white' : 'border-orange-100 bg-white/70'}`}>
+                        <input type="radio" name="gstPreference" checked={!gstSelected} onChange={() => setGstSelected(false)} className="accent-orange-600" />
+                        <span className="text-xs font-bold text-neutral-900">Without GST</span>
+                      </label>
+                      <label className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer ${gstSelected ? 'border-orange-500 bg-white' : 'border-orange-100 bg-white/70'}`}>
+                        <input type="radio" name="gstPreference" checked={gstSelected} onChange={() => setGstSelected(true)} className="accent-orange-600" />
+                        <span className="text-xs font-bold text-neutral-900">Include 18% GST</span>
+                      </label>
                     </div>
                   )}
                 </div>
+
+                {user ? (
+                  <div className="rounded-xl border border-neutral-200 bg-white p-4 space-y-3">
+                    <div>
+                      <h3 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900">Payment Account</h3>
+                      <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
+                        {gstSelected
+                          ? 'GST invoice selected: choose an account marked as a GST Collection Account by Gauge House.'
+                          : 'Without GST selected: only non-GST Gauge House payment accounts are shown.'}
+                      </p>
+                    </div>
+                    {matchingPaymentAccounts.length > 0 ? (
+                      <select
+                        value={selectedPaymentAccount?.id || ''}
+                        onChange={(event) => setSelectedPaymentAccountId(event.target.value)}
+                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-xs font-semibold text-neutral-800"
+                      >
+                        {matchingPaymentAccounts.map((account) => (
+                          <option key={account.id} value={account.id}>
+                            {account.accountTitle} · {account.bankName}{account.isDefault ? ' · Default' : ''}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+                        {gstSelected
+                          ? 'No active bank account is marked for GST collection. Please contact Gauge House or select Without GST.'
+                          : 'No active non-GST payment account is configured. Please contact Gauge House.'}
+                      </p>
+                    )}
+                    {selectedPaymentAccount && (
+                      <div className="rounded-lg bg-neutral-50 px-3 py-2 text-[11px] text-neutral-700">
+                        <p><strong>Beneficiary:</strong> {selectedPaymentAccount.accountTitle}</p>
+                        <p><strong>Bank:</strong> {selectedPaymentAccount.bankName}</p>
+                        <p><strong>Account:</strong> <span className="font-mono">{selectedPaymentAccount.accountNumber}</span></p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 space-y-2">
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-amber-950">Payment account details are locked</h3>
+                    <p className="text-[11px] leading-relaxed text-amber-900">Create a free Gauge House account or sign in to securely view the correct bank details for your selected billing type. No bank account number, IBAN or payment QR is shown to guests.</p>
+                  </div>
+                )}
 
                 {/* Pricing Breakdown */}
                 <div className="border-t border-neutral-200 pt-4 space-y-2.5 text-xs">
@@ -961,8 +977,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                   </div>
 
                   <div className="flex justify-between text-neutral-600">
-                    <span>{gstSelected ? 'GST (18% on products)' : 'GST'}</span>
-                    <span className="font-bold text-neutral-900">{gstSelected ? formatPrice(gstAmount) : 'Not selected'}</span>
+                    <span>{user ? (gstSelected ? 'GST (18% on products)' : 'GST') : 'Estimated GST (18% for guests)'}</span>
+                    <span className="font-bold text-neutral-900">{user ? (gstSelected ? formatPrice(gstAmount) : 'Not selected') : formatPrice(guestGstEstimate)}</span>
                   </div>
 
                   <div className="flex justify-between text-neutral-600 pt-1">
@@ -975,7 +991,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                   <div className="border-t border-neutral-200 pt-3 flex justify-between items-baseline">
                     <span className="text-base font-extrabold text-neutral-900">Grand Total</span>
                     <span className="text-2xl font-extrabold text-orange-600">
-                      {formatPrice(grandTotal)}
+                      {formatPrice(visibleGrandTotal)}
                     </span>
                   </div>
                 </div>

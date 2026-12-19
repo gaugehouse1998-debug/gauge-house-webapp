@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
+import { useAuth } from '../context/AuthContext';
 import { calculateCartTotalWeight, getAvailableDeliveryOptions } from '../utils/delivery';
 import { DeliveryMethodType } from '../types';
 import { AdBanner } from './AdBanner';
@@ -27,6 +28,8 @@ interface CartPageProps {
 export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
   const { items, updateQuantity, removeItem, clearCart, subtotal, catalogSubtotal, bulkDiscountAmount, bulkDiscountRate, bulkDiscountLabel, itemCount, totalWeight: contextTotalWeight } = useCart();
   const { formatPrice, settings } = useStore();
+  const { user, loading: authLoading } = useAuth();
+  const showGuestGstEstimate = !authLoading && !user;
 
   const totalWeight = typeof contextTotalWeight === 'number' && contextTotalWeight >= 0
     ? contextTotalWeight
@@ -56,7 +59,8 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
   const isFreeShipping = subtotal >= settings.freeShippingThreshold && settings.freeShippingThreshold > 0;
   const isPickupSelected = activeOption?.method === 'self_pickup';
   const shippingFee = items.length === 0 ? 0 : isPickupSelected ? 0 : isFreeShipping ? 0 : (activeOption?.fee ?? 0);
-  const grandTotal = subtotal + shippingFee;
+  const guestGstEstimate = showGuestGstEstimate ? Math.round(subtotal * 0.18) : 0;
+  const grandTotal = subtotal + shippingFee + guestGstEstimate;
 
   return (
     <div className="bg-neutral-50 min-h-screen py-8">
@@ -246,6 +250,15 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                     <span className="font-semibold">Discounted Subtotal</span>
                     <span className="font-extrabold text-neutral-900">{formatPrice(subtotal)}</span>
                   </div>
+                  {showGuestGstEstimate && (
+                    <div className="rounded-lg border border-orange-100 bg-orange-50/60 px-3 py-2 text-xs">
+                      <div className="flex justify-between font-semibold text-neutral-800">
+                        <span>Estimated GST (18%)</span>
+                        <span>{formatPrice(guestGstEstimate)}</span>
+                      </div>
+                      <p className="mt-1 text-[10px] text-neutral-500">Guest price preview includes 18% GST on products. Freight is separate; sign in to choose your final billing type.</p>
+                    </div>
+                  )}
 
                   {/* Consignment Total Weight */}
                   <div className="flex justify-between items-center text-xs py-1 border-y border-neutral-100">
@@ -320,8 +333,8 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
 
                   <div className="border-t border-neutral-200 pt-3 flex justify-between items-baseline">
                     <div>
-                      <span className="text-base font-extrabold text-neutral-900 block">Total Amount</span>
-                      <span className="text-[11px] text-neutral-400">Includes all line variants &amp; cargo</span>
+                      <span className="text-base font-extrabold text-neutral-900 block">{showGuestGstEstimate ? 'Total incl. estimated GST' : 'Total Amount'}</span>
+                      <span className="text-[11px] text-neutral-400">{showGuestGstEstimate ? 'Products + 18% GST estimate + cargo' : 'Includes all line variants &amp; cargo'}</span>
                     </div>
                     <span className="text-2xl font-extrabold text-orange-600">
                       {formatPrice(grandTotal)}
