@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { deleteApp, initializeApp } from 'firebase/app';
+import { collection, getDocs, getFirestore, limit, query, startAfter, terminate } from 'firebase/firestore';
 import { OFFICIAL_CATEGORIES, DEFAULT_STORE_SETTINGS } from '../src/data/defaults.js';
 import { INDUSTRIAL_GUIDES } from '../src/data/guidesData.js';
 import { slugify } from '../src/utils/seo.js';
@@ -49,57 +51,29 @@ function escapeHtml(text: string): string {
 }
 
 
-function decodeFirestoreValue(value: any): any {
-  if (!value || typeof value !== 'object') return value;
-  if (Object.prototype.hasOwnProperty.call(value, 'nullValue')) return null;
-  if (Object.prototype.hasOwnProperty.call(value, 'stringValue')) return value.stringValue;
-  if (Object.prototype.hasOwnProperty.call(value, 'integerValue')) return Number(value.integerValue);
-  if (Object.prototype.hasOwnProperty.call(value, 'doubleValue')) return Number(value.doubleValue);
-  if (Object.prototype.hasOwnProperty.call(value, 'booleanValue')) return Boolean(value.booleanValue);
-  if (Object.prototype.hasOwnProperty.call(value, 'timestampValue')) return value.timestampValue;
-  if (Object.prototype.hasOwnProperty.call(value, 'referenceValue')) return value.referenceValue;
-  if (Object.prototype.hasOwnProperty.call(value, 'geoPointValue')) return value.geoPointValue;
-  if (Object.prototype.hasOwnProperty.call(value, 'arrayValue')) {
-    return (value.arrayValue.values || []).map((item: any) => decodeFirestoreValue(item));
-  }
-  if (Object.prototype.hasOwnProperty.call(value, 'mapValue')) {
-    return decodeFirestoreFields(value.mapValue.fields || {});
-  }
-  return null;
-}
-
-function decodeFirestoreFields(fields: Record<string, any> = {}): Record<string, any> {
-  return Object.fromEntries(
-    Object.entries(fields).map(([key, value]) => [key, decodeFirestoreValue(value)])
-  );
-}
-
-async function fetchPublicFirestoreCollection(config: any, collectionName: string): Promise<Record<string, any>[]> {
-  const databaseId = encodeURIComponent(config.firestoreDatabaseId || '(default)');
-  const endpoint = new URL(
-    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(config.projectId)}/databases/${databaseId}/documents/${collectionName}`
-  );
-  endpoint.searchParams.set('pageSize', '100');
-  if (config.apiKey) endpoint.searchParams.set('key', config.apiKey);
-
+async function fetchPublicFirestoreCollection(db: any, collectionName: string): Promise<Record<string, any>[]> {
+  // Use the Firebase Web SDK so public reads are evaluated by the deployed
+  // Firestore Security Rules, just like reads made by the live website.
+  const collectionRef = collection(db, collectionName);
   const documents: Record<string, any>[] = [];
-  let pageToken = '';
-  do {
-    const pageUrl = new URL(endpoint.toString());
-    if (pageToken) pageUrl.searchParams.set('pageToken', pageToken);
-    const response = await fetch(pageUrl.toString(), { headers: { Accept: 'application/json' } });
-    if (!response.ok) {
-      const detail = (await response.text()).slice(0, 500);
-      throw new Error(`Firestore ${collectionName} read failed (HTTP ${response.status}): ${detail}`);
+  const pageSize = 100;
+  let cursor: any = null;
+
+  while (true) {
+    const pageQuery = cursor
+      ? query(collectionRef, startAfter(cursor), limit(pageSize))
+      : query(collectionRef, limit(pageSize));
+    const snapshot = await getDocs(pageQuery);
+
+    for (const document of snapshot.docs) {
+      const data = document.data();
+      documents.push({ ...data, id: data.id || document.id });
     }
-    const payload = await response.json();
-    for (const document of payload.documents || []) {
-      const documentId = String(document.name || '').split('/').pop() || '';
-      const fields = decodeFirestoreFields(document.fields || {});
-      documents.push({ ...fields, id: fields.id || documentId });
-    }
-    pageToken = payload.nextPageToken || '';
-  } while (pageToken);
+
+    if (snapshot.size < pageSize) break;
+    cursor = snapshot.docs[snapshot.docs.length - 1];
+  }
+
   return documents;
 }
 
@@ -113,17 +87,30 @@ async function loadLiveCatalog(): Promise<{ seoProducts: any[]; seoCategories: a
     throw new Error('Firebase public configuration is incomplete; refusing to generate sample-only SEO pages.');
   }
 
-  // Product documents are required for accurate SEO pages. Categories are optional:
-  // some Firebase projects restrict category-list reads even when product reads are public.
-  const allProducts = await fetchPublicFirestoreCollection(config, 'products');
+  // Product documents are required for accurate SEO pages. Categories are optional.
+  // Initialize the Firebase client SDK so public collection reads use Firestore
+  // Security Rules instead of the server REST documents.list endpoint.
+  const app = initializeApp(config, 'seo-static-prerender');
+  const db = getFirestore(app, config.firestoreDatabaseId);
+  let allProducts: Record<string, any>[] = [];
   let allCategories: Record<string, any>[] = [];
+
   try {
-    allCategories = await fetchPublicFirestoreCollection(config, 'categories');
+    allProducts = await fetchPublicFirestoreCollection(db, 'products');
+    try {
+      allCategories = await fetchPublicFirestoreCollection(db, 'categories');
+    } catch (error) {
+      console.warn(
+        'Could not read the public Firestore categories collection; deriving SEO categories from published product records and the approved category defaults.',
+        error
+      );
+    }
   } catch (error) {
-    console.warn(
-      'Could not read the public Firestore categories collection; deriving SEO categories from published product records and the approved category defaults.',
-      error
-    );
+    const detail = error instanceof Error ? error.message : String(error);
+    throw new Error(`Could not read the public Firestore catalogue through the Firebase SDK: ${detail}`);
+  } finally {
+    await terminate(db);
+    await deleteApp(app);
   }
 
   const seoProducts: any[] = allProducts
