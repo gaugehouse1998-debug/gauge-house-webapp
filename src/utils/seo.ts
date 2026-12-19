@@ -2,8 +2,16 @@ import { Product, Category } from '../types';
 
 export const SITE_NAME = 'Gauge House';
 export const SITE_TAGLINE = 'Precision You Can Trust — Industrial Pressure Gauges & Instrumentation';
-export const BASE_URL = 'https://gaugehouse1998-debug.github.io';
-export const BASE_PATH = '';
+// Vite exposes the deployed base path at build time (for this GitHub Pages
+// repository that is /gauge-house-webapp/). The optional access also keeps
+// this module safe to import from the Node-based static-page generator.
+const viteBaseUrl = (import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
+export const BASE_PATH = viteBaseUrl === '/'
+  ? ''
+  : `/${viteBaseUrl.replace(/^\\/+|\\/+$/g, '')}`;
+const DEFAULT_SITE_ORIGIN = 'https://gaugehouse1998-debug.github.io';
+const SITE_ORIGIN = typeof window !== 'undefined' ? window.location.origin : DEFAULT_SITE_ORIGIN;
+export const BASE_URL = `${SITE_ORIGIN}${BASE_PATH}`;
 
 /**
  * Builds a product URL that remains unique even when multiple products share a title-based slug.
@@ -19,7 +27,7 @@ export const VERIFIED_BUSINESS = {
   email: 'gaugehouse1998@gmail.com',
   phone: '03354499186',
   intlPhone: '+923354499186',
-  website: 'https://gaugehouse1998-debug.github.io/',
+  website: `${BASE_URL}/`,
   instagram: 'https://www.instagram.com/gaugehouse/',
   googleBusiness: 'https://share.google/vF3mPKSlCp18rInyh',
   country: 'Pakistan',
