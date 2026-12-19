@@ -25,6 +25,7 @@ import { Product, Order } from './types';
 import { recordWebsitePageView, recordWebsiteLivePresence, seedDefaultCategories } from './services/firestoreService';
 import { AnalyticsConsentBanner } from './components/AnalyticsConsentBanner';
 import { FloatingCategoryNavigator } from './components/FloatingCategoryNavigator';
+import { AppDownloadPopup } from './components/AppDownloadPopup';
 
 function MainApp() {
   const { publishedProducts, categories, loading } = useStore();
@@ -484,6 +485,9 @@ function MainApp() {
   };
 
   const isAdminRoute = currentRoute === '/admin' || currentRoute.startsWith('/admin/');
+  const isAppPopupDisabled =
+    isAdminRoute ||
+    ['/cart', '/checkout', '/account', '/request-quotation', '/quotation-request', '/order-confirmation'].includes(currentRoute);
 
   return (
     <div className="min-h-screen flex flex-col bg-neutral-50 font-sans text-neutral-900 antialiased selection:bg-orange-500 selection:text-white">
@@ -530,6 +534,9 @@ function MainApp() {
         onClose={() => setQuickViewProduct(null)}
         navigate={navigate}
       />
+
+      {/* Promote the official Android app without interrupting admin or checkout flows. */}
+      <AppDownloadPopup disabled={isAppPopupDisabled} />
     </div>
   );
 }
