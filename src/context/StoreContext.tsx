@@ -8,6 +8,7 @@ import {
   subscribeToPaymentAccounts
 } from '../services/firestoreService';
 import { DEFAULT_STORE_SETTINGS, OFFICIAL_CATEGORIES, DEFAULT_BANNERS } from '../data/defaults';
+import { useAuth } from './AuthContext';
 
 const INITIAL_CATEGORIES: Category[] = OFFICIAL_CATEGORIES.map((c, idx) => ({
   ...c,
@@ -42,6 +43,7 @@ interface StoreContextType {
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, loading: authLoading } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
   const [banners, setBanners] = useState<Banner[]>(INITIAL_BANNERS);
@@ -95,24 +97,35 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     );
 
-    // 5. Subscribe to Payment Accounts
-    const unsubPayments = subscribeToPaymentAccounts(
-      (data) => {
-        setPaymentAccounts(data);
-      },
-      (err) => {
-        console.warn('Payment accounts subscription note:', err);
-      }
-    );
-
     return () => {
       unsubProducts();
       unsubCategories();
       unsubBanners();
       unsubSettings();
-      unsubPayments();
     };
   }, []);
+
+  // Bank account documents contain private payment instructions.
+  // Subscribe only after Firebase confirms an allowed signed-in session.
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      setPaymentAccounts([]);
+      return;
+    }
+
+    const unsubPayments = subscribeToPaymentAccounts(
+      (data) => setPaymentAccounts(data),
+      (err) => {
+        setPaymentAccounts([]);
+        console.warn('Payment accounts subscription note:', err);
+      },
+    );
+
+    return () => {
+      unsubPayments();
+    };
+  }, [user, authLoading]);
 
   const publishedProducts = products.filter((p) => p.published !== false);
   const activeCategories = categories.filter((c) => c.active !== false);
