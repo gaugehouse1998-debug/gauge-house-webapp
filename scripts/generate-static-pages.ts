@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { OFFICIAL_CATEGORIES, SAMPLE_PRODUCTS, DEFAULT_STORE_SETTINGS } from '../src/data/defaults.js';
+import { OFFICIAL_CATEGORIES, DEFAULT_STORE_SETTINGS } from '../src/data/defaults.js';
 import { INDUSTRIAL_GUIDES } from '../src/data/guidesData.js';
 import { slugify } from '../src/utils/seo.js';
 
@@ -46,6 +46,151 @@ function escapeHtml(text: string): string {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#039;');
+}
+
+
+function decodeFirestoreValue(value: any): any {
+  if (!value || typeof value !== 'object') return value;
+  if (Object.prototype.hasOwnProperty.call(value, 'nullValue')) return null;
+  if (Object.prototype.hasOwnProperty.call(value, 'stringValue')) return value.stringValue;
+  if (Object.prototype.hasOwnProperty.call(value, 'integerValue')) return Number(value.integerValue);
+  if (Object.prototype.hasOwnProperty.call(value, 'doubleValue')) return Number(value.doubleValue);
+  if (Object.prototype.hasOwnProperty.call(value, 'booleanValue')) return Boolean(value.booleanValue);
+  if (Object.prototype.hasOwnProperty.call(value, 'timestampValue')) return value.timestampValue;
+  if (Object.prototype.hasOwnProperty.call(value, 'referenceValue')) return value.referenceValue;
+  if (Object.prototype.hasOwnProperty.call(value, 'geoPointValue')) return value.geoPointValue;
+  if (Object.prototype.hasOwnProperty.call(value, 'arrayValue')) {
+    return (value.arrayValue.values || []).map((item: any) => decodeFirestoreValue(item));
+  }
+  if (Object.prototype.hasOwnProperty.call(value, 'mapValue')) {
+    return decodeFirestoreFields(value.mapValue.fields || {});
+  }
+  return null;
+}
+
+function decodeFirestoreFields(fields: Record<string, any> = {}): Record<string, any> {
+  return Object.fromEntries(
+    Object.entries(fields).map(([key, value]) => [key, decodeFirestoreValue(value)])
+  );
+}
+
+async function fetchPublicFirestoreCollection(config: any, collectionName: string): Promise<Record<string, any>[]> {
+  const databaseId = encodeURIComponent(config.firestoreDatabaseId || '(default)');
+  const endpoint = new URL(
+    \`https://firestore.googleapis.com/v1/projects/\${encodeURIComponent(config.projectId)}/databases/\${databaseId}/documents/\${collectionName}\`
+  );
+  endpoint.searchParams.set('pageSize', '100');
+  if (config.apiKey) endpoint.searchParams.set('key', config.apiKey);
+
+  const documents: Record<string, any>[] = [];
+  let pageToken = '';
+  do {
+    const pageUrl = new URL(endpoint.toString());
+    if (pageToken) pageUrl.searchParams.set('pageToken', pageToken);
+    const response = await fetch(pageUrl.toString(), { headers: { Accept: 'application/json' } });
+    if (!response.ok) {
+      const detail = (await response.text()).slice(0, 500);
+      throw new Error(\`Firestore \${collectionName} read failed (HTTP \${response.status}): \${detail}\`);
+    }
+    const payload = await response.json();
+    for (const document of payload.documents || []) {
+      const documentId = String(document.name || '').split('/').pop() || '';
+      const fields = decodeFirestoreFields(document.fields || {});
+      documents.push({ ...fields, id: fields.id || documentId });
+    }
+    pageToken = payload.nextPageToken || '';
+  } while (pageToken);
+  return documents;
+}
+
+async function loadLiveCatalog(): Promise<{ seoProducts: any[]; seoCategories: any[] }> {
+  const configPath = path.resolve(__dirname, '..', 'firebase-applet-config.json');
+  if (!fs.existsSync(configPath)) {
+    throw new Error('firebase-applet-config.json is missing; refusing to generate sample-only SEO pages.');
+  }
+  const config = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+  if (!config.projectId || !config.firestoreDatabaseId || !config.apiKey) {
+    throw new Error('Firebase public configuration is incomplete; refusing to generate sample-only SEO pages.');
+  }
+
+  const [allProducts, allCategories] = await Promise.all([
+    fetchPublicFirestoreCollection(config, 'products'),
+    fetchPublicFirestoreCollection(config, 'categories'),
+  ]);
+
+  const seoProducts = allProducts
+    .filter((product) => product && product.published !== false && product.isSample !== true)
+    .filter((product) => Boolean(product.slug || product.title))
+    .map((product) => ({
+      ...product,
+      slug: String(product.slug || slugify(product.title || 'product')),
+      title: String(product.title || 'Industrial Instrument'),
+      category: String(product.category || 'Industrial Instruments'),
+      brand: String(product.brand || 'Gauge House'),
+      sku: String(product.sku || ''),
+      description: String(product.description || ''),
+      images: Array.isArray(product.images)
+        ? product.images.filter((image: any) => typeof image === 'string' && /^https?:\/\//i.test(image))
+        : [],
+      specifications: product.specifications && typeof product.specifications === 'object'
+        ? product.specifications
+        : {},
+      price: Number(product.price) || 0,
+      salePrice: Number(product.salePrice) || undefined,
+      stock: Number(product.stock) || 0,
+    }));
+
+  if (seoProducts.length === 0) {
+    throw new Error('Firestore returned no published non-sample products; stopping build to prevent demo pages replacing the live SEO catalogue.');
+  }
+
+  const candidates = [
+    ...allCategories.filter((category) => category && category.active !== false),
+    ...OFFICIAL_CATEGORIES,
+  ];
+  const categoryBySlug = new Map<string, any>();
+  for (const category of candidates) {
+    const slug = slugify(category.slug || category.name || '');
+    if (slug && !categoryBySlug.has(slug)) {
+      categoryBySlug.set(slug, {
+        ...category,
+        id: category.id || slug,
+        slug,
+        name: String(category.name || slug.replace(/-/g, ' ')),
+        description: String(category.description || ''),
+      });
+    }
+  }
+
+  for (const product of seoProducts) {
+    const slug = slugify(product.category);
+    if (slug && !categoryBySlug.has(slug)) {
+      categoryBySlug.set(slug, {
+        id: product.categoryId || slug,
+        slug,
+        name: product.category,
+        description: \`Industrial \${product.category.toLowerCase()} available from Gauge House, Lahore, Pakistan.\`,
+        active: true,
+        displayOrder: 999,
+      });
+    }
+  }
+
+  const seoCategories = Array.from(categoryBySlug.values())
+    .filter((category) => category.active !== false)
+    .filter((category) => seoProducts.some((product) => {
+      const productSlug = slugify(product.category);
+      return (
+        (product.categoryId && category.id && String(product.categoryId) === String(category.id)) ||
+        (productSlug && productSlug === category.slug)
+      );
+    }))
+    .sort((left, right) => (Number(left.displayOrder) || 0) - (Number(right.displayOrder) || 0));
+
+  console.log(
+    \`Loaded \${seoProducts.length} published products and \${seoCategories.length} active product categories from Firestore for SEO prerendering.\`
+  );
+  return { seoProducts, seoCategories };
 }
 
 function getAssetTags(htmlContent: string, distDir?: string) {
@@ -99,11 +244,10 @@ function buildHeaderHtml(activeTab = '') {
       <p style="color: #a3a3a3; font-size: 0.75rem; margin: 0;">Precision You Can Trust — Industrial Instrumentation Pakistan</p>
     </div>
     <nav style="display: flex; gap: 1rem; font-size: 0.875rem; flex-wrap: wrap;">
-      <a href="${BASE_PATH}/catalog" style="color: ${activeTab === 'catalog' ? '#f97316' : '#e5e5e5'}; text-decoration: none; font-weight: 700;">Catalog</a>
-      <a href="${BASE_PATH}/category/pressure-gauges" style="color: ${activeTab === 'pressure-gauges' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Pressure Gauges</a>
-      <a href="${BASE_PATH}/category/pressure-transmitters" style="color: ${activeTab === 'pressure-transmitters' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Transmitters</a>
-      <a href="${BASE_PATH}/category/wika" style="color: ${activeTab === 'wika' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">WIKA</a>
-      <a href="${BASE_PATH}/guides" style="color: ${activeTab === 'guides' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Guides</a>
+      <a href="${BASE_PATH}/catalog/" style="color: ${activeTab === 'catalog' ? '#f97316' : '#e5e5e5'}; text-decoration: none; font-weight: 700;">Catalog</a>
+      <a href="${BASE_PATH}/category/pressure-gauges/" style="color: ${activeTab === 'pressure-gauges' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Pressure Gauges</a>
+      <a href="${BASE_PATH}/category/wika/" style="color: ${activeTab === 'wika' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">WIKA</a>
+      <a href="${BASE_PATH}/guides/" style="color: ${activeTab === 'guides' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Guides</a>
     </nav>
   </header>`;
 }
@@ -115,7 +259,7 @@ function buildFooterHtml() {
       <div>
         <h4 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Gauge House</h4>
         <p style="font-size: 0.8125rem; line-height: 1.6; color: #737373;">
-          Supplying precision pressure gauges, vacuum gauges, and process instrumentation across Pakistan since 1998.
+          Supplying industrial pressure gauges, WIKA instruments, Magnehelic gauges, temperature gauges and accessories across Pakistan since 1998.
         </p>
         <p style="font-size: 0.8125rem; color: #737373; margin-top: 0.5rem;">
           Nationwide delivery via TCS Door-to-Door courier & Local Cargo.
@@ -124,20 +268,17 @@ function buildFooterHtml() {
       <div>
         <h4 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Product Categories</h4>
         <ul style="list-style: none; padding: 0; margin: 0; line-height: 2; font-size: 0.8125rem;">
-          <li><a href="${BASE_PATH}/category/pressure-gauges" style="color: #a3a3a3; text-decoration: none;">Pressure Gauges</a></li>
-          <li><a href="${BASE_PATH}/category/pressure-transmitters" style="color: #a3a3a3; text-decoration: none;">Pressure Transmitters</a></li>
-          <li><a href="${BASE_PATH}/category/temperature-gauges" style="color: #a3a3a3; text-decoration: none;">Temperature Gauges</a></li>
-          <li><a href="${BASE_PATH}/category/wika" style="color: #a3a3a3; text-decoration: none;">WIKA German Gauges</a></li>
-          <li><a href="${BASE_PATH}/category/industrial-accessories" style="color: #a3a3a3; text-decoration: none;">Valves & Accessories</a></li>
+          <li><a href="${BASE_PATH}/category/pressure-gauges/" style="color: #a3a3a3; text-decoration: none;">Pressure Gauges</a></li>
+          <li><a href="${BASE_PATH}/category/temperature-gauges/" style="color: #a3a3a3; text-decoration: none;">Temperature Gauges</a></li>
+          <li><a href="${BASE_PATH}/category/wika/" style="color: #a3a3a3; text-decoration: none;">WIKA German Gauges</a></li>
+          <li><a href="${BASE_PATH}/category/industrial-accessories/" style="color: #a3a3a3; text-decoration: none;">Valves & Accessories</a></li>
         </ul>
       </div>
       <div>
         <h4 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Engineering Guides</h4>
         <ul style="list-style: none; padding: 0; margin: 0; line-height: 2; font-size: 0.8125rem;">
-          <li><a href="${BASE_PATH}/guides" style="color: #a3a3a3; text-decoration: none;">Technical Knowledge Base</a></li>
+          <li><a href="${BASE_PATH}/guides/" style="color: #a3a3a3; text-decoration: none;">Technical Knowledge Base</a></li>
           <li><a href="${BASE_PATH}/guides/how-to-select-a-pressure-gauge" style="color: #a3a3a3; text-decoration: none;">Pressure Gauge Selection</a></li>
-          <li><a href="${BASE_PATH}/guides/bourdon-vs-diaphragm-vs-capsule" style="color: #a3a3a3; text-decoration: none;">Mechanism Comparison</a></li>
-          <li><a href="${BASE_PATH}/guides/pressure-transmitter-calibration" style="color: #a3a3a3; text-decoration: none;">4-20mA Calibration</a></li>
         </ul>
       </div>
       <div>
@@ -152,7 +293,7 @@ function buildFooterHtml() {
     </div>
     <div style="border-top: 1px solid #1f1f1f; padding-top: 1.5rem; text-align: center; font-size: 0.75rem; color: #525252; display: flex; justify-content: center; align-items: center; gap: 1rem; flex-wrap: wrap;">
       <span>© 2026 Gauge House. Precision You Can Trust. Industrial Equipment Supplier, Importer & Exporter in Pakistan.</span>
-      <a href="${BASE_PATH}/privacy-policy" style="color: #ea580c; text-decoration: underline;">Privacy Policy</a>
+      <a href="${BASE_PATH}/privacy-policy/" style="color: #ea580c; text-decoration: underline;">Privacy Policy</a>
     </div>
   </footer>`;
 }
@@ -238,6 +379,8 @@ export async function generateAllStaticPages() {
 
   const rawIndexHtml = fs.readFileSync(indexHtmlPath, 'utf-8');
   const assetTags = getAssetTags(rawIndexHtml, distDir);
+  const { seoProducts: SEO_PRODUCTS, seoCategories: SEO_CATEGORIES } = await loadLiveCatalog();
+  const buildDate = new Date().toISOString().slice(0, 10);
 
   console.log('Generating pre-rendered static HTML pages for GitHub Pages...');
 
@@ -257,33 +400,33 @@ export async function generateAllStaticPages() {
       name: VERIFIED_ORG.country,
     },
     description:
-      'Gauge House: Industrial Equipment Supplier, Importer & Exporter of precision pressure gauges, vacuum gauges, and transmitters in Pakistan.',
+      'Gauge House supplies industrial pressure gauges, WIKA instruments, Magnehelic differential pressure gauges, temperature gauges and industrial accessories in Pakistan.',
   };
 
   // 2. HOMEPAGE
   const homeCanonical = `${BASE_URL}/`;
   sitemapUrls.push({
     loc: homeCanonical,
-    lastmod: '2026-09-17',
+    lastmod: buildDate,
     changefreq: 'daily',
     priority: '1.0',
   });
 
-  const homeCategoriesHtml = OFFICIAL_CATEGORIES.map(
+  const homeCategoriesHtml = SEO_CATEGORIES.map(
     (cat) => `
       <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
         <h3 style="font-size: 1.125rem; font-weight: 700; color: #ffffff; margin-bottom: 0.5rem;">
-          <a href="${BASE_PATH}/category/${cat.slug}" style="color: #ea580c; text-decoration: none;">${escapeHtml(cat.name)}</a>
+          <a href="${BASE_PATH}/category/${cat.slug}/" style="color: #ea580c; text-decoration: none;">${escapeHtml(cat.name)}</a>
         </h3>
         <p style="color: #a3a3a3; font-size: 0.875rem; line-height: 1.5;">${escapeHtml(cat.description)}</p>
       </div>`
   ).join('\n');
 
-  const homeFeaturedProductsHtml = SAMPLE_PRODUCTS.slice(0, 6)
+  const homeFeaturedProductsHtml = SEO_PRODUCTS.slice(0, 6)
     .map(
       (prod) => `
       <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
-        <a href="${BASE_PATH}/product/${prod.slug}" style="text-decoration: none;">
+        <a href="${BASE_PATH}/product/${productRouteKey}/" style="text-decoration: none;">
           <img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
           <h4 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h4>
         </a>
@@ -301,11 +444,11 @@ export async function generateAllStaticPages() {
           Gauge House — Precision Industrial Gauges & Process Instrumentation
         </h1>
         <p style="font-size: 1.125rem; color: #d4d4d4; line-height: 1.7; max-width: 850px; margin-bottom: 1.5rem;">
-          Gauge House is an established industrial equipment supplier, importer, and exporter operating across Pakistan. We supply precision pressure gauges, vacuum gauges, digital pressure gauges, industrial temperature thermometers, 4-20mA pressure transmitters, and authentic German WIKA instrumentation.
+          Gauge House is an industrial instrumentation supplier based in Lahore, Pakistan. Our listed range includes pressure gauges, WIKA instruments, Magnehelic differential pressure gauges, industrial temperature gauges, electrical contact gauges and related accessories.
         </p>
         <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-          <a href="${BASE_PATH}/catalog" style="background-color: #ea580c; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Explore Industrial Catalog</a>
-          <a href="${BASE_PATH}/guides" style="background-color: #262626; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Technical Engineering Guides</a>
+          <a href="${BASE_PATH}/catalog/" style="background-color: #ea580c; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Explore Industrial Catalog</a>
+          <a href="${BASE_PATH}/guides/" style="background-color: #262626; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Technical Engineering Guides</a>
         </div>
       </section>
 
@@ -336,9 +479,9 @@ export async function generateAllStaticPages() {
     ${buildFooterHtml()}`;
 
   const homeHtml = generateHtmlPage({
-    title: 'Gauge House — Precision Industrial Gauges & Equipment Pakistan',
+    title: 'Pressure Gauges & WIKA Instruments Pakistan | Gauge House',
     description:
-      'Gauge House: Industrial Equipment Supplier, Importer & Exporter in Pakistan. Online catalog for precision pressure gauges, vacuum gauges, transmitters, and calibration instrumentation.',
+      'Gauge House industrial instrumentation catalog in Pakistan: pressure gauges, WIKA instruments, Magnehelic gauges, temperature gauges and accessories.',
     canonicalUrl: homeCanonical,
     schemas: [
       organizationSchema,
@@ -361,24 +504,24 @@ export async function generateAllStaticPages() {
   fs.writeFileSync(indexHtmlPath, homeHtml, 'utf-8');
 
   // 3. CATALOG PAGE
-  const catalogCanonical = `${BASE_URL}/catalog`;
+  const catalogCanonical = `${BASE_URL}/catalog/`;
   sitemapUrls.push({
     loc: catalogCanonical,
-    lastmod: '2026-09-17',
+    lastmod: buildDate,
     changefreq: 'daily',
     priority: '0.9',
   });
 
-  const catalogProductsHtml = SAMPLE_PRODUCTS.map(
+  const catalogProductsHtml = SEO_PRODUCTS.map(
     (prod) => `
     <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
-      <a href="${BASE_PATH}/product/${prod.slug}" style="text-decoration: none;">
+      <a href="${BASE_PATH}/product/${productRouteKey}/" style="text-decoration: none;">
         <img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
         <h3 style="font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h3>
       </a>
       <p style="color: #ea580c; font-weight: 700; font-size: 1.15rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
       <p style="color: #a3a3a3; font-size: 0.8125rem; margin-bottom: 0.5rem;">Category: <a href="${BASE_PATH}/category/${slugify(prod.category)}" style="color: #ea580c; text-decoration: none;">${escapeHtml(prod.category)}</a> | Brand: ${escapeHtml(prod.brand)}</p>
-      <a href="${BASE_PATH}/product/${prod.slug}" style="display: inline-block; background-color: #262626; color: #ffffff; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.8125rem; font-weight: 700;">View Specifications</a>
+      <a href="${BASE_PATH}/product/${productRouteKey}/" style="display: inline-block; background-color: #262626; color: #ffffff; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.8125rem; font-weight: 700;">View Specifications</a>
     </div>`
   ).join('\n');
 
@@ -392,7 +535,7 @@ export async function generateAllStaticPages() {
         Complete Industrial Equipment Catalog
       </h1>
       <p style="font-size: 1rem; color: #a3a3a3; margin-bottom: 2rem; max-width: 800px; line-height: 1.6;">
-        Explore our complete verified catalog of industrial pressure gauges, vacuum gauges, bimetallic temperature thermometers, 4-20mA pressure transmitters, and German WIKA instruments available with nationwide delivery across Pakistan.
+        Browse currently listed pressure gauges, WIKA instruments, Magnehelic differential pressure gauges, industrial temperature gauges, electrical contact gauges and accessories, with nationwide delivery across Pakistan.
       </p>
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
         ${catalogProductsHtml}
@@ -401,9 +544,9 @@ export async function generateAllStaticPages() {
     ${buildFooterHtml()}`;
 
   const catalogHtml = generateHtmlPage({
-    title: 'Industrial Equipment Catalog — Pressure Gauges & Transmitters | Gauge House',
+    title: 'Industrial Gauge Catalog Pakistan | Gauge House',
     description:
-      'Browse the complete industrial instrumentation catalog at Gauge House Pakistan. High-precision pressure gauges, transmitters, temperature thermometers, and accessories with nationwide delivery.',
+      'Browse Gauge House industrial pressure gauges, WIKA instruments, Magnehelic gauges, temperature gauges and accessories in Pakistan.',
     canonicalUrl: catalogCanonical,
     schemas: [
       organizationSchema,
@@ -425,16 +568,16 @@ export async function generateAllStaticPages() {
   fs.writeFileSync(path.join(catalogDir, 'index.html'), catalogHtml, 'utf-8');
 
   // 4. CATEGORY PAGES
-  for (const cat of OFFICIAL_CATEGORIES) {
-    const catCanonical = `${BASE_URL}/category/${cat.slug}`;
+  for (const cat of SEO_CATEGORIES) {
+    const catCanonical = `${BASE_URL}/category/${cat.slug}/`;
     sitemapUrls.push({
       loc: catCanonical,
-      lastmod: '2026-09-17',
+      lastmod: buildDate,
       changefreq: 'weekly',
       priority: '0.85',
     });
 
-    const matchingProducts = SAMPLE_PRODUCTS.filter(
+    const matchingProducts = SEO_PRODUCTS.filter(
       (p) => slugify(p.category) === cat.slug || p.category.toLowerCase() === cat.name.toLowerCase()
     );
 
@@ -444,13 +587,13 @@ export async function generateAllStaticPages() {
             .map(
               (prod) => `
         <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
-          <a href="${BASE_PATH}/product/${prod.slug}" style="text-decoration: none;">
+          <a href="${BASE_PATH}/product/${productRouteKey}/" style="text-decoration: none;">
             <img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
             <h3 style="font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h3>
           </a>
           <p style="color: #ea580c; font-weight: 700; font-size: 1.15rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
           <p style="color: #737373; font-size: 0.8125rem; margin-bottom: 0.5rem;">Brand: ${escapeHtml(prod.brand)} | SKU: ${escapeHtml(prod.sku)}</p>
-          <a href="${BASE_PATH}/product/${prod.slug}" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.8125rem; font-weight: 700;">View Product Details</a>
+          <a href="${BASE_PATH}/product/${productRouteKey}/" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.8125rem; font-weight: 700;">View Product Details</a>
         </div>`
             )
             .join('\n')
@@ -461,14 +604,14 @@ export async function generateAllStaticPages() {
       <main style="max-width: 1200px; margin: 0 auto; padding: 2.5rem 1.25rem;">
         <nav aria-label="Breadcrumb" style="font-size: 0.8125rem; color: #a3a3a3; margin-bottom: 1.5rem;">
           <a href="${BASE_PATH}/" style="color: #a3a3a3; text-decoration: none;">Home</a> /
-          <a href="${BASE_PATH}/catalog" style="color: #a3a3a3; text-decoration: none;">Catalog</a> /
+          <a href="${BASE_PATH}/catalog/" style="color: #a3a3a3; text-decoration: none;">Catalog</a> /
           <span style="color: #ffffff;">${escapeHtml(cat.name)}</span>
         </nav>
         <h1 style="font-size: 2.25rem; font-weight: 900; color: #ffffff; margin-bottom: 0.75rem;">
           ${escapeHtml(cat.name)} in Pakistan — Gauge House
         </h1>
         <p style="font-size: 1rem; color: #a3a3a3; margin-bottom: 2rem; max-width: 800px; line-height: 1.6;">
-          ${escapeHtml(cat.description)} All instruments comply with industrial pressure testing standards and are backed by Gauge House quality inspection.
+          ${escapeHtml(cat.description)} View available models, specifications and request a quotation from Gauge House.
         </p>
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
           ${catProductsHtml}
@@ -478,7 +621,7 @@ export async function generateAllStaticPages() {
 
     const catHtml = generateHtmlPage({
       title: `${cat.name} Supplier in Pakistan — Industrial Catalog | Gauge House`,
-      description: `Buy high-grade ${cat.name} in Pakistan from Gauge House. ${cat.description} Nationwide fast delivery and technical quotation support.`,
+      description: `Buy ${cat.name} in Pakistan from Gauge House, Lahore. View available models, specifications and request a quotation.`.slice(0, 160),
       canonicalUrl: catCanonical,
       schemas: [
         organizationSchema,
@@ -508,16 +651,17 @@ export async function generateAllStaticPages() {
   }
 
   // 5. PRODUCT PAGES
-  for (const prod of SAMPLE_PRODUCTS) {
-    const prodCanonical = `${BASE_URL}/product/${prod.slug}`;
+  for (const prod of SEO_PRODUCTS) {
+    const productRouteKey = `${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}`;
+    const prodCanonical = `${BASE_URL}/product/${productRouteKey}/`;
     sitemapUrls.push({
       loc: prodCanonical,
-      lastmod: '2026-09-17',
+      lastmod: buildDate,
       changefreq: 'weekly',
       priority: '0.8',
     });
 
-    const effectivePrice = prod.salePrice || prod.price;
+    const effectivePrice = prod.salePrice || prod.price || 0;
     const catSlug = slugify(prod.category);
 
     const specsTableRows = Object.entries(prod.specifications || {})
@@ -534,7 +678,7 @@ export async function generateAllStaticPages() {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: prod.title,
-      image: prod.images,
+      image: prod.images.length > 0 ? prod.images : [`${BASE_URL}/assets/gaugehouse-og.jpg`],
       description: prod.description,
       sku: prod.sku,
       url: prodCanonical,
@@ -572,8 +716,8 @@ export async function generateAllStaticPages() {
       <main style="max-width: 1200px; margin: 0 auto; padding: 2.5rem 1.25rem;">
         <nav aria-label="Breadcrumb" style="font-size: 0.8125rem; color: #a3a3a3; margin-bottom: 1.5rem;">
           <a href="${BASE_PATH}/" style="color: #a3a3a3; text-decoration: none;">Home</a> /
-          <a href="${BASE_PATH}/catalog" style="color: #a3a3a3; text-decoration: none;">Catalog</a> /
-          <a href="${BASE_PATH}/category/${catSlug}" style="color: #a3a3a3; text-decoration: none;">${escapeHtml(prod.category)}</a> /
+          <a href="${BASE_PATH}/catalog/" style="color: #a3a3a3; text-decoration: none;">Catalog</a> /
+          <a href="${BASE_PATH}/category/${catSlug}/" style="color: #a3a3a3; text-decoration: none;">${escapeHtml(prod.category)}</a> /
           <span style="color: #ffffff;">${escapeHtml(prod.title)}</span>
         </nav>
 
@@ -612,7 +756,7 @@ export async function generateAllStaticPages() {
 
             <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
               <a href="https://wa.me/923354499186?text=Hello%20Gauge%20House,%20I%20am%20interested%20in%20${encodeURIComponent(prod.title)}%20(SKU:%20${encodeURIComponent(prod.sku)})" target="_blank" rel="noopener noreferrer" style="background-color: #22c55e; color: #ffffff; padding: 0.875rem 1.5rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Order on WhatsApp</a>
-              <a href="${BASE_PATH}/catalog" style="background-color: #262626; color: #ffffff; padding: 0.875rem 1.5rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Browse Other Models</a>
+              <a href="${BASE_PATH}/catalog/" style="background-color: #262626; color: #ffffff; padding: 0.875rem 1.5rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Browse Other Models</a>
             </div>
           </div>
         </div>
@@ -632,9 +776,9 @@ export async function generateAllStaticPages() {
 
     const prodHtml = generateHtmlPage({
       title: `${prod.title} — Buy in Pakistan | Gauge House`,
-      description: `${prod.description} Order ${prod.title} in Pakistan at Gauge House. Price: Rs. ${effectivePrice.toLocaleString()}. Fast nationwide shipping.`,
+      description: `${prod.title} in Pakistan from Gauge House. ${prod.description.slice(0, 85)} Price: Rs. ${effectivePrice.toLocaleString()}.`.slice(0, 160),
       canonicalUrl: prodCanonical,
-      imageUrl: prod.images[0],
+      imageUrl: prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`,
       schemas: [
         productSchema,
         {
@@ -653,21 +797,21 @@ export async function generateAllStaticPages() {
     });
 
     // Write /product/[slug]/index.html
-    const prodDirPath = path.join(distDir, 'product', prod.slug);
+    const prodDirPath = path.join(distDir, 'product', productRouteKey);
     ensureDir(prodDirPath);
     fs.writeFileSync(path.join(prodDirPath, 'index.html'), prodHtml, 'utf-8');
 
     // Also write nested /[category-slug]/[slug]/index.html
-    const nestedDirPath = path.join(distDir, catSlug, prod.slug);
+    const nestedDirPath = path.join(distDir, catSlug, productRouteKey);
     ensureDir(nestedDirPath);
     fs.writeFileSync(path.join(nestedDirPath, 'index.html'), prodHtml, 'utf-8');
   }
 
   // 6. TECHNICAL GUIDES HUB
-  const guidesCanonical = `${BASE_URL}/guides`;
+  const guidesCanonical = `${BASE_URL}/guides/`;
   sitemapUrls.push({
     loc: guidesCanonical,
-    lastmod: '2026-09-17',
+    lastmod: buildDate,
     changefreq: 'weekly',
     priority: '0.85',
   });
@@ -677,10 +821,10 @@ export async function generateAllStaticPages() {
     <article style="background-color: #171717; padding: 1.5rem; border-radius: 0.75rem; border: 1px solid #262626;">
       <span style="font-size: 0.75rem; font-weight: 700; color: #ea580c; text-transform: uppercase;">${escapeHtml(g.category)} • ${escapeHtml(g.readTime)}</span>
       <h3 style="font-size: 1.25rem; font-weight: 700; color: #ffffff; margin: 0.5rem 0;">
-        <a href="${BASE_PATH}/guides/${g.slug}" style="color: #ffffff; text-decoration: none;">${escapeHtml(g.title)}</a>
+        <a href="${BASE_PATH}/guides/${g.slug}/" style="color: #ffffff; text-decoration: none;">${escapeHtml(g.title)}</a>
       </h3>
       <p style="color: #a3a3a3; font-size: 0.875rem; line-height: 1.6; margin-bottom: 1rem;">${escapeHtml(g.summary)}</p>
-      <a href="${BASE_PATH}/guides/${g.slug}" style="color: #ea580c; font-weight: 700; font-size: 0.875rem; text-decoration: none;">Read Engineering Guide →</a>
+      <a href="${BASE_PATH}/guides/${g.slug}/" style="color: #ea580c; font-weight: 700; font-size: 0.875rem; text-decoration: none;">Read Engineering Guide →</a>
     </article>`
   ).join('\n');
 
@@ -703,9 +847,9 @@ export async function generateAllStaticPages() {
     ${buildFooterHtml()}`;
 
   const guidesHtml = generateHtmlPage({
-    title: 'Industrial Pressure Engineering & Calibration Guides | Gauge House',
+    title: 'Industrial Pressure Gauge Guides | Gauge House',
     description:
-      'Authoritative technical guides on pressure gauge selection, bourdon tubes, diaphragm seals, and 4-20mA pressure transmitter calibration for plant engineers in Pakistan.',
+      'Practical engineering guides for pressure gauge selection, stainless-steel materials, dial sizes and glycerin-filled gauges in Pakistan.',
     canonicalUrl: guidesCanonical,
     schemas: [
       organizationSchema,
@@ -728,10 +872,10 @@ export async function generateAllStaticPages() {
 
   // 7. INDIVIDUAL GUIDE DETAIL PAGES
   for (const guide of INDUSTRIAL_GUIDES) {
-    const guideCanonical = `${BASE_URL}/guides/${guide.slug}`;
+    const guideCanonical = `${BASE_URL}/guides/${guide.slug}/`;
     sitemapUrls.push({
       loc: guideCanonical,
-      lastmod: '2026-09-17',
+      lastmod: buildDate,
       changefreq: 'monthly',
       priority: '0.8',
     });
@@ -779,7 +923,7 @@ export async function generateAllStaticPages() {
       <main style="max-width: 900px; margin: 0 auto; padding: 2.5rem 1.25rem;">
         <nav aria-label="Breadcrumb" style="font-size: 0.8125rem; color: #a3a3a3; margin-bottom: 1.5rem;">
           <a href="${BASE_PATH}/" style="color: #a3a3a3; text-decoration: none;">Home</a> /
-          <a href="${BASE_PATH}/guides" style="color: #a3a3a3; text-decoration: none;">Guides</a> /
+          <a href="${BASE_PATH}/guides/" style="color: #a3a3a3; text-decoration: none;">Guides</a> /
           <span style="color: #ffffff;">${escapeHtml(guide.title)}</span>
         </nav>
         <span style="font-size: 0.75rem; font-weight: 700; color: #ea580c; text-transform: uppercase;">
@@ -810,7 +954,7 @@ export async function generateAllStaticPages() {
           <p style="color: #a3a3a3; font-size: 0.875rem; margin-bottom: 1rem;">
             Our instrumentation specialists can assist with dial range matching, thermowell selection, and 4-20mA transmitter calibration.
           </p>
-          <a href="${BASE_PATH}/catalog" style="background-color: #ea580c; color: #ffffff; padding: 0.75rem 1.5rem; border-radius: 0.375rem; text-decoration: none; font-weight: 700; font-size: 0.875rem;">Explore Matching Products</a>
+          <a href="${BASE_PATH}/catalog/" style="background-color: #ea580c; color: #ffffff; padding: 0.75rem 1.5rem; border-radius: 0.375rem; text-decoration: none; font-weight: 700; font-size: 0.875rem;">Explore Matching Products</a>
         </div>
       </main>
       ${buildFooterHtml()}`;
@@ -849,10 +993,10 @@ export async function generateAllStaticPages() {
   }
 
   // 8. PRIVACY POLICY PAGE (Google Play & Android App Compliant)
-  const privacyCanonical = `${BASE_URL}/privacy-policy`;
+  const privacyCanonical = `${BASE_URL}/privacy-policy/`;
   sitemapUrls.push({
     loc: privacyCanonical,
-    lastmod: '2026-09-20',
+    lastmod: buildDate,
     changefreq: 'monthly',
     priority: '0.6',
   });
@@ -965,7 +1109,7 @@ export async function generateAllStaticPages() {
           The requested product, category, or engineering guide does not exist or has been relocated.
         </p>
         <div style="display: flex; gap: 0.75rem; justify-content: center; flex-wrap: wrap;">
-          <a href="${BASE_PATH}/catalog" style="background-color: #ea580c; color: #ffffff; padding: 0.625rem 1.25rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.875rem; font-weight: 700;">Browse Catalog</a>
+          <a href="${BASE_PATH}/catalog/" style="background-color: #ea580c; color: #ffffff; padding: 0.625rem 1.25rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.875rem; font-weight: 700;">Browse Catalog</a>
           <a href="${BASE_PATH}/" style="background-color: #262626; color: #ffffff; padding: 0.625rem 1.25rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.875rem; font-weight: 700;">Back to Homepage</a>
         </div>
       </div>
