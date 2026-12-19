@@ -89,8 +89,6 @@ export async function optimizeImage(
           let height = Math.max(1, Math.round(img.height * initialScale));
           let currentQuality = Math.min(0.9, Math.max(0.45, quality));
           const maxDataUrlChars = 240_000;
-          let lastBlob: Blob | null = null;
-          let lastDataUrl = '';
 
           const canvas = document.createElement('canvas');
           const ctx = canvas.getContext('2d');
@@ -135,8 +133,6 @@ export async function optimizeImage(
             }
 
             const dataUrl = await blobToDataUrl(blob);
-            lastBlob = blob;
-            lastDataUrl = dataUrl;
 
             if (dataUrl.length <= maxDataUrlChars) {
               resolve({ blob, dataUrl, width, height });
@@ -155,10 +151,6 @@ export async function optimizeImage(
             }
           }
 
-          if (lastBlob && lastDataUrl.length <= 300_000) {
-            resolve({ blob: lastBlob, dataUrl: lastDataUrl, width, height });
-            return;
-          }
           throw new Error(
             'Image is too detailed for Spark-plan storage even after compression. Please crop it or choose a smaller image.'
           );
