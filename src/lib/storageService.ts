@@ -228,7 +228,7 @@ export async function uploadImageFile(
 
   // Spark-plan mode: use Firestore durable media directly. Firebase Storage uploads
   // are opt-in so an uninitialized bucket cannot cause long timeouts on every upload.
-  const enableFirebaseStorage = import.meta.env.VITE_ENABLE_FIREBASE_STORAGE === 'true';
+  const enableFirebaseStorage = false; // Keep Storage disabled on the Spark plan.
 
   // 3. Attempt Firebase Storage only when explicitly enabled.
   if (storage && enableFirebaseStorage) {
