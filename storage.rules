@@ -41,11 +41,17 @@ service firebase.storage {
       allow update, delete: if isAuthorizedAdmin();
     }
 
-    // Preserve public reads for ordinary catalogue media, but explicitly exclude
-    // payment_proofs so this broader rule cannot override the private-folder rule.
+    // Payment QR images are intentionally public because customers must see
+    // the selected collection account's QR code during advance payment.
+    match /payment_qr_codes/{allPaths=**} {
+      allow read: if true;
+      allow create, update, delete: if isAuthorizedAdmin();
+    }
+
+    // Unlisted/private storage paths are admin-only by default.
+    // Public catalogue and payment QR folders are explicitly opened above.
     match /{allPaths=**} {
-      allow read: if isAuthorizedAdmin() || !allPaths.matches('payment_proofs/.*');
-      allow write: if isAuthorizedAdmin();
+      allow read, write: if isAuthorizedAdmin();
     }
   }
 }
