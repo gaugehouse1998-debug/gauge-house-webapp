@@ -113,10 +113,18 @@ async function loadLiveCatalog(): Promise<{ seoProducts: any[]; seoCategories: a
     throw new Error('Firebase public configuration is incomplete; refusing to generate sample-only SEO pages.');
   }
 
-  const [allProducts, allCategories] = await Promise.all([
-    fetchPublicFirestoreCollection(config, 'products'),
-    fetchPublicFirestoreCollection(config, 'categories'),
-  ]);
+  // Product documents are required for accurate SEO pages. Categories are optional:
+  // some Firebase projects restrict category-list reads even when product reads are public.
+  const allProducts = await fetchPublicFirestoreCollection(config, 'products');
+  let allCategories: Record<string, any>[] = [];
+  try {
+    allCategories = await fetchPublicFirestoreCollection(config, 'categories');
+  } catch (error) {
+    console.warn(
+      'Could not read the public Firestore categories collection; deriving SEO categories from published product records and the approved category defaults.',
+      error
+    );
+  }
 
   const seoProducts: any[] = allProducts
     .filter((product) => product && product.published !== false && product.isSample !== true)
