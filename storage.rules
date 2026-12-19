@@ -1,46 +1,50 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Helper function to check if the caller is the authorized Gauge House administrator
+    // Only the primary Gauge House administrator may manage private business files.
     function isAuthorizedAdmin() {
       return request.auth != null && (
-        request.auth.token.email.matches('(?i)gaugehouse1998@gmail\\.com') ||
-        request.auth.token.admin == true
+        request.auth.uid == 'Zvva9EugjJS1XNrmhBn8u8UCbYk2' ||
+        ('email' in request.auth.token && request.auth.token.email.matches('(?i)gaugehouse1998@gmail\\.com'))
       );
     }
 
-    // 1. HERO BANNERS: Public can read/display, only authorized admin can upload, replace, and delete
+    // Hero banners and catalogue imagery remain publicly readable.
     match /hero-banners/{allPaths=**} {
       allow read: if true;
       allow create, update, delete: if isAuthorizedAdmin();
     }
 
-    // Legacy/nested banners path
     match /banners/{allPaths=**} {
       allow read: if true;
       allow create, update, delete: if isAuthorizedAdmin();
     }
 
-    // 2. PRODUCTS & CATEGORIES: Public can read, only authorized admin can write
     match /products/{allPaths=**} {
       allow read: if true;
       allow create, update, delete: if isAuthorizedAdmin();
     }
+
     match /categories/{allPaths=**} {
       allow read: if true;
       allow create, update, delete: if isAuthorizedAdmin();
     }
 
-    // 3. PAYMENT PROOFS: Customers can upload transaction slip/screenshot, admin can verify & manage
+    // Payment proofs may contain private financial information.
+    // Existing files are preserved; only the administrator can read or manage them.
+    // Keep authenticated uploads available for the existing application workflow.
     match /payment_proofs/{allPaths=**} {
-      allow read: if true;
-      allow create: if request.resource.size < 15 * 1024 * 1024;
+      allow read: if isAuthorizedAdmin();
+      allow create: if request.auth != null &&
+        request.resource.size < 15 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/(jpeg|png|webp|gif|svg\\+xml)');
       allow update, delete: if isAuthorizedAdmin();
     }
 
-    // 4. Default fallback: Public can read, only authorized admin can write
+    // Preserve public reads for ordinary catalogue media, but explicitly exclude
+    // payment_proofs so this broader rule cannot override the private-folder rule.
     match /{allPaths=**} {
-      allow read: if true;
+      allow read: if isAuthorizedAdmin() || !allPaths.matches('payment_proofs/.*');
       allow write: if isAuthorizedAdmin();
     }
   }
