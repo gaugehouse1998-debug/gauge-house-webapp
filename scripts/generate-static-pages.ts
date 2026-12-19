@@ -77,7 +77,7 @@ function decodeFirestoreFields(fields: Record<string, any> = {}): Record<string,
 async function fetchPublicFirestoreCollection(config: any, collectionName: string): Promise<Record<string, any>[]> {
   const databaseId = encodeURIComponent(config.firestoreDatabaseId || '(default)');
   const endpoint = new URL(
-    \`https://firestore.googleapis.com/v1/projects/\${encodeURIComponent(config.projectId)}/databases/\${databaseId}/documents/\${collectionName}\`
+    `https://firestore.googleapis.com/v1/projects/\${encodeURIComponent(config.projectId)}/databases/\${databaseId}/documents/\${collectionName}`
   );
   endpoint.searchParams.set('pageSize', '100');
   if (config.apiKey) endpoint.searchParams.set('key', config.apiKey);
@@ -90,7 +90,7 @@ async function fetchPublicFirestoreCollection(config: any, collectionName: strin
     const response = await fetch(pageUrl.toString(), { headers: { Accept: 'application/json' } });
     if (!response.ok) {
       const detail = (await response.text()).slice(0, 500);
-      throw new Error(\`Firestore \${collectionName} read failed (HTTP \${response.status}): \${detail}\`);
+      throw new Error(`Firestore \${collectionName} read failed (HTTP \${response.status}): \${detail}`);
     }
     const payload = await response.json();
     for (const document of payload.documents || []) {
@@ -169,7 +169,7 @@ async function loadLiveCatalog(): Promise<{ seoProducts: any[]; seoCategories: a
         id: product.categoryId || slug,
         slug,
         name: product.category,
-        description: \`Industrial \${product.category.toLowerCase()} available from Gauge House, Lahore, Pakistan.\`,
+        description: `Industrial \${product.category.toLowerCase()} available from Gauge House, Lahore, Pakistan.`,
         active: true,
         displayOrder: 999,
       });
@@ -188,7 +188,7 @@ async function loadLiveCatalog(): Promise<{ seoProducts: any[]; seoCategories: a
     .sort((left, right) => (Number(left.displayOrder) || 0) - (Number(right.displayOrder) || 0));
 
   console.log(
-    \`Loaded \${seoProducts.length} published products and \${seoCategories.length} active product categories from Firestore for SEO prerendering.\`
+    `Loaded \${seoProducts.length} published products and \${seoCategories.length} active product categories from Firestore for SEO prerendering.`
   );
   return { seoProducts, seoCategories };
 }
