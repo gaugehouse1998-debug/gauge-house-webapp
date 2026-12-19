@@ -3,6 +3,7 @@ import { ShoppingCart, Eye, Check, Layers, AlertCircle } from 'lucide-react';
 import { Product } from '../types';
 import { useStore } from '../context/StoreContext';
 import { useCart } from '../context/CartContext';
+import { useAuth } from '../context/AuthContext';
 import { SEOLink } from './SEOLink';
 import { getProductRoute } from '../utils/seo';
 
@@ -16,12 +17,17 @@ const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1581092160607-ee22621d
 
 export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate, onQuickView }) => {
   const { formatPrice } = useStore();
+  const { user, loading: authLoading } = useAuth();
+  const showGuestGstEstimate = !authLoading && !user;
   const { addItem } = useCart();
   const [imgSrc, setImgSrc] = useState<string>(product.images?.[0] || FALLBACK_IMAGE);
   const [imgError, setImgError] = useState(false);
   const [addedAnimation, setAddedAnimation] = useState(false);
 
   const hasDiscount = product.salePrice && product.salePrice > 0 && product.salePrice < product.price;
+  const baseUnitPrice = hasDiscount ? product.salePrice : product.price;
+  const displayedUnitPrice = showGuestGstEstimate ? Math.round(baseUnitPrice * 1.18) : baseUnitPrice;
+  const displayedRegularPrice = showGuestGstEstimate ? Math.round(product.price * 1.18) : product.price;
   const isOutOfStock = product.stock <= 0;
   const hasVariants = (product.variants && product.variants.length > 0) || (product.variantDimensions && product.variantDimensions.length > 0);
   const productRoute = getProductRoute(product);
@@ -154,16 +160,18 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate, o
           <div>
             <div className="flex items-baseline gap-1.5 flex-wrap">
               <span className="font-bold text-sm sm:text-base text-neutral-900">
-                {formatPrice(hasDiscount ? product.salePrice : product.price)}
+                {formatPrice(displayedUnitPrice)}
               </span>
               {hasDiscount && (
                 <span className="text-xs text-neutral-400 line-through">
-                  {formatPrice(product.price)}
+                  {formatPrice(displayedRegularPrice)}
                 </span>
               )}
             </div>
             <span className="text-[10px] text-neutral-400 block -mt-0.5">
-              {product.unit ? `Per ${product.unit}` : 'Unit price'}
+              {showGuestGstEstimate
+                ? `Incl. estimated 18% GST${product.unit ? ` · per ${product.unit}` : ''} · excl. freight`
+                : product.unit ? `Per ${product.unit}` : 'Unit price'}
             </span>
           </div>
 
