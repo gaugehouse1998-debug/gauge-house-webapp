@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, CheckCircle2, FileText, Printer, Send, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -17,7 +17,7 @@ const APP_URL = 'https://play.google.com/store/apps/details?id=com.gaugehouse.in
 
 export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navigate }) => {
   const { items, subtotal, catalogSubtotal, bulkDiscountAmount, bulkDiscountRate, bulkDiscountLabel } = useCart();
-  const { user, customerProfile } = useAuth();
+  const { user, customerProfile, loading: authLoading } = useAuth();
   const { formatPrice, settings, activePaymentAccounts, products } = useStore();
   const [customerName, setCustomerName] = useState(customerProfile?.name || user?.displayName || '');
   const [customerEmail, setCustomerEmail] = useState(customerProfile?.email || user?.email || '');
@@ -30,13 +30,20 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
   const [errorMessage, setErrorMessage] = useState('');
   const [submittedQuote, setSubmittedQuote] = useState<QuotationRequest | null>(null);
 
+  // Guests start with an 18% GST quotation estimate; signed-in users retain the normal selection.
+  useEffect(() => {
+    if (!authLoading && !user) setGstSelected(true);
+  }, [authLoading, user]);
+
   const billingEntity = gstSelected ? 'parus_enterprises' : 'gauge_house';
   const defaultProfiles = DEFAULT_STORE_SETTINGS.billingProfiles!;
   const billingProfile = gstSelected
     ? { ...defaultProfiles.parusEnterprises, ...(settings.billingProfiles?.parusEnterprises || {}) }
     : { ...defaultProfiles.gaugeHouse, ...(settings.billingProfiles?.gaugeHouse || {}) };
   const paymentAccountsForQuote = activePaymentAccounts.filter((account) => Boolean(account.isGstAccount) === gstSelected);
-  const selectedPaymentAccount = paymentAccountsForQuote.find((account) => account.isDefault) || paymentAccountsForQuote[0];
+  const selectedPaymentAccount = user
+    ? paymentAccountsForQuote.find((account) => account.isDefault) || paymentAccountsForQuote[0]
+    : undefined;
   const quoteItemsWithEligibility = items.map((item) => {
     const liveProduct = products.find((product) => product.id === item.productId);
     return {
@@ -90,11 +97,11 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
         billingNtn: billingProfile.ntn,
         billingPhones: billingProfile.phones,
         billingEmail: billingProfile.email,
-        paymentAccountId: selectedPaymentAccount?.id || '',
-        paymentBankName: selectedPaymentAccount?.bankName || '',
-        paymentAccountTitle: selectedPaymentAccount?.accountTitle || '',
-        paymentAccountNumber: selectedPaymentAccount?.accountNumber || '',
-        paymentIban: selectedPaymentAccount?.iban || '',
+        paymentAccountId: user ? selectedPaymentAccount?.id || '' : '',
+        paymentBankName: user ? selectedPaymentAccount?.bankName || '' : '',
+        paymentAccountTitle: user ? selectedPaymentAccount?.accountTitle || '' : '',
+        paymentAccountNumber: user ? selectedPaymentAccount?.accountNumber || '' : '',
+        paymentIban: user ? selectedPaymentAccount?.iban || '' : '',
         glycerineRequired: glycerineEligibleItems.length > 0 ? glycerineRequired : null,
         notes: notes.trim(),
       });
@@ -173,10 +180,16 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
                 <div className="rounded-xl bg-neutral-50 p-4 text-xs leading-relaxed">
                   <p className="mb-2 font-extrabold uppercase tracking-wider text-neutral-500">Commercial basis</p>
                   <p>Business identity: <strong>{submittedQuote.billingBusinessName}</strong></p>
-                  <p>Payment account: <strong>{submittedQuote.paymentAccountTitle || 'To be confirmed by sales'}</strong></p>
-                  <p>Bank: {submittedQuote.paymentBankName || 'To be confirmed by sales'}</p>
-                  {submittedQuote.paymentAccountNumber && <p>Account: <span className="font-mono">{submittedQuote.paymentAccountNumber}</span></p>}
-                  {submittedQuote.paymentIban && <p className="break-all">IBAN: <span className="font-mono">{submittedQuote.paymentIban}</span></p>}
+                  {user && (submittedQuote.paymentAccountTitle || submittedQuote.paymentBankName || submittedQuote.paymentAccountNumber || submittedQuote.paymentIban) ? (
+                    <>
+                      <p>Payment account: <strong>{submittedQuote.paymentAccountTitle || 'To be confirmed by sales'}</strong></p>
+                      <p>Bank: {submittedQuote.paymentBankName || 'To be confirmed by sales'}</p>
+                      {submittedQuote.paymentAccountNumber && <p>Account: <span className="font-mono">{submittedQuote.paymentAccountNumber}</span></p>}
+                      {submittedQuote.paymentIban && <p className="break-all">IBAN: <span className="font-mono">{submittedQuote.paymentIban}</span></p>}
+                    </>
+                  ) : (
+                    <p className="mt-2 text-neutral-600">Bank and payment account details are hidden for guest quotations. Sign in to access secure payment instructions.</p>
+                  )}
                 </div>
               </div>
 
@@ -232,16 +245,24 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
                   <label className={`cursor-pointer rounded-xl border p-3 ${!gstSelected ? 'border-orange-500 bg-orange-50' : 'border-neutral-200'}`}><input type="radio" name="quote-gst" checked={!gstSelected} onChange={() => setGstSelected(false)} /> <strong className="ml-1 text-xs">Without GST · Gauge House</strong><p className="ml-5 mt-1 text-[10px] text-neutral-500">Professional non-GST quotation</p></label>
                   <label className={`cursor-pointer rounded-xl border p-3 ${gstSelected ? 'border-orange-500 bg-orange-50' : 'border-neutral-200'}`}><input type="radio" name="quote-gst" checked={gstSelected} onChange={() => setGstSelected(true)} /> <strong className="ml-1 text-xs">With 18% GST · Parus</strong><p className="ml-5 mt-1 text-[10px] text-neutral-500">GST quotation identity and account</p></label>
                 </div>
-                {selectedPaymentAccount ? (
-                  <div className="mt-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs">
-                    <p className="font-bold text-neutral-900">Payment destination for this quotation</p>
-                    <p className="mt-1">{selectedPaymentAccount.accountTitle} · {selectedPaymentAccount.bankName}</p>
-                    <p className="font-mono text-neutral-600">{selectedPaymentAccount.accountNumber}</p>
-                  </div>
+                {user ? (
+                  selectedPaymentAccount ? (
+                    <div className="mt-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs">
+                      <p className="font-bold text-neutral-900">Payment destination for this quotation</p>
+                      <p className="mt-1">{selectedPaymentAccount.accountTitle} · {selectedPaymentAccount.bankName}</p>
+                      <p className="font-mono text-neutral-600">{selectedPaymentAccount.accountNumber}</p>
+                    </div>
+                  ) : (
+                    <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
+                      No {gstSelected ? 'GST' : 'non-GST'} account is configured yet. Your request can still be submitted; the payment destination will be provided by Gauge House.
+                    </p>
+                  )
                 ) : (
-                  <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
-                    No {gstSelected ? 'GST' : 'non-GST'} account is marked in Payment Accounts yet. Your request can still be submitted; the payment destination will be provided after the admin configures it.
-                  </p>
+                  <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+                    <p className="text-xs font-extrabold text-amber-950">Bank details are available after sign-up or sign-in</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-amber-900">Your quotation request can still be submitted, but bank name, beneficiary, account number, IBAN and payment QR remain hidden until your Gauge House account is signed in.</p>
+                    <button type="button" onClick={() => navigate('/account')} className="mt-2 rounded-lg bg-amber-900 px-3 py-2 text-[11px] font-bold text-white">Create Account / Sign In</button>
+                  </div>
                 )}
                 {glycerineEligibleItems.length > 0 && (
                   <div className="mt-4 border-t border-neutral-200 pt-4">
