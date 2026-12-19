@@ -27,7 +27,7 @@ export const SEOLink: React.FC<SEOLinkProps> = ({
   const query = queryIndex >= 0 ? routeAndQuery.slice(queryIndex) : '';
   const normalizedPath = routePath === '/'
     ? `${BASE_PATH}/`
-    : `${BASE_PATH}/${routePath.replace(/^\\/+|\\/+$/g, '')}/`;
+    : `${BASE_PATH}/${routePath.replace(/^\/+|\/+$/g, '')}/`;
   const href = `${normalizedPath}${query}${anchor}`;
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
