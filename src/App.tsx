@@ -91,7 +91,7 @@ function MainApp() {
     const baseRoute = route.split('?')[0];
 
     // Ensure single leading slash and clean path
-    const finalRoute = '/' + baseRoute.replace(/^\/+/, '');
+    const finalRoute = '/' + baseRoute.replace(/^\/+|\/+$/g, '');
     return finalRoute || '/';
   };
 

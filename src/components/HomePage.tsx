@@ -120,7 +120,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
 
   const handleWhatsApp = () => {
     const phone = settings.whatsappNumber?.replace(/[^0-9]/g, '') || '923354499186';
-    const text = encodeURIComponent('Hello Gauge House, I would like to request an industrial quote for gauges and transmitters.');
+    const text = encodeURIComponent('Hello Gauge House, I would like to request an industrial quote for pressure gauges and industrial instruments.');
     window.open(`https://wa.me/${phone}?text=${text}`, '_blank');
   };
 
@@ -135,7 +135,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
     },
     {
       question: 'What types of pressure and temperature gauges do you supply?',
-      answer: 'We supply Bourdon tube pressure gauges (dry & glycerin filled, 2.5", 4", 6" dials, ranges from -1 bar vacuum to 1000 bar), stainless steel pressure transmitters (4-20mA), bimetallic temperature gauges, differential pressure gauges, and WIKA German instrumentation.',
+      answer: 'We supply Bourdon tube pressure gauges (dry & glycerin filled, 2.5", 4", 6" dials, ranges from -1 bar vacuum to 1000 bar), bimetallic temperature gauges, differential pressure gauges, electrical contact gauges, industrial accessories and WIKA instruments.',
     },
     {
       question: 'Can corporate clients get NTN tax invoices and calibration support?',
@@ -163,8 +163,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   return (
     <div className="bg-neutral-50 min-h-screen">
       <SEOHead
-        title="Industrial Pressure Gauges, Transmitters & Instrumentation | Gauge House Pakistan"
-        description="Gauge House is Pakistan's leading industrial instrumentation supplier based in Brandreth Road, Lahore. Stocking certified pressure gauges, transmitters, temperature gauges, and WIKA products."
+        title="Industrial Pressure Gauges, WIKA & Magnehelic Instruments | Gauge House Pakistan"
+        description="Gauge House, based on Brandreth Road, Lahore, supplies pressure gauges, WIKA instruments, Magnehelic differential pressure gauges, temperature gauges, electrical contact gauges and industrial accessories across Pakistan."
         canonicalPath="/"
         jsonLd={homeSchemas}
       />
@@ -208,7 +208,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
 
               <p className="text-sm sm:text-base text-neutral-300 max-w-xl leading-relaxed">
                 {activeBanner?.subtitle ||
-                  'Specialized industrial pressure gauges, vacuum gauges, dial thermometers, transmitters, and certified calibration instrumentation ready for immediate dispatch from Brandreth Road, Lahore.'}
+                  'Explore listed pressure gauges, WIKA instruments, Magnehelic differential pressure gauges, temperature gauges, electrical contact gauges and industrial accessories from Gauge House, Lahore.'}
               </p>
 
               {/* Action CTAs */}
@@ -529,7 +529,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               Procurement & Supply Frequently Asked Questions
             </h2>
             <p className="text-xs sm:text-sm text-neutral-500 mt-1">
-              Common questions about ordering industrial pressure gauges, transmitters, and delivery across Pakistan.
+              Common questions about ordering industrial pressure gauges, WIKA instruments, temperature gauges and accessories across Pakistan.
             </p>
           </div>
 

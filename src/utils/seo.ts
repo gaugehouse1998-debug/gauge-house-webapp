@@ -1,7 +1,7 @@
 import { Product, Category } from '../types';
 
 export const SITE_NAME = 'Gauge House';
-export const SITE_TAGLINE = 'Precision You Can Trust — Industrial Pressure Gauges & Instrumentation';
+export const SITE_TAGLINE = 'Industrial Pressure Gauges, WIKA Instruments & Measurement Equipment';
 // Vite exposes the deployed base path at build time (for this GitHub Pages
 // repository that is /gauge-house-webapp/). The optional access also keeps
 // this module safe to import from the Node-based static-page generator.
@@ -52,7 +52,8 @@ export function getCanonicalUrl(route: string): string {
   if (!clean) {
     return `${BASE_URL}/`;
   }
-  return `${BASE_URL}/${clean}`;
+  clean = clean.replace(/\/+$/, '');
+  return `${BASE_URL}/${clean}/`;
 }
 
 /**
@@ -176,7 +177,7 @@ export function generateOrganizationSchema() {
       '@type': 'Country',
       name: VERIFIED_BUSINESS.country,
     },
-    description: 'Gauge House: Industrial Equipment Supplier, Importer & Exporter of precision pressure gauges, vacuum gauges, and transmitters in Pakistan.',
+    description: 'Gauge House supplies industrial pressure gauges, WIKA instruments, Magnehelic differential pressure gauges, temperature gauges and accessories in Pakistan.',
   };
 }
 
