@@ -331,6 +331,16 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         payload.salePrice = Number(salePrice);
       }
 
+      // Keep a wide safety margin below Firestore's 1 MiB document limit.
+      // Product images and variant images may be embedded as data URLs on the Spark plan.
+      const estimatedProductBytes = new TextEncoder().encode(JSON.stringify(payload)).length;
+      const MAX_SAFE_PRODUCT_PAYLOAD_BYTES = 600_000;
+      if (estimatedProductBytes > MAX_SAFE_PRODUCT_PAYLOAD_BYTES) {
+        throw new Error(
+          'This product and its images are too large to save safely on the Firebase Spark plan. Reduce the number or size of product/variant images, then try again.'
+        );
+      }
+
       await onSave(payload, Number(buyingCostValue) || 0);
       onClose();
     } catch (err: any) {
