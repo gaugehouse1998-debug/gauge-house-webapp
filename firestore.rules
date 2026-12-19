@@ -185,7 +185,9 @@ service cloud.firestore {
     }
 
     match /payment_accounts/{accountId} {
-      allow read: if true;
+      // Bank account numbers, IBANs and payment QR details are never public.
+      // Signed-in customers/admins may read; only admins may manage the records.
+      allow read: if isSignedIn() && isCustomerSessionAllowed();
       allow write: if isAuthorizedAdmin();
     }
 
