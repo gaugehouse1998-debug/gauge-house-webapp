@@ -92,11 +92,11 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
         gstAmount,
         total,
         billingEntity,
-        billingBusinessName: billingProfile.legalName,
-        billingAddress: billingProfile.address,
-        billingNtn: billingProfile.ntn,
-        billingPhones: billingProfile.phones,
-        billingEmail: billingProfile.email,
+        billingBusinessName: user ? billingProfile.legalName : '',
+        billingAddress: user ? billingProfile.address : '',
+        billingNtn: user ? billingProfile.ntn : '',
+        billingPhones: user ? billingProfile.phones : [],
+        billingEmail: user ? billingProfile.email : '',
         paymentAccountId: user ? selectedPaymentAccount?.id || '' : '',
         paymentBankName: user ? selectedPaymentAccount?.bankName || '' : '',
         paymentAccountTitle: user ? selectedPaymentAccount?.accountTitle || '' : '',
@@ -155,11 +155,17 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
                   {submittedQuote.billingEntity === 'gauge_house' && <img src={GAUGE_HOUSE_LOGO_DATA_URL} alt="Gauge House" className="h-20 w-24 object-contain" />}
                   <div>
                     <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-700">Official quotation request</p>
-                    <h2 className="mt-1 text-xl font-black text-neutral-950">{submittedQuote.billingBusinessName || (submittedQuote.billingEntity === 'parus_enterprises' ? 'Parus Enterprises' : 'Gauge House')}</h2>
-                    {submittedQuote.billingAddress && <p className="mt-1 max-w-xl whitespace-pre-line text-[11px] leading-relaxed text-neutral-600">{submittedQuote.billingAddress}</p>}
-                    {submittedQuote.billingNtn && <p className="mt-1 text-[11px] text-neutral-600"><strong>NTN:</strong> {submittedQuote.billingNtn}</p>}
-                    {!!submittedQuote.billingPhones?.length && <p className="mt-1 text-[11px] text-neutral-600"><strong>Phone:</strong> {submittedQuote.billingPhones.join(' · ')}</p>}
-                    {submittedQuote.billingEmail && <p className="text-[11px] text-neutral-600">{submittedQuote.billingEmail}</p>}
+                    {user ? (
+                      <>
+                        <h2 className="mt-1 text-xl font-black text-neutral-950">{submittedQuote.billingBusinessName || (submittedQuote.billingEntity === 'parus_enterprises' ? 'Parus Enterprises' : 'Gauge House')}</h2>
+                        {submittedQuote.billingAddress && <p className="mt-1 max-w-xl whitespace-pre-line text-[11px] leading-relaxed text-neutral-600">{submittedQuote.billingAddress}</p>}
+                        {submittedQuote.billingNtn && <p className="mt-1 text-[11px] text-neutral-600"><strong>NTN:</strong> {submittedQuote.billingNtn}</p>}
+                        {!!submittedQuote.billingPhones?.length && <p className="mt-1 text-[11px] text-neutral-600"><strong>Phone:</strong> {submittedQuote.billingPhones.join(' · ')}</p>}
+                        {submittedQuote.billingEmail && <p className="text-[11px] text-neutral-600">{submittedQuote.billingEmail}</p>}
+                      </>
+                    ) : (
+                      <h2 className="mt-1 text-xl font-black text-neutral-950">Gauge House Quotation Desk</h2>
+                    )}
                   </div>
                 </div>
                 <div className="text-left text-xs sm:text-right">
