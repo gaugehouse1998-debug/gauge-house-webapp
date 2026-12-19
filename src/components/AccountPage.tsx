@@ -29,9 +29,18 @@ import { AdBanner } from './AdBanner';
 interface AccountPageProps {
   navigate: (route: string) => void;
   onSelectOrder?: (order: Order) => void;
+  initialAuthMode?: 'signin' | 'register';
+  returnTo?: string;
+  productAccessPrompt?: boolean;
 }
 
-export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrder }) => {
+export const AccountPage: React.FC<AccountPageProps> = ({
+  navigate,
+  onSelectOrder,
+  initialAuthMode = 'signin',
+  returnTo,
+  productAccessPrompt = false,
+}) => {
   const {
     user,
     customerProfile,
@@ -47,7 +56,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
   const { formatPrice } = useStore();
 
   // Auth Mode: 'signin' or 'register'
-  const [authMode, setAuthMode] = useState<'signin' | 'register'>('signin');
+  const [authMode, setAuthMode] = useState<'signin' | 'register'>(initialAuthMode);
   const [submittingAuth, setSubmittingAuth] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -81,6 +90,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
   // Delete Account Modal State
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+
+  useEffect(() => {
+    if (user && returnTo) {
+      navigate(returnTo);
+    }
+  }, [user, returnTo, navigate]);
 
   useEffect(() => {
     if (!user) {
@@ -234,7 +249,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
     }
   };
 
-  if (authLoading) {
+  if (authLoading || (user && returnTo)) {
     return (
       <div className="min-h-[60vh] flex items-center justify-center">
         <div className="w-8 h-8 border-4 border-orange-600 border-t-transparent rounded-full animate-spin" />
@@ -257,10 +272,12 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
           </div>
 
           <h1 className="text-2xl font-black text-center text-neutral-900 tracking-tight">
-            Customer Portal
+            {productAccessPrompt ? 'Create an Account to View Product Details' : 'Customer Portal'}
           </h1>
           <p className="text-xs text-neutral-500 text-center mt-1 mb-6">
-            Access your orders, track instrument dispatches, and manage your delivery details.
+            {productAccessPrompt
+              ? 'Create your free Gauge House account or sign in to unlock complete product specifications, images, variants and ordering options. After sign-in, we will return you to this product.'
+              : 'Access your orders, track instrument dispatches, and manage your delivery details.'}
           </p>
 
           {/* Tab Switcher: Sign In vs Register */}
@@ -271,7 +288,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
                 setAuthMode('signin');
                 setAuthError(null);
               }}
-              className={`py-2 rounded-lg transition-all cursor-pointer ${
+              className={`py-2 rounded-lg transition-all cursor-pointer ${productAccessPrompt ? 'order-2' : ''} ${
                 authMode === 'signin'
                   ? 'bg-white text-neutral-900 shadow-xs'
                   : 'text-neutral-500 hover:text-neutral-900'
@@ -285,7 +302,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({ navigate, onSelectOrde
                 setAuthMode('register');
                 setAuthError(null);
               }}
-              className={`py-2 rounded-lg transition-all cursor-pointer ${
+              className={`py-2 rounded-lg transition-all cursor-pointer ${productAccessPrompt ? 'order-1' : ''} ${
                 authMode === 'register'
                   ? 'bg-white text-neutral-900 shadow-xs'
                   : 'text-neutral-500 hover:text-neutral-900'
