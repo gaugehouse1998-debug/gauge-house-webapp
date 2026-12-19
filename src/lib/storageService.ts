@@ -78,99 +78,84 @@ export async function optimizeImage(
   maxHeight = 1200,
   quality = 0.78
 ): Promise<{ blob: Blob; dataUrl: string; width: number; height: number }> {
-  // SVG files can be read directly
-  if (file.type === 'image/svg+xml') {
-    const text = await file.text();
-    const dataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(text)}`;
-    return { blob: file, dataUrl, width: 800, height: 800 };
-  }
-
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (event) => {
       const img = new Image();
       img.onload = async () => {
-        let width = img.width;
-        let height = img.height;
-
-        // Calculate proportional scale
-        if (width > maxWidth || height > maxHeight) {
-          const ratio = Math.min(maxWidth / width, maxHeight / height);
-          width = Math.round(width * ratio);
-          height = Math.round(height * ratio);
-        }
-
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-
-        if (!ctx) {
-          reject(new Error('Canvas 2D context unavailable'));
-          return;
-        }
-
-        // High quality rendering
-        ctx.imageSmoothingEnabled = true;
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(img, 0, 0, width, height);
-
-        // Determine output format (prefer WebP for maximum compression ratio)
-        let outputMime = file.type === 'image/png' ? 'image/png' : 'image/webp';
-
-        const tryBlob = (mime: string, q: number): Promise<Blob | null> => {
-          return new Promise((res) => {
-            try {
-              canvas.toBlob((b) => res(b), mime, q);
-            } catch {
-              res(null);
-            }
-          });
-        };
-
         try {
-          let blob = await tryBlob(outputMime, quality);
-          if (!blob) {
-            outputMime = 'image/jpeg';
-            blob = await tryBlob('image/jpeg', quality);
-          }
-          if (!blob) {
-            reject(new Error('Image conversion failed'));
+          const initialScale = Math.min(1, maxWidth / img.width, maxHeight / img.height);
+          let width = Math.max(1, Math.round(img.width * initialScale));
+          let height = Math.max(1, Math.round(img.height * initialScale));
+          let currentQuality = Math.min(0.9, Math.max(0.45, quality));
+          const maxDataUrlChars = 240_000;
+
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('Canvas 2D context unavailable'));
             return;
           }
-          let dataUrl = canvas.toDataURL(outputMime, quality);
 
-          // Guarantee durable storage safety: if dataUrl exceeds 280KB, compress to ensure it never bloats Firestore
-          if (dataUrl.length > 280000) {
-            const targetW = maxWidth >= 1200 ? 1200 : maxWidth >= 800 ? 800 : 600;
-            if (width > targetW) {
-              const downScaleRatio = targetW / width;
-              const downW = targetW;
-              const downH = Math.round(height * downScaleRatio);
-              const downCanvas = document.createElement('canvas');
-              downCanvas.width = downW;
-              downCanvas.height = downH;
-              const downCtx = downCanvas.getContext('2d');
-              if (downCtx) {
-                downCtx.imageSmoothingEnabled = true;
-                downCtx.imageSmoothingQuality = 'high';
-                downCtx.drawImage(img, 0, 0, downW, downH);
-                const smallerBlob = await new Promise<Blob | null>((res) => {
-                  downCanvas.toBlob((b) => res(b), 'image/webp', 0.72);
-                });
-                if (smallerBlob) {
-                  blob = smallerBlob;
-                  dataUrl = downCanvas.toDataURL('image/webp', 0.72);
-                  width = downW;
-                  height = downH;
-                }
+          const canvasToBlob = (mime: string, q: number) =>
+            new Promise<Blob | null>((res) => {
+              try {
+                canvas.toBlob((result) => res(result), mime, q);
+              } catch {
+                res(null);
               }
+            });
+
+          const blobToDataUrl = (blob: Blob) =>
+            new Promise<string>((res, rej) => {
+              const blobReader = new FileReader();
+              blobReader.onload = () => res(String(blobReader.result || ''));
+              blobReader.onerror = () => rej(new Error('Unable to prepare optimized image'));
+              blobReader.readAsDataURL(blob);
+            });
+
+          // Firestore stores the data URL as text. Re-encode and, when needed,
+          // progressively reduce quality and dimensions until it fits comfortably.
+          for (let attempt = 0; attempt < 14; attempt++) {
+            canvas.width = width;
+            canvas.height = height;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
+            ctx.clearRect(0, 0, width, height);
+            ctx.drawImage(img, 0, 0, width, height);
+
+            let blob = await canvasToBlob('image/webp', currentQuality);
+            if (!blob || blob.type !== 'image/webp') {
+              blob = await canvasToBlob('image/jpeg', currentQuality);
+            }
+            if (!blob) {
+              throw new Error('Image conversion failed. Please choose a JPG, PNG, or WEBP image.');
+            }
+
+            const dataUrl = await blobToDataUrl(blob);
+
+            if (dataUrl.length <= maxDataUrlChars) {
+              resolve({ blob, dataUrl, width, height });
+              return;
+            }
+
+            if (currentQuality > 0.5) {
+              currentQuality = Math.max(0.5, currentQuality - 0.08);
+            } else {
+              const nextWidth = Math.round(width * 0.85);
+              const nextHeight = Math.round(height * 0.85);
+              if (Math.max(nextWidth, nextHeight) < 360) break;
+              width = nextWidth;
+              height = nextHeight;
+              currentQuality = Math.min(0.7, quality);
             }
           }
 
-          resolve({ blob, dataUrl, width, height });
-        } catch (e) {
-          reject(e);
+          throw new Error(
+            'Image is too detailed for Spark-plan storage even after compression. Please crop it or choose a smaller image.'
+          );
+        } catch (error) {
+          reject(error);
         }
       };
       img.onerror = () => reject(new Error('Failed to load image for processing'));
