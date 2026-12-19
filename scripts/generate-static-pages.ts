@@ -659,22 +659,17 @@ export async function generateAllStaticPages() {
     const effectivePrice = prod.salePrice || prod.price || 0;
     const catSlug = slugify(prod.category);
 
-    const specsTableRows = Object.entries(prod.specifications || {})
-      .map(
-        ([k, v]) => `
-      <tr style="border-bottom: 1px solid #262626;">
-        <th style="text-align: left; padding: 0.75rem; color: #a3a3a3; font-weight: 600; width: 35%;">${escapeHtml(k)}</th>
-        <td style="padding: 0.75rem; color: #ffffff;">${escapeHtml(String(v))}</td>
-      </tr>`
-      )
-      .join('\n');
+    // Keep product detail routes crawlable, but do not expose the full specification
+    // table or description in the pre-rendered HTML before the customer signs in.
+    const productAccessDescription =
+      `Create a free Gauge House account or sign in to view full technical specifications, product variants and ordering details for ${prod.title}.`;
 
     const productSchema: Record<string, any> = {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: prod.title,
-      image: prod.images.length > 0 ? prod.images : [`${BASE_URL}/assets/gaugehouse-og.jpg`],
-      description: prod.description,
+      image: prod.images.length > 0 ? [prod.images[0]] : [`${BASE_URL}/assets/gaugehouse-og.jpg`],
+      description: productAccessDescription,
       sku: prod.sku,
       url: prodCanonical,
       brand: {
@@ -698,80 +693,26 @@ export async function generateAllStaticPages() {
       },
     };
 
-    if (prod.specifications) {
-      productSchema.additionalProperty = Object.entries(prod.specifications).map(([k, v]) => ({
-        '@type': 'PropertyValue',
-        name: k,
-        value: String(v),
-      }));
-    }
-
     const prodBody = `
       ${buildHeaderHtml(catSlug)}
-      <main style="max-width: 1200px; margin: 0 auto; padding: 2.5rem 1.25rem;">
-        <nav aria-label="Breadcrumb" style="font-size: 0.8125rem; color: #a3a3a3; margin-bottom: 1.5rem;">
-          <a href="${BASE_PATH}/" style="color: #a3a3a3; text-decoration: none;">Home</a> /
-          <a href="${BASE_PATH}/catalog/" style="color: #a3a3a3; text-decoration: none;">Catalog</a> /
-          <a href="${BASE_PATH}/category/${catSlug}/" style="color: #a3a3a3; text-decoration: none;">${escapeHtml(prod.category)}</a> /
-          <span style="color: #ffffff;">${escapeHtml(prod.title)}</span>
-        </nav>
-
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2.5rem; margin-bottom: 3.5rem;">
-          <div>
-            <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; max-height: 480px; object-fit: cover; border-radius: 0.75rem; border: 1px solid #262626;" />
-            <div style="display: flex; gap: 0.75rem; margin-top: 0.75rem;">
-              ${prod.images.map((img) => `<img src="${img}" alt="${escapeHtml(prod.title)}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 0.5rem; border: 1px solid #262626;" />`).join('')}
-            </div>
-          </div>
-
-          <div>
-            <span style="display: inline-block; background-color: #ea580c20; color: #ea580c; font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.5rem; border-radius: 0.25rem; margin-bottom: 0.75rem; text-transform: uppercase;">
-              ${escapeHtml(prod.category)}
-            </span>
-            <h1 style="font-size: 2rem; font-weight: 800; color: #ffffff; margin-bottom: 0.5rem; line-height: 1.3;">
-              ${escapeHtml(prod.title)}
-            </h1>
-            <p style="color: #737373; font-size: 0.875rem; margin-bottom: 1rem;">
-              Brand: <strong style="color: #ffffff;">${escapeHtml(prod.brand)}</strong> | SKU: <strong style="color: #ffffff;">${escapeHtml(prod.sku)}</strong>
-            </p>
-
-            <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.5rem; border: 1px solid #262626; margin-bottom: 1.5rem;">
-              <p style="color: #ea580c; font-size: 1.75rem; font-weight: 800; margin: 0;">
-                Rs. ${effectivePrice.toLocaleString()}
-                ${prod.salePrice ? `<span style="text-decoration: line-line-through; font-size: 1rem; color: #737373; margin-left: 0.5rem;">Rs. ${prod.price.toLocaleString()}</span>` : ''}
-              </p>
-              <p style="color: ${prod.stock > 0 ? '#22c55e' : '#ef4444'}; font-size: 0.875rem; font-weight: 700; margin: 0.5rem 0 0;">
-                ● ${prod.stock > 0 ? 'In Stock (Ready for Dispatch)' : 'Backorder Available'}
-              </p>
-            </div>
-
-            <p style="color: #d4d4d4; font-size: 0.95rem; line-height: 1.7; margin-bottom: 1.5rem;">
-              ${escapeHtml(prod.description)}
-            </p>
-
-            <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
-              <a href="https://wa.me/923354499186?text=Hello%20Gauge%20House,%20I%20am%20interested%20in%20${encodeURIComponent(prod.title)}%20(SKU:%20${encodeURIComponent(prod.sku)})" target="_blank" rel="noopener noreferrer" style="background-color: #22c55e; color: #ffffff; padding: 0.875rem 1.5rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Order on WhatsApp</a>
-              <a href="${BASE_PATH}/catalog/" style="background-color: #262626; color: #ffffff; padding: 0.875rem 1.5rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Browse Other Models</a>
-            </div>
-          </div>
-        </div>
-
-        <section style="margin-bottom: 3.5rem;">
-          <h2 style="font-size: 1.5rem; font-weight: 700; color: #ffffff; margin-bottom: 1rem;">
-            Technical Specifications
-          </h2>
-          <table style="width: 100%; border-collapse: collapse; background-color: #171717; border-radius: 0.5rem; overflow: hidden; border: 1px solid #262626; font-size: 0.875rem;">
-            <tbody>
-              ${specsTableRows}
-            </tbody>
-          </table>
+      <main style="max-width: 760px; margin: 0 auto; min-height: 65vh; padding: 4rem 1.25rem; display: flex; align-items: center;">
+        <section style="width: 100%; background-color: #171717; border: 1px solid #404040; border-radius: 1.25rem; padding: 2rem; text-align: center;">
+          <div style="width: 3.5rem; height: 3.5rem; margin: 0 auto 1.25rem; border-radius: 1rem; background-color: #ea580c20; color: #fb923c; display: flex; align-items: center; justify-content: center; font-size: 1.75rem;">🔒</div>
+          <p style="color: #fb923c; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.75rem;">${escapeHtml(prod.category)}</p>
+          <h1 style="font-size: 1.8rem; font-weight: 900; color: #ffffff; line-height: 1.25; margin-bottom: 1rem;">${escapeHtml(prod.title)}</h1>
+          <h2 style="font-size: 1.2rem; font-weight: 800; color: #ffffff; margin-bottom: 0.75rem;">Sign up to unlock full product details</h2>
+          <p style="color: #a3a3a3; font-size: 0.95rem; line-height: 1.7; margin-bottom: 1.5rem;">
+            Create a free Gauge House customer account or sign in to view complete specifications, product images, available variants and ordering options. After successful sign-in, you will return to this product automatically.
+          </p>
+          <a href="${BASE_PATH}/#/account" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 0.9rem 1.5rem; border-radius: 0.65rem; text-decoration: none; font-weight: 800; margin: 0.25rem;">Create Account / Sign In</a>
+          <a href="${BASE_PATH}/catalog/" style="display: inline-block; background-color: #262626; color: #ffffff; padding: 0.9rem 1.5rem; border-radius: 0.65rem; text-decoration: none; font-weight: 700; margin: 0.25rem;">Browse Other Products</a>
         </section>
       </main>
       ${buildFooterHtml()}`;
 
     const prodHtml = generateHtmlPage({
       title: `${prod.title} — Buy in Pakistan | Gauge House`,
-      description: `${prod.title} in Pakistan from Gauge House. ${prod.description.slice(0, 85)} Price: Rs. ${effectivePrice.toLocaleString()}.`.slice(0, 160),
+      description: productAccessDescription.slice(0, 160),
       canonicalUrl: prodCanonical,
       imageUrl: prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`,
       schemas: [
