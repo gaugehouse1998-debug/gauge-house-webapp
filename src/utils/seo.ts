@@ -8,7 +8,7 @@ export const SITE_TAGLINE = 'Precision You Can Trust — Industrial Pressure Gau
 const viteBaseUrl = (import.meta as ImportMeta & { env?: { BASE_URL?: string } }).env?.BASE_URL || '/';
 export const BASE_PATH = viteBaseUrl === '/'
   ? ''
-  : `/${viteBaseUrl.replace(/^\\/+|\\/+$/g, '')}`;
+  : '/' + viteBaseUrl.split('/').filter(Boolean).join('/');
 const DEFAULT_SITE_ORIGIN = 'https://gaugehouse1998-debug.github.io';
 const SITE_ORIGIN = typeof window !== 'undefined' ? window.location.origin : DEFAULT_SITE_ORIGIN;
 export const BASE_URL = `${SITE_ORIGIN}${BASE_PATH}`;
