@@ -25,7 +25,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate, o
   const [addedAnimation, setAddedAnimation] = useState(false);
 
   const hasDiscount = product.salePrice && product.salePrice > 0 && product.salePrice < product.price;
-  const baseUnitPrice = hasDiscount ? product.salePrice : product.price;
+  const baseUnitPrice = hasDiscount ? (product.salePrice || product.price) : product.price;
   const displayedUnitPrice = showGuestGstEstimate ? Math.round(baseUnitPrice * 1.18) : baseUnitPrice;
   const displayedRegularPrice = showGuestGstEstimate ? Math.round(product.price * 1.18) : product.price;
   const isOutOfStock = product.stock <= 0;
