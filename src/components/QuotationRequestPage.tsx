@@ -246,11 +246,15 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
               </section>
 
               <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
-                <h2 className="text-sm font-extrabold text-neutral-900">Invoice / Quotation Type</h2>
-                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <label className={`cursor-pointer rounded-xl border p-3 ${!gstSelected ? 'border-orange-500 bg-orange-50' : 'border-neutral-200'}`}><input type="radio" name="quote-gst" checked={!gstSelected} onChange={() => setGstSelected(false)} /> <strong className="ml-1 text-xs">Without GST · Gauge House</strong><p className="ml-5 mt-1 text-[10px] text-neutral-500">Professional non-GST quotation</p></label>
-                  <label className={`cursor-pointer rounded-xl border p-3 ${gstSelected ? 'border-orange-500 bg-orange-50' : 'border-neutral-200'}`}><input type="radio" name="quote-gst" checked={gstSelected} onChange={() => setGstSelected(true)} /> <strong className="ml-1 text-xs">With 18% GST · Parus</strong><p className="ml-5 mt-1 text-[10px] text-neutral-500">GST quotation identity and account</p></label>
-                </div>
+                <h2 className="text-sm font-extrabold text-neutral-900">{user ? 'Invoice / Quotation Type' : 'Guest GST Estimate'}</h2>
+                {user ? (
+                  <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <label className={`cursor-pointer rounded-xl border p-3 ${!gstSelected ? 'border-orange-500 bg-orange-50' : 'border-neutral-200'}`}><input type="radio" name="quote-gst" checked={!gstSelected} onChange={() => setGstSelected(false)} /> <strong className="ml-1 text-xs">Without GST</strong><p className="ml-5 mt-1 text-[10px] text-neutral-500">Non-GST quotation</p></label>
+                    <label className={`cursor-pointer rounded-xl border p-3 ${gstSelected ? 'border-orange-500 bg-orange-50' : 'border-neutral-200'}`}><input type="radio" name="quote-gst" checked={gstSelected} onChange={() => setGstSelected(true)} /> <strong className="ml-1 text-xs">With 18% GST</strong><p className="ml-5 mt-1 text-[10px] text-neutral-500">GST quotation</p></label>
+                  </div>
+                ) : (
+                  <p className="mt-3 rounded-xl border border-orange-200 bg-orange-50 p-3 text-[11px] leading-relaxed text-orange-950">Guest quotation estimates automatically include 18% GST on products. Sign up or sign in to choose the final billing type and view secure payment instructions.</p>
+                )}
                 {user ? (
                   selectedPaymentAccount ? (
                     <div className="mt-3 rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs">
