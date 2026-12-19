@@ -118,7 +118,7 @@ async function loadLiveCatalog(): Promise<{ seoProducts: any[]; seoCategories: a
     fetchPublicFirestoreCollection(config, 'categories'),
   ]);
 
-  const seoProducts = allProducts
+  const seoProducts: any[] = allProducts
     .filter((product) => product && product.published !== false && product.isSample !== true)
     .filter((product) => Boolean(product.slug || product.title))
     .map((product) => ({
@@ -144,7 +144,7 @@ async function loadLiveCatalog(): Promise<{ seoProducts: any[]; seoCategories: a
     throw new Error('Firestore returned no published non-sample products; stopping build to prevent demo pages replacing the live SEO catalogue.');
   }
 
-  const candidates = [
+  const candidates: any[] = [
     ...allCategories.filter((category) => category && category.active !== false),
     ...OFFICIAL_CATEGORIES,
   ];
