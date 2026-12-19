@@ -426,8 +426,8 @@ export async function generateAllStaticPages() {
     .map(
       (prod) => `
       <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
-        <a href="${BASE_PATH}/product/${productRouteKey}/" style="text-decoration: none;">
-          <img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
+        <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="text-decoration: none;">
+          <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
           <h4 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h4>
         </a>
         <p style="color: #ea580c; font-weight: 700; font-size: 1.125rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
@@ -515,13 +515,13 @@ export async function generateAllStaticPages() {
   const catalogProductsHtml = SEO_PRODUCTS.map(
     (prod) => `
     <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
-      <a href="${BASE_PATH}/product/${productRouteKey}/" style="text-decoration: none;">
-        <img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
+      <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="text-decoration: none;">
+        <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
         <h3 style="font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h3>
       </a>
       <p style="color: #ea580c; font-weight: 700; font-size: 1.15rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
       <p style="color: #a3a3a3; font-size: 0.8125rem; margin-bottom: 0.5rem;">Category: <a href="${BASE_PATH}/category/${slugify(prod.category)}" style="color: #ea580c; text-decoration: none;">${escapeHtml(prod.category)}</a> | Brand: ${escapeHtml(prod.brand)}</p>
-      <a href="${BASE_PATH}/product/${productRouteKey}/" style="display: inline-block; background-color: #262626; color: #ffffff; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.8125rem; font-weight: 700;">View Specifications</a>
+      <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="display: inline-block; background-color: #262626; color: #ffffff; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.8125rem; font-weight: 700;">View Specifications</a>
     </div>`
   ).join('\n');
 
@@ -587,13 +587,13 @@ export async function generateAllStaticPages() {
             .map(
               (prod) => `
         <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
-          <a href="${BASE_PATH}/product/${productRouteKey}/" style="text-decoration: none;">
-            <img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
+          <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="text-decoration: none;">
+            <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
             <h3 style="font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h3>
           </a>
           <p style="color: #ea580c; font-weight: 700; font-size: 1.15rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
           <p style="color: #737373; font-size: 0.8125rem; margin-bottom: 0.5rem;">Brand: ${escapeHtml(prod.brand)} | SKU: ${escapeHtml(prod.sku)}</p>
-          <a href="${BASE_PATH}/product/${productRouteKey}/" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.8125rem; font-weight: 700;">View Product Details</a>
+          <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.8125rem; font-weight: 700;">View Product Details</a>
         </div>`
             )
             .join('\n')
@@ -723,7 +723,7 @@ export async function generateAllStaticPages() {
 
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 2.5rem; margin-bottom: 3.5rem;">
           <div>
-            <img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}" style="width: 100%; max-height: 480px; object-fit: cover; border-radius: 0.75rem; border: 1px solid #262626;" />
+            <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; max-height: 480px; object-fit: cover; border-radius: 0.75rem; border: 1px solid #262626;" />
             <div style="display: flex; gap: 0.75rem; margin-top: 0.75rem;">
               ${prod.images.map((img) => `<img src="${img}" alt="${escapeHtml(prod.title)}" style="width: 80px; height: 80px; object-fit: cover; border-radius: 0.5rem; border: 1px solid #262626;" />`).join('')}
             </div>
