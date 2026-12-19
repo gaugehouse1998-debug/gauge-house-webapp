@@ -127,7 +127,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
   }, [user, authLoading]);
 
-  const publishedProducts = products.filter((p) => p.published !== false);
+  // Match the production prerender filter: never show seeded sample/demo products in the customer storefront.
+  // Keep the full products array intact for admin tools and sample cleanup.
+  const publishedProducts = products.filter((p) => p.published !== false && p.isSample !== true);
   const activeCategories = categories.filter((c) => c.active !== false);
   const activeBanners = banners.filter((b) => b.active !== false);
   const featuredProducts = publishedProducts.filter((p) => p.featured === true);
