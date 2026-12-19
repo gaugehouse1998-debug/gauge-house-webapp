@@ -275,4 +275,119 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
     ],
     relatedCategories: ['pressure-gauges', 'pressure-transmitters', 'wika', 'industrial-accessories'],
   },
+
+  {
+    slug: 'bourdon-vs-diaphragm-vs-capsule',
+    title: 'Bourdon Tube vs Diaphragm vs Capsule: Comparing Pressure Sensing Elements',
+    h1: 'Bourdon Tube vs Diaphragm vs Capsule Pressure Gauges',
+    category: 'Pressure Measurement',
+    readTime: '6 min read',
+    publishedDate: '2026-12-19',
+    metaDescription: 'Understand how Bourdon tube, diaphragm and capsule pressure sensing elements work, where each is commonly used, and what engineers should check before specifying an instrument.',
+    summary: 'These sensing designs serve different pressure ranges and process conditions. This educational comparison explains their operating principles and the checks that matter when selecting an instrument.',
+    sections: [
+      {
+        heading: '1. Bourdon Tube: General-Purpose Dial Pressure Measurement',
+        content: 'A Bourdon tube is a curved, hollow elastic element. Applied pressure causes the tube to change shape slightly; a mechanical movement transfers that motion to the pointer on the dial. Bourdon tube gauges are widely used for measuring pressure in compatible gas and liquid services. Correct range selection, pressure pulsation, overpressure limits, temperature and wetted-material compatibility all matter.',
+        keyPoints: [
+          'Commonly used for general industrial pressure indication',
+          'Available in different shapes, materials, ranges and connection styles',
+          'The process medium must be compatible with the wetted parts',
+        ],
+      },
+      {
+        heading: '2. Diaphragm: Flexible Membrane Sensing',
+        content: 'A diaphragm sensing element is a flexible membrane that deflects when pressure is applied. The movement is transferred to an indicator or sensing mechanism. Diaphragm designs are used in applications where low pressure measurement, process separation or a suitable flush-facing design is important. A diaphragm seal can isolate the measuring instrument from a process medium when the assembly is engineered for that duty. Selection depends on pressure, temperature, media compatibility and the seal design.',
+        keyPoints: [
+          'Useful in suitably designed low-pressure applications',
+          'Can be paired with a diaphragm seal for process isolation',
+          'The membrane, seal and fill system must be selected for the process conditions',
+        ],
+      },
+      {
+        heading: '3. Capsule: Sensitive Measurement of Very Low Gas Pressure',
+        content: 'A capsule element is commonly formed from two thin, corrugated diaphragms joined around their edges. A small pressure difference causes the capsule to expand or contract, and the movement is measured by the instrument. Capsule instruments are typically selected for very low gas pressure or differential-pressure applications within the manufacturer’s specified range. They are not a drop-in substitute for an ordinary Bourdon tube gauge.',
+        keyPoints: [
+          'Designed for sensitive measurement at low pressure',
+          'Commonly used with air and other compatible gases',
+          'Check the specified medium, range and allowable differential pressure before use',
+        ],
+      },
+      {
+        heading: '4. How to Choose the Right Sensing Element',
+        content: 'Start with the normal and maximum pressure, whether the pressure is steady or pulsating, and whether the application is gauge or differential pressure. Then check the process medium, wetted materials, temperature, vibration, overpressure risk, connection, mounting and required accuracy. Confirm the complete instrument specification with its manufacturer or a qualified instrumentation engineer before ordering.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'Is one sensing element always better than the others?',
+        answer: 'No. Bourdon tube, diaphragm and capsule elements are designed for different pressure ranges and process conditions. The correct choice depends on the application and the instrument manufacturer’s specifications.',
+      },
+      {
+        question: 'Can a capsule or diaphragm instrument directly replace a Bourdon tube gauge?',
+        answer: 'Not automatically. The pressure range, medium, connection, mounting, accuracy and allowable pressure limits must all be checked before selecting a replacement.',
+      },
+      {
+        question: 'Does this guide confirm that every design is currently in stock at Gauge House?',
+        answer: 'No. This page is an educational comparison, not a stock confirmation. Please check the live product catalogue or contact Gauge House to confirm current product availability and specifications.',
+      },
+    ],
+    relatedCategories: ['pressure-gauges', 'industrial-accessories'],
+  },
+  {
+    slug: 'pressure-transmitter-calibration',
+    title: 'Pressure Transmitter Calibration: Reference Pressure and 4-20 mA Checks',
+    h1: 'Pressure Transmitter Calibration: A Practical Overview',
+    category: 'Instrumentation & Controls',
+    readTime: '7 min read',
+    publishedDate: '2026-12-19',
+    metaDescription: 'Learn the purpose of pressure transmitter calibration, the role of a traceable pressure reference, 4-20 mA output checks, and the records engineers should retain.',
+    summary: 'A practical overview for engineers and instrument technicians explaining the checks normally considered during pressure transmitter calibration. Follow the instrument manufacturer’s procedure and site safety rules.',
+    sections: [
+      {
+        heading: '1. What Calibration Checks',
+        content: 'Calibration compares an instrument’s response with a known reference under defined conditions. For a pressure transmitter, the technician checks the configured lower and upper range values, applies known pressure points and compares the transmitter reading and output with the reference. Calibration does not by itself prove that an instrument is suitable for every process or safety function.',
+      },
+      {
+        heading: '2. Safety and Preparation Come First',
+        content: 'Only trained personnel should work on installed instrumentation. Follow the site permit, isolation and lockout procedures, confirm that the process connection can be safely isolated and depressurized, and check whether the area requires special electrical or hazardous-area precautions. Use compatible fittings and a suitable pressure source; never exceed the transmitter’s specified limits.',
+      },
+      {
+        heading: '3. Check the Configured Range and Output',
+        content: 'Record the transmitter’s configured lower range value (LRV) and upper range value (URV). Apply suitable reference pressures across the configured range, allowing the reading to stabilize at each point. Compare the reference pressure with the displayed value and the electrical output. Checks on increasing and decreasing pressure can help reveal hysteresis. Record the as-found results before making any adjustment.',
+        keyPoints: [
+          'Confirm the configured pressure range and engineering units',
+          'Use a suitable, traceable reference source',
+          'Record readings at multiple points in both directions where the procedure requires it',
+        ],
+      },
+      {
+        heading: '4. Understanding a 4-20 mA Signal',
+        content: 'For a linear transmitter configured for a 4-20 mA output, 4 mA represents the lower range value and 20 mA represents the upper range value. The expected current at an intermediate pressure is calculated from the configured span: 4 mA + 16 mA multiplied by the fraction of span applied. For example, halfway between the LRV and URV corresponds to 12 mA. Verify the actual configured output and any documented square-root or other transfer function before judging the signal.',
+      },
+      {
+        heading: '5. Document Results and Restore the Instrument',
+        content: 'A useful record includes instrument identification, range and units, reference equipment identification and calibration status, test conditions, as-found readings, adjustments, as-left readings and the technician’s record. Reinstall and restore the instrument only under the approved site procedure, then confirm the process connection and signal are returned to service correctly. Calibration intervals should be based on manufacturer guidance, process risk, operating history and the site quality system.',
+      },
+      {
+        heading: '6. When to Use a Qualified Calibration Provider',
+        content: 'If a transmitter is part of a critical process or safety function, or if the site requires formal traceability, use a qualified calibration provider and the procedure required by the plant. This guide is educational information only; it is not a calibration certificate, a service offer or a substitute for the instrument manufacturer’s instructions.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'What do 4 mA and 20 mA represent?',
+        answer: 'For a standard linear 4-20 mA transmitter, 4 mA represents the configured lower range value and 20 mA represents the configured upper range value.',
+      },
+      {
+        question: 'How often should a pressure transmitter be calibrated?',
+        answer: 'There is no single interval suitable for every installation. Set the interval using the manufacturer’s guidance, process criticality, operating history, site requirements and applicable quality procedures.',
+      },
+      {
+        question: 'Does Gauge House perform or certify calibration based on this guide?',
+        answer: 'No. This article is educational and does not make a claim about calibration services or certification. Contact Gauge House directly for information about currently available products and support.',
+      },
+    ],
+    relatedCategories: ['pressure-gauges', 'industrial-accessories'],
+  },
 ];
