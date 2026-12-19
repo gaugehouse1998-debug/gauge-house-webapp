@@ -1,4 +1,5 @@
 import React from 'react';
+import { BASE_PATH } from '../utils/seo';
 
 interface SEOLinkProps extends React.AnchorHTMLAttributes<HTMLAnchorElement> {
   to: string;
@@ -15,10 +16,19 @@ export const SEOLink: React.FC<SEOLinkProps> = ({
   onClick,
   ...rest
 }) => {
-  // Compute clean href for crawlers and new tab opens
+  // Keep the SPA route for in-app navigation, but expose a crawlable public URL
+  // that matches the static pages generated for GitHub Pages.
   const cleanRoute = to.startsWith('/') ? to : '/' + to;
-  // If hosted on GitHub Pages or custom domain, href can be #/route or clean route
-  const href = `#${cleanRoute}`;
+  const hashIndex = cleanRoute.indexOf('#');
+  const routeAndQuery = hashIndex >= 0 ? cleanRoute.slice(0, hashIndex) : cleanRoute;
+  const anchor = hashIndex >= 0 ? cleanRoute.slice(hashIndex) : '';
+  const queryIndex = routeAndQuery.indexOf('?');
+  const routePath = queryIndex >= 0 ? routeAndQuery.slice(0, queryIndex) : routeAndQuery;
+  const query = queryIndex >= 0 ? routeAndQuery.slice(queryIndex) : '';
+  const normalizedPath = routePath === '/'
+    ? `${BASE_PATH}/`
+    : `${BASE_PATH}/${routePath.replace(/^\/+|\/+$/g, '')}/`;
+  const href = `${normalizedPath}${query}${anchor}`;
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
     if (onClick) {
