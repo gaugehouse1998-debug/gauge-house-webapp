@@ -226,8 +226,12 @@ export async function uploadImageFile(
   const mediaId = `media_${timestamp}_${Math.random().toString(36).substring(2, 7)}`;
   const now = new Date().toISOString();
 
-  // 3. Attempt Firebase Storage upload if storage is initialized
-  if (storage) {
+  // Spark-plan mode: use Firestore durable media directly. Firebase Storage uploads
+  // are opt-in so an uninitialized bucket cannot cause long timeouts on every upload.
+  const enableFirebaseStorage = import.meta.env.VITE_ENABLE_FIREBASE_STORAGE === 'true';
+
+  // 3. Attempt Firebase Storage only when explicitly enabled.
+  if (storage && enableFirebaseStorage) {
     try {
       const storageRef = ref(storage, storagePath);
       const uploadTask = uploadBytesResumable(storageRef, blob, {
@@ -316,6 +320,15 @@ export async function uploadImageFile(
   // This stores the optimized permanent data URL in Firestore so it works across all devices and sessions
   if (onProgress) onProgress(70);
 
+  // Keep a conservative margin below Firestore's 1 MiB document limit.
+  // Data URLs are stored as a single string field, so reject oversized media clearly.
+  const MAX_FIRESTORE_DATA_URL_CHARS = 500_000;
+  if (dataUrl.length > MAX_FIRESTORE_DATA_URL_CHARS) {
+    throw new Error(
+      'Image is still too large for Spark-plan media storage after optimization. Please choose a smaller image.'
+    );
+  }
+
   try {
     await setDoc(doc(db, 'uploaded_media', mediaId), cleanFirestoreData({
       id: mediaId,
@@ -342,17 +355,10 @@ export async function uploadImageFile(
       uploadedAt: now,
     };
   } catch (firestoreError) {
-    console.warn('Media fallback direct return:', firestoreError);
-    if (onProgress) onProgress(100);
-    return {
-      url: dataUrl,
-      path: storagePath,
-      name: file.name,
-      size: blob.size,
-      type: blob.type,
-      storageType: 'firestore_durable',
-      uploadedAt: now,
-    };
+    console.error('Firestore media fallback upload failed:', firestoreError);
+    throw new Error(
+      'Image could not be saved to Firestore. Check your connection and admin permissions, then try again.'
+    );
   }
 }
 
