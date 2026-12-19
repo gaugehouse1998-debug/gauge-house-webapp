@@ -168,13 +168,15 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     if (selectedCategory !== 'all') {
       return {
         title: `${selectedCategory} Supplier in Pakistan | Gauge House`,
-        description: `Explore certified ${selectedCategory.toLowerCase()} from Gauge House Pakistan. Ready stock in Lahore with fast delivery to Karachi, Faisalabad, and nationwide.`,
+        description: selectedCategory === 'Pressure Transmitters'
+          ? 'Pressure transmitters are not currently listed in the live online catalog. Contact Gauge House to confirm availability of any unlisted instrument.'
+          : `Explore currently listed ${selectedCategory.toLowerCase()} from Gauge House, Lahore, Pakistan. View model specifications and request a quotation for nationwide supply.`,
         canonicalPath: `/category/${activeCategorySlug}`,
       };
     }
     return {
-      title: 'Industrial Gauges, Transmitters & Instrumentation Catalog | Gauge House Pakistan',
-      description: `Browse ${publishedProducts.length}+ precision pressure gauges, temperature gauges, pressure transmitters, and WIKA instrumentation ready for immediate dispatch across Pakistan.`,
+      title: 'Industrial Instrument Catalog | Gauge House Pakistan',
+      description: `Browse ${publishedProducts.length} listed industrial products, including pressure gauges, WIKA instruments, Magnehelic gauges, temperature gauges and accessories. Nationwide supply from Lahore.`,
       canonicalPath: '/catalog',
     };
   }, [selectedCategory, activeCategorySlug, publishedProducts.length]);
@@ -211,12 +213,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     } else if (selectedCategory === 'Pressure Transmitters') {
       return [
         {
-          question: 'What output signals are standard on your pressure transmitters?',
-          answer: 'Our standard industrial pressure transmitters output a 2-wire 4-20mA current loop (standard DIN 43650 Hirschmann plug) or optional 0-10V DC for PLC/SCADA integration.',
-        },
-        {
-          question: 'Can these pressure transmitters be used with steam or aggressive chemicals?',
-          answer: 'Yes, models with SS 316L diaphragms withstand corrosive chemicals, and when paired with pigtail syphons, are suitable for high temperature steam.',
+          question: 'Are pressure transmitters currently listed in the Gauge House online catalog?',
+          answer: 'Pressure transmitters are not currently listed among the published online products. Contact Gauge House to confirm availability before placing an order.',
         },
       ];
     }
