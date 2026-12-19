@@ -1043,8 +1043,7 @@ Allow: /
 User-agent: Google-Display-Ads-Bot
 Allow: /
 
-Sitemap: https://gaugehouse1998-debug.github.io/sitemap.xml
-Sitemap: https://gaugehouse1998-debug.github.io/gauge-house-webapp/sitemap.xml
+Sitemap: ${BASE_URL}/sitemap.xml
 `;
 
   fs.writeFileSync(path.join(distDir, 'robots.txt'), robotsTxt, 'utf-8');
