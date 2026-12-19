@@ -214,7 +214,9 @@ service cloud.firestore {
     }
 
     match /uploaded_media/{mediaId} {
-      allow read: if true;
+      // Payment proof media metadata can contain a private receipt URL or data URL.
+      // Keep normal catalogue media public while restricting payment proof records to admins.
+      allow read: if isAuthorizedAdmin() || resource.data.folder != 'payment_proofs';
       allow write: if isAuthorizedAdmin() ||
         (isCustomerSessionAllowed() && request.resource.data.folder == 'payment_proofs');
     }
