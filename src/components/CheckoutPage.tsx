@@ -860,19 +860,21 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
 
                 <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-4 space-y-3">
                   <div>
-                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900">GST Invoice Preference</h3>
-                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">Choose whether to add 18% GST to the product subtotal. Shipping charges are shown separately.</p>
+                    <h3 className="text-xs font-extrabold uppercase tracking-wider text-neutral-900">{user ? 'GST Invoice Preference' : 'Guest Price Estimate'}</h3>
+                    <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">{user ? 'Choose whether to add 18% GST to the product subtotal. Shipping charges are shown separately.' : 'Your guest estimate automatically includes 18% GST on the product subtotal. Sign up or sign in to choose your final billing preference.'}</p>
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <label className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer ${!gstSelected ? 'border-orange-500 bg-white' : 'border-orange-100 bg-white/70'}`}>
-                      <input type="radio" name="gstPreference" checked={!gstSelected} onChange={() => setGstSelected(false)} className="accent-orange-600" />
-                      <span className="text-xs font-bold text-neutral-900">Without GST</span>
-                    </label>
-                    <label className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer ${gstSelected ? 'border-orange-500 bg-white' : 'border-orange-100 bg-white/70'}`}>
-                      <input type="radio" name="gstPreference" checked={gstSelected} onChange={() => setGstSelected(true)} className="accent-orange-600" />
-                      <span className="text-xs font-bold text-neutral-900">Include 18% GST</span>
-                    </label>
-                  </div>
+                  {user && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <label className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer ${!gstSelected ? 'border-orange-500 bg-white' : 'border-orange-100 bg-white/70'}`}>
+                        <input type="radio" name="gstPreference" checked={!gstSelected} onChange={() => setGstSelected(false)} className="accent-orange-600" />
+                        <span className="text-xs font-bold text-neutral-900">Without GST</span>
+                      </label>
+                      <label className={`flex items-center gap-2 rounded-lg border p-3 cursor-pointer ${gstSelected ? 'border-orange-500 bg-white' : 'border-orange-100 bg-white/70'}`}>
+                        <input type="radio" name="gstPreference" checked={gstSelected} onChange={() => setGstSelected(true)} className="accent-orange-600" />
+                        <span className="text-xs font-bold text-neutral-900">Include 18% GST</span>
+                      </label>
+                    </div>
+                  )}
                 </div>
 
                 {user ? (
