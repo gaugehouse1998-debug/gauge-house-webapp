@@ -55,30 +55,17 @@ const ProductScene: React.FC<ProductSceneProps> = ({
   );
   const sceneScale = useTransform(progress, [0, 0.5, 1], [0.995, 1, 1.005]);
   const specs = Object.entries(product.specifications || {}).slice(0, 2);
-  const isMagnehelicProduct = [
+  const productSearchText = [
     product.title,
     product.category,
     product.brand,
     product.slug,
     product.sku,
     ...(product.tags || []),
-  ]
-    .join(' ')
-    .toLowerCase()
-    .replace(/\\s+/g, '')
-    .includes('magnehelic') ||
-    [
-      product.title,
-      product.category,
-      product.brand,
-      product.slug,
-      product.sku,
-      ...(product.tags || []),
-    ]
-      .join(' ')
-      .toLowerCase()
-      .replace(/\\s+/g, '')
-      .includes('megnahelic');
+  ].join(' ').toLowerCase();
+  const isMagnehelicProduct =
+    productSearchText.includes('magnehelic') ||
+    productSearchText.includes('megnahelic');
   const imageUrl = product.images?.[0];
   const showProductImage = !isMagnehelicProduct;
 
@@ -171,7 +158,7 @@ const ProductScene: React.FC<ProductSceneProps> = ({
               draggable={false}
             />
           </motion.button>
-  
+        </div>
       )}
     </motion.article>
   );
