@@ -237,6 +237,14 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
               Industry Blog
             </SEOLink>
 
+            <SEOLink
+              to="/socials"
+              navigate={handleNav}
+              className={`font-semibold text-sm transition-colors ${currentRoute.startsWith('/socials') ? 'text-orange-600' : 'text-neutral-700 hover:text-orange-600'}`}
+            >
+              Connect With Us
+            </SEOLink>
+
             <button
               onClick={() => handleNav('/#why-gauge-house')}
               className="font-semibold text-sm text-neutral-700 hover:text-orange-600 transition-colors cursor-pointer"
@@ -372,6 +380,13 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
                 );
               })}
             </div>
+            <SEOLink
+              to="/socials"
+              navigate={handleNav}
+              className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold block ${currentRoute.startsWith('/socials') ? 'bg-orange-50 text-orange-600' : 'text-neutral-800'}`}
+            >
+              Connect With Us
+            </SEOLink>
             <button
               onClick={() => handleNav('/#why-gauge-house')}
               className="w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-neutral-800"
