@@ -254,7 +254,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Responsive Ad Banner */}
-        <AdsterraBanner className="mb-4" />
+        {filteredProducts.length <= 6 && <AdsterraBanner className="mb-4" />}
 
         {/* Header Title & Breadcrumb */}
         <div className="mb-5">
