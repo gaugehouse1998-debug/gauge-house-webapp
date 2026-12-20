@@ -1,4 +1,5 @@
 import React from 'react';
+import { AdsterraBanner } from './AdsterraBanner';
 import {
   ArrowUpRight,
   AtSign,
@@ -88,6 +89,7 @@ export const SocialLinksPage: React.FC = () => (
     </section>
 
     <main className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+      <AdsterraBanner className="mb-8" />
       <section aria-labelledby="official-app-heading">
         <div className="mb-4 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-orange-600">
           <span className="h-px w-7 bg-orange-500" />
