@@ -576,7 +576,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 {filteredProducts.map((product, index) => (
                   <React.Fragment key={product.id}>
                     <ProductCard product={product} onNavigate={navigate} />
-                    {(index + 1) % 6 === 0 && index < filteredProducts.length - 1 && (
+                    {index === 5 && (
                       <AdsterraBanner className="col-span-2 md:col-span-3 my-2" />
                     )}
                   </React.Fragment>
