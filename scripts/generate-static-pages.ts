@@ -33,6 +33,13 @@ const VERIFIED_ORG = {
   phone: '03354499186',
   instagram: 'https://www.instagram.com/gaugehouse/',
   googleBusiness: 'https://share.google/vF3mPKSlCp18rInyh',
+  socialProfiles: [
+    'https://www.instagram.com/gaugehouse/',
+    'https://x.com/gaugehouselahor',
+    'https://www.youtube.com/@moizkijourney',
+    'https://www.reddit.com/user/Gaugehouse1998/',
+    'https://share.google/vF3mPKSlCp18rInyh',
+  ],
   country: 'Pakistan',
 };
 
@@ -245,6 +252,7 @@ function buildHeaderHtml(activeTab = '') {
       <a href="${BASE_PATH}/category/wika/" style="color: ${activeTab === 'wika' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">WIKA</a>
       <a href="${BASE_PATH}/blog/" style="color: ${activeTab === 'blog' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Blog</a>
       <a href="${BASE_PATH}/guides/" style="color: ${activeTab === 'guides' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Guides</a>
+      <a href="${BASE_PATH}/socials/" style="color: ${activeTab === 'socials' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Connect</a>
     </nav>
   </header>`;
 }
@@ -277,6 +285,7 @@ function buildFooterHtml() {
           <li><a href="${BASE_PATH}/guides/" style="color: #a3a3a3; text-decoration: none;">Technical Knowledge Base</a></li>
           <li><a href="${BASE_PATH}/guides/how-to-select-a-pressure-gauge" style="color: #a3a3a3; text-decoration: none;">Pressure Gauge Selection</a></li>
           <li><a href="${BASE_PATH}/blog/" style="color: #a3a3a3; text-decoration: none;">Industry Blog</a></li>
+          <li><a href="${BASE_PATH}/socials/" style="color: #a3a3a3; text-decoration: none;">Connect With Us</a></li>
         </ul>
       </div>
       <div>
@@ -404,7 +413,7 @@ export async function generateAllStaticPages() {
     url: VERIFIED_ORG.url,
     email: VERIFIED_ORG.email,
     telephone: VERIFIED_ORG.phone,
-    sameAs: [VERIFIED_ORG.instagram, VERIFIED_ORG.googleBusiness],
+    sameAs: VERIFIED_ORG.socialProfiles,
     areaServed: {
       '@type': 'Country',
       name: VERIFIED_ORG.country,
@@ -1200,7 +1209,93 @@ export async function generateAllStaticPages() {
   ensureDir(privacyDir);
   fs.writeFileSync(path.join(privacyDir, 'index.html'), privacyHtml, 'utf-8');
 
-  // 9. 404 NOT FOUND PAGE (GitHub Pages standard)
+
+  // 9. OFFICIAL SOCIAL CHANNELS PAGE
+  const socialsCanonical = `${BASE_URL}/socials/`;
+  sitemapUrls.push({
+    loc: socialsCanonical,
+    lastmod: buildDate,
+    changefreq: 'weekly',
+    priority: '0.75',
+  });
+
+  const officialSocialLinks = [
+    { name: 'Instagram', handle: '@gaugehouse', url: 'https://www.instagram.com/gaugehouse/', description: 'Product highlights, updates and Gauge House news.' },
+    { name: 'X', handle: '@gaugehouselahor', url: 'https://x.com/gaugehouselahor', description: 'Company updates and conversations from Gauge House.' },
+    { name: 'YouTube', handle: '@moizkijourney', url: 'https://www.youtube.com/@moizkijourney', description: 'Videos, explainers and updates from our channel.' },
+    { name: 'Reddit', handle: 'u/Gaugehouse1998', url: 'https://www.reddit.com/user/Gaugehouse1998/', description: 'Join the discussion and follow our posts.' },
+    { name: 'Google Business Profile', handle: 'Gauge House', url: VERIFIED_ORG.googleBusiness, description: 'Find our business profile, location and reviews.' },
+    { name: 'WhatsApp', handle: '+92 335 4499186', url: 'https://wa.me/923354499186', description: 'Contact our team directly for product inquiries.' },
+  ];
+
+  const socialCardsHtml = officialSocialLinks.map((profile) => `
+    <a href="${profile.url}" target="_blank" rel="noopener noreferrer" style="display: block; padding: 1.25rem; border: 1px solid #404040; border-radius: 1rem; background: #171717; color: #fff; text-decoration: none;">
+      <span style="display: inline-block; color: #fb923c; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;">Official Channel</span>
+      <h2 style="margin: 0.65rem 0 0.2rem; font-size: 1.15rem; font-weight: 800; color: #fff;">${escapeHtml(profile.name)}</h2>
+      <p style="margin: 0 0 0.55rem; color: #fb923c; font-size: 0.82rem; font-weight: 700;">${escapeHtml(profile.handle)}</p>
+      <p style="margin: 0; color: #a3a3a3; font-size: 0.82rem; line-height: 1.6;">${escapeHtml(profile.description)}</p>
+    </a>`).join('\\n');
+
+  const appDownloadUrl = 'https://play.google.com/store/apps/details?id=com.gaugehouse.industrial&pcampaignid=web_share';
+  const socialsBody = `
+    ${buildHeaderHtml('socials')}
+    <main style="max-width: 1200px; margin: 0 auto; padding: 2.5rem 1.25rem;">
+      <nav aria-label="Breadcrumb" style="font-size: 0.8125rem; color: #a3a3a3; margin-bottom: 1.5rem;">
+        <a href="${BASE_PATH}/" style="color: #a3a3a3; text-decoration: none;">Home</a> /
+        <span style="color: #ffffff;">Connect With Us</span>
+      </nav>
+      <section style="margin-bottom: 2.5rem;">
+        <p style="color: #fb923c; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;">Official Gauge House Channels</p>
+        <h1 style="font-size: clamp(2rem, 5vw, 3rem); font-weight: 900; color: #ffffff; margin: 0.75rem 0; line-height: 1.15;">Connect with Gauge House.</h1>
+        <p style="max-width: 760px; color: #a3a3a3; line-height: 1.75;">Follow our official channels for industrial product updates, practical information, videos and company news. Our Android app is the quickest way to explore products and place orders.</p>
+      </section>
+      <section style="margin-bottom: 3rem; padding: 1.75rem; border-radius: 1.25rem; background: linear-gradient(135deg, #262626, #171717); border: 1px solid #9a3412;">
+        <span style="display: inline-block; padding: 0.4rem 0.7rem; border-radius: 999px; background: #ea580c; color: #fff; font-size: 0.68rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase;">No. 1 • Official Android App</span>
+        <h2 style="font-size: 1.75rem; font-weight: 900; color: #fff; margin: 1rem 0 0.6rem;">Shop and manage orders in our app.</h2>
+        <p style="max-width: 760px; color: #d4d4d4; line-height: 1.7;">Browse pressure gauges, temperature instruments and other industrial products. View product details, manage your cart and place orders through the official Gauge House Android app.</p>
+        <a href="${appDownloadUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; margin-top: 1rem; padding: 0.85rem 1.3rem; border-radius: 0.65rem; background: #ea580c; color: #fff; text-decoration: none; font-size: 0.9rem; font-weight: 800;">Install on Google Play ↗</a>
+      </section>
+      <section>
+        <h2 style="font-size: 1.5rem; font-weight: 800; color: #fff; margin-bottom: 1.25rem;">Our Official Channels</h2>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem;">
+          ${socialCardsHtml}
+        </div>
+      </section>
+      <section style="margin-top: 2.5rem; padding: 1.5rem; border: 1px solid #404040; border-radius: 1rem; background: #171717;">
+        <h2 style="font-size: 1.15rem; font-weight: 800; color: #fff; margin: 0 0 0.5rem;">Need help choosing an instrument?</h2>
+        <p style="color: #a3a3a3; line-height: 1.65;">Contact Gauge House for product information, quotations and procurement inquiries.</p>
+        <p style="margin-top: 0.75rem; font-size: 0.9rem;">
+          <a href="https://wa.me/923354499186" style="color: #fb923c;">WhatsApp</a>
+          <span style="color: #737373;"> · </span>
+          <a href="mailto:${VERIFIED_ORG.email}" style="color: #fb923c;">Email Gauge House</a>
+        </p>
+      </section>
+    </main>
+    ${buildFooterHtml()}`;
+
+  const socialsHtml = generateHtmlPage({
+    title: 'Connect With Gauge House | Official Social Media & Android App',
+    description: 'Official Gauge House Android app, Instagram, X, YouTube, Reddit, Google Business Profile and WhatsApp contact links.',
+    canonicalUrl: socialsCanonical,
+    schemas: [
+      organizationSchema,
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'Connect With Gauge House',
+        url: socialsCanonical,
+        description: 'Official Gauge House app and social channel links.',
+      },
+    ],
+    bodyContent: socialsBody,
+    assetTags,
+  });
+
+  const socialsDir = path.join(distDir, 'socials');
+  ensureDir(socialsDir);
+  fs.writeFileSync(path.join(socialsDir, 'index.html'), socialsHtml, 'utf-8');
+
+  // 10. 404 NOT FOUND PAGE (GitHub Pages standard)
   const notFoundBody = `
     ${buildHeaderHtml()}
     <main style="min-height: 60vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 3rem 1.25rem; text-align: center;">
