@@ -5,6 +5,7 @@ export interface BlogSection {
 }
 
 export interface BlogPost {
+  sources?: { label: string; url: string }[];
   slug: string;
   title: string;
   h1: string;
@@ -17,7 +18,9 @@ export interface BlogPost {
   keyTakeaway: string;
 }
 
-export const BLOG_POSTS: BlogPost[] = [
+import { SAFETY_BLOG_POSTS } from './safetyBlogData';
+
+const CORE_BLOG_POSTS: BlogPost[] = [
   {
     slug: 'industrial-pressure-gauge-buying-checklist',
     title: 'Industrial Pressure Gauge Buying Checklist: 7 Things to Confirm',
@@ -213,3 +216,5 @@ export const BLOG_POSTS: BlogPost[] = [
     keyTakeaway: 'SS316 generally offers better pitting and crevice-corrosion resistance than SS304 in chloride exposure, but material selection must be based on the actual process. Always specify wetted parts separately from the case.'
   }
 ];
+
+export const BLOG_POSTS: BlogPost[] = [...CORE_BLOG_POSTS, ...SAFETY_BLOG_POSTS];
