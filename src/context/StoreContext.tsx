@@ -40,11 +40,77 @@ interface StoreContextType {
   formatPrice: (val?: number) => string;
 }
 
+const PUBLIC_PRODUCT_CACHE_KEY = 'gauge-house-public-products-v1';
+const PUBLIC_PRODUCT_CACHE_TTL_MS = 10 * 60 * 1000;
+
+interface PublicProductCache {
+  fetchedAt: number;
+  products: Product[];
+}
+
+function readPublicProductCache(): { products: Product[]; isFresh: boolean } {
+  if (typeof window === 'undefined') return { products: [], isFresh: false };
+
+  try {
+    const raw = window.localStorage.getItem(PUBLIC_PRODUCT_CACHE_KEY);
+    if (!raw) return { products: [], isFresh: false };
+
+    const cache = JSON.parse(raw) as Partial<PublicProductCache>;
+    if (
+      typeof cache.fetchedAt !== 'number' ||
+      !Array.isArray(cache.products) ||
+      !cache.products.every((product) => product && typeof product.id === 'string')
+    ) {
+      return { products: [], isFresh: false };
+    }
+
+    const age = Date.now() - cache.fetchedAt;
+    return {
+      products: cache.products,
+      isFresh: age >= 0 && age < PUBLIC_PRODUCT_CACHE_TTL_MS,
+    };
+  } catch (error) {
+    console.warn('Public product cache could not be read:', error);
+    return { products: [], isFresh: false };
+  }
+}
+
+function writePublicProductCache(products: Product[]): void {
+  if (typeof window === 'undefined') return;
+
+  // Product photos normally use hosted URLs. Skip embedded data URLs in this
+  // cache so large images cannot fill the browser's small localStorage quota.
+  const cacheableProducts = products
+    .filter((product) => product.published !== false && product.isSample !== true)
+    .map((product) => ({
+      ...product,
+      images: (product.images || []).filter(
+        (image) => typeof image === 'string' && !image.startsWith('data:'),
+      ),
+      variants: product.variants?.map((variant) => ({
+        ...variant,
+        image: variant.image?.startsWith('data:') ? undefined : variant.image,
+      })),
+    }));
+
+  try {
+    const cache: PublicProductCache = {
+      fetchedAt: Date.now(),
+      products: cacheableProducts,
+    };
+    window.localStorage.setItem(PUBLIC_PRODUCT_CACHE_KEY, JSON.stringify(cache));
+  } catch (error) {
+    // The live catalogue must continue to work even when browser storage is full or blocked.
+    console.warn('Public product cache could not be saved:', error);
+  }
+}
+
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user, loading: authLoading } = useAuth();
-  const [products, setProducts] = useState<Product[]>([]);
+  const { isAdmin, loading: authLoading } = useAuth();
+  const [initialProductCache] = useState(() => readPublicProductCache());
+  const [products, setProducts] = useState<Product[]>(() => initialProductCache.products);
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);
   const [banners, setBanners] = useState<Banner[]>(INITIAL_BANNERS);
   const [paymentAccounts, setPaymentAccounts] = useState<PaymentAccount[]>([]);
@@ -53,19 +119,35 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [loadingCategories, setLoadingCategories] = useState(false);
 
   useEffect(() => {
-    // 1. Subscribe to Products
+    if (authLoading) return;
+
+    // Public visitors reuse a recently refreshed catalogue instead of
+    // consuming another full Firestore collection read on every page visit.
+    // Administrators always subscribe so product edits remain immediately live.
+    if (!isAdmin && initialProductCache.isFresh) {
+      setLoadingProducts(false);
+      return;
+    }
+
     const unsubProducts = subscribeToProducts(
       (data) => {
         setProducts(data);
+        writePublicProductCache(data);
         setLoadingProducts(false);
       },
       (err) => {
+        // Keep any cached catalogue visible when Firestore is temporarily unavailable.
         console.warn('Products subscription note:', err);
         setLoadingProducts(false);
       }
     );
 
-    // 2. Subscribe to Categories
+    return () => unsubProducts();
+  }, [authLoading, isAdmin, initialProductCache.isFresh]);
+
+  useEffect(() => {
+    // Subscribe to categories, banners and public settings independently.
+    // 1. Subscribe to Categories
     const unsubCategories = subscribeToCategories(
       (data) => {
         setCategories(data);
@@ -98,7 +180,6 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     );
 
     return () => {
-      unsubProducts();
       unsubCategories();
       unsubBanners();
       unsubSettings();
