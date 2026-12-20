@@ -21,7 +21,7 @@ import { ProductCard } from './ProductCard';
 import { SEOHead } from './SEOHead';
 import { SEOLink } from './SEOLink';
 import { generateBreadcrumbSchema, generateFAQSchema, slugify, BASE_URL } from '../utils/seo';
-import { AdBanner } from './AdBanner';
+import { AdsterraBanner } from './AdsterraBanner';
 
 interface CatalogPageProps {
   navigate: (route: string) => void;
@@ -254,7 +254,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Responsive Ad Banner */}
-        <AdBanner slotKey="catalogTop" className="mb-4" />
+        <AdsterraBanner className="mb-4" />
 
         {/* Header Title & Breadcrumb */}
         <div className="mb-5">
@@ -571,17 +571,15 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
           {/* Product Grid (3 cols on desktop) */}
           <div className="lg:col-span-3">
-            {/* Above Products Listing Advertisement */}
-            <AdBanner slotKey="aboveProducts" className="mb-6" />
-
             {filteredProducts.length > 0 ? (
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6">
-                {filteredProducts.map((product) => (
-                  <ProductCard
-                    key={product.id}
-                    product={product}
-                    onNavigate={navigate}
-                  />
+                {filteredProducts.map((product, index) => (
+                  <React.Fragment key={product.id}>
+                    <ProductCard product={product} onNavigate={navigate} />
+                    {(index + 1) % 6 === 0 && index < filteredProducts.length - 1 && (
+                      <AdsterraBanner className="col-span-2 md:col-span-3 my-2" />
+                    )}
+                  </React.Fragment>
                 ))}
               </div>
             ) : (
