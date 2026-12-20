@@ -1,3 +1,5 @@
+import { SAFETY_BLOG_POSTS } from './safetyBlogData';
+
 export interface BlogSection {
   heading: string;
   paragraphs: string[];
@@ -17,8 +19,6 @@ export interface BlogPost {
   sections: BlogSection[];
   keyTakeaway: string;
 }
-
-import { SAFETY_BLOG_POSTS } from './safetyBlogData';
 
 const CORE_BLOG_POSTS: BlogPost[] = [
   {
