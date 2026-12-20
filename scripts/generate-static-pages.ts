@@ -377,7 +377,19 @@ export async function generateAllStaticPages() {
 
   const rawIndexHtml = fs.readFileSync(indexHtmlPath, 'utf-8');
   const assetTags = getAssetTags(rawIndexHtml, distDir);
-  const { seoProducts: SEO_PRODUCTS, seoCategories: SEO_CATEGORIES } = await loadLiveCatalog();
+  let SEO_PRODUCTS: any[] = [];
+  let SEO_CATEGORIES: any[] = [];
+  try {
+    const liveCatalog = await loadLiveCatalog();
+    SEO_PRODUCTS = liveCatalog.seoProducts;
+    SEO_CATEGORIES = liveCatalog.seoCategories;
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error);
+    console.warn(
+      'Firestore catalogue prerendering is temporarily unavailable. Continuing the static build without product/category snapshots so blog, guide and app pages can still deploy.',
+      detail
+    );
+  }
   const buildDate = new Date().toISOString().slice(0, 10);
 
   console.log('Generating pre-rendered static HTML pages for GitHub Pages...');
