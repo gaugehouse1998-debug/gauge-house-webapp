@@ -170,17 +170,17 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         jsonLd={homeSchemas}
       />
 
-      {/* First thing below the site header: focused, scroll-driven 4-inch + Magnehelic showcase */}
+      {/* Website Top Responsive Advertisement */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {featuredProducts.length <= 4 && <AdsterraBanner />}
+      </div>
+
+      {/* Focused, scroll-driven 4-inch instrument showcase */}
       <ScrollBased3DShowcase
         products={showcaseProducts}
         navigate={navigate}
         formatPrice={formatPrice}
       />
-
-      {/* Website Top Responsive Advertisement */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {featuredProducts.length <= 4 && <AdsterraBanner />}
-      </div>
 
       {/* ========================================================= */}
       {/* 1. HERO SECTION */}
