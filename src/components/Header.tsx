@@ -202,6 +202,32 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
         >
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-5 sm:px-6 md:grid-cols-2 lg:grid-cols-3 lg:px-8">
             <section className="space-y-2">
+              <h2 className="px-3 text-[11px] font-extrabold uppercase tracking-wider text-neutral-400">Main Pages</h2>
+              <SEOLink
+                to="/"
+                navigate={handleNav}
+                className={`block rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${currentRoute === '/' ? 'bg-orange-50 text-orange-700' : 'text-neutral-700 hover:bg-neutral-50 hover:text-orange-700'}`}
+              >
+                Home
+              </SEOLink>
+              <SEOLink
+                to="/catalog"
+                navigate={handleNav}
+                className={`block rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${currentRoute.startsWith('/catalog') ? 'bg-orange-50 text-orange-700' : 'text-neutral-700 hover:bg-neutral-50 hover:text-orange-700'}`}
+              >
+                All Products
+              </SEOLink>
+              <SEOLink
+                to="/guides"
+                navigate={handleNav}
+                className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors ${currentRoute.startsWith('/guides') ? 'bg-orange-50 text-orange-700' : 'text-neutral-700 hover:bg-neutral-50 hover:text-orange-700'}`}
+              >
+                <BookOpen className="h-4 w-4 text-orange-600" />
+                Technical Guides
+              </SEOLink>
+            </section>
+
+            <section className="space-y-2">
               <h2 className="px-3 text-[11px] font-extrabold uppercase tracking-wider text-neutral-400">Explore Gauge House</h2>
               <SEOLink
                 to="/blog"
