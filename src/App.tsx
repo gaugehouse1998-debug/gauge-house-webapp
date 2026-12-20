@@ -17,6 +17,7 @@ import { AdminPortal } from './components/admin/AdminPortal';
 import { GuidesPage } from './components/GuidesPage';
 import { GuideDetailPage } from './components/GuideDetailPage';
 import { BlogPage } from './components/BlogPage';
+import { SocialLinksPage } from './components/SocialLinksPage';
 import { PrivacyPolicyPage } from './components/PrivacyPolicyPage';
 import { INDUSTRIAL_GUIDES } from './data/guidesData';
 import { BLOG_POSTS } from './data/blogData';
@@ -440,6 +441,11 @@ function MainApp() {
       return <BlogPage navigate={navigate} />;
     }
 
+    // Social Channels Hub: /socials
+    if (currentRoute === '/socials' || currentRoute === '/socials/') {
+      return <SocialLinksPage />;
+    }
+
     // 11. Privacy Policy Page: /privacy-policy
     if (
       currentRoute === '/privacy-policy' ||
@@ -503,7 +509,7 @@ function MainApp() {
   const isAdminRoute = currentRoute === '/admin' || currentRoute.startsWith('/admin/');
   const isAppPopupDisabled =
     isAdminRoute ||
-    ['/cart', '/checkout', '/account', '/request-quotation', '/quotation-request', '/order-confirmation'].includes(currentRoute);
+    ['/cart', '/checkout', '/account', '/request-quotation', '/quotation-request', '/order-confirmation', '/socials'].includes(currentRoute);
 
   return (
     <div className="min-h-screen flex flex-col bg-neutral-50 font-sans text-neutral-900 antialiased selection:bg-orange-500 selection:text-white">
