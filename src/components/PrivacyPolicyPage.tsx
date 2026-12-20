@@ -17,7 +17,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { SEOLink } from './SEOLink';
-import { AdBanner } from './AdBanner';
+import { AdsterraBanner } from './AdsterraBanner';
 
 interface PrivacyPolicyPageProps {
   navigate: (route: string) => void;
@@ -48,7 +48,7 @@ export const PrivacyPolicyPage: React.FC<PrivacyPolicyPageProps> = ({ navigate }
         </div>
 
         {/* Top Responsive Ad Banner */}
-        <AdBanner slotKey="privacyPolicyTop" className="mb-6" />
+        <AdsterraBanner className="mb-6" />
 
         {/* Header Hero Card */}
         <div className="bg-neutral-950 border border-neutral-800 rounded-3xl p-6 sm:p-10 mb-8 shadow-sm">
