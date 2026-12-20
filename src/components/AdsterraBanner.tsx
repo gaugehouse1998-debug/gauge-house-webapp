@@ -1,7 +1,18 @@
 import React, { useEffect, useRef } from 'react';
 
-const ADSTERra_KEY = '43df53ef9c9a26c6362639a55a9e409d';
-const ADSTERra_SCRIPT_URL = `https://bauval.org/22/${ADSTERra_KEY}`;
+const DESKTOP_AD = {
+  key: '43df53ef9c9a26c6362639a55a9e409d',
+  width: 728,
+  height: 90,
+};
+
+const MOBILE_AD = {
+  key: '0e6b84d0d1657077656421b1079c9274',
+  width: 320,
+  height: 50,
+};
+
+const AD_SCRIPT_BASE = 'https://bauval.org/22/';
 
 declare global {
   interface Window {
@@ -20,9 +31,12 @@ interface AdsterraBannerProps {
 }
 
 /**
- * Loads the publisher-provided 728x90 Adsterra banner only on approved
- * editorial screens. The fixed desktop unit is hidden on smaller screens;
- * use a separate 320x50 unit/code for mobile when available.
+ * Responsive Adsterra placement:
+ * - 728x90 desktop unit at viewport widths >= 1024px
+ * - 320x50 mobile/tablet unit below 1024px
+ *
+ * The publisher's two script snippets are loaded in order for each slot.
+ * Only one size is requested at a time.
  */
 export const AdsterraBanner: React.FC<AdsterraBannerProps> = ({ className = '' }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -31,25 +45,35 @@ export const AdsterraBanner: React.FC<AdsterraBannerProps> = ({ className = '' }
     const container = containerRef.current;
     if (!container) return;
 
-    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    const desktopQuery = window.matchMedia('(min-width: 1024px)');
     let configScript: HTMLScriptElement | null = null;
     let adScript: HTMLScriptElement | null = null;
 
-    const loadAd = () => {
-      // Do not request a desktop-sized ad on mobile/tablet screens.
-      if (!mediaQuery.matches || configScript || adScript) return;
+    const unloadAd = () => {
+      configScript?.remove();
+      adScript?.remove();
+      configScript = null;
+      adScript = null;
+      container.replaceChildren();
+    };
 
+    const loadAd = () => {
+      if (configScript || adScript) return;
+
+      const unit = desktopQuery.matches ? DESKTOP_AD : MOBILE_AD;
       const options = {
-        key: ADSTERra_KEY,
+        key: unit.key,
         format: 'iframe' as const,
-        height: 90,
-        width: 728,
+        height: unit.height,
+        width: unit.width,
         params: {},
       };
 
-      // Match the two-step code supplied by Adsterra: set atOptions first,
-      // then load the publisher's external ad script inside this ad slot.
+      // Adsterra reads the global options immediately before its unit script.
       window.atOptions = options;
+      container.style.width = `${unit.width}px`;
+      container.style.height = `${unit.height}px`;
+      container.style.minHeight = `${unit.height}px`;
 
       configScript = document.createElement('script');
       configScript.type = 'text/javascript';
@@ -58,48 +82,38 @@ export const AdsterraBanner: React.FC<AdsterraBannerProps> = ({ className = '' }
       adScript = document.createElement('script');
       adScript.type = 'text/javascript';
       adScript.setAttribute('data-cfasync', 'false');
-      adScript.src = ADSTERra_SCRIPT_URL;
-      adScript.async = true;
+      adScript.src = `${AD_SCRIPT_BASE}${unit.key}`;
+      // Preserve the required options-script -> ad-script execution order
+      // when several banner placements exist on the same page.
+      adScript.async = false;
 
       container.append(configScript, adScript);
     };
 
-    const unloadAd = () => {
-      configScript?.remove();
-      adScript?.remove();
-      configScript = null;
-      adScript = null;
-      container.replaceChildren();
-
-      if (window.atOptions?.key === ADSTERra_KEY) {
-        delete window.atOptions;
-      }
-    };
-
-    const handleMediaChange = () => {
-      if (mediaQuery.matches) loadAd();
-      else unloadAd();
+    const handleBreakpointChange = () => {
+      unloadAd();
+      loadAd();
     };
 
     loadAd();
-    mediaQuery.addEventListener('change', handleMediaChange);
+    desktopQuery.addEventListener('change', handleBreakpointChange);
 
     return () => {
-      mediaQuery.removeEventListener('change', handleMediaChange);
+      desktopQuery.removeEventListener('change', handleBreakpointChange);
       unloadAd();
     };
   }, []);
 
   return (
     <div
-      className={`hidden lg:flex w-full justify-center overflow-hidden ${className}`}
+      className={`flex w-full justify-center overflow-hidden ${className}`}
       role="complementary"
       aria-label="Advertisement"
     >
       <div
         ref={containerRef}
-        className="flex h-[90px] w-[728px] max-w-full items-center justify-center overflow-hidden"
-        style={{ minHeight: 90 }}
+        className="mx-auto flex max-w-full items-center justify-center overflow-hidden"
+        style={{ width: 320, height: 50, minHeight: 50 }}
       />
     </div>
   );
