@@ -1014,6 +1014,15 @@ export async function generateAllStaticPages() {
       </section>
     `).join('\\n');
 
+    const postSourcesHtml = post.sources?.length ? `
+      <section style="margin-top:2rem;padding-top:1.5rem;border-top:1px solid #404040;">
+        <h2 style="font-size:1rem;font-weight:800;color:#fff;margin:0 0 .75rem;">Sources &amp; further reading</h2>
+        <ul style="color:#d4d4d4;font-size:.875rem;line-height:1.8;padding-left:1.25rem;">
+          ${post.sources.map((source) => `<li><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer" style="color:#fb923c;text-decoration:underline;text-underline-offset:3px;">${escapeHtml(source.label)}</a></li>`).join('')}
+        </ul>
+      </section>
+    ` : '';
+
     const postBody = `
       ${buildHeaderHtml('blog')}
       <main style="max-width:900px;margin:0 auto;padding:2.5rem 1.25rem;">
@@ -1027,6 +1036,7 @@ export async function generateAllStaticPages() {
           <h1 style="font-size:clamp(2rem,5vw,2.6rem);line-height:1.2;font-weight:900;color:#fff;margin:0 0 1.25rem;">${escapeHtml(post.h1)}</h1>
           <p style="background:#262626;border-left:4px solid #ea580c;border-radius:.5rem;padding:1.1rem;color:#e5e5e5;font-size:1rem;line-height:1.8;margin:0 0 2rem;">${escapeHtml(post.summary)}</p>
           ${postSectionsHtml}
+          ${postSourcesHtml}
           <section style="margin-top:2rem;padding:1.25rem;border:1px solid #7c2d12;background:#27170f;border-radius:.75rem;">
             <h2 style="font-size:1.1rem;font-weight:800;color:#fff;margin:0 0 .5rem;">Key takeaway</h2>
             <p style="margin:0;color:#e5e5e5;font-size:.95rem;line-height:1.8;">${escapeHtml(post.keyTakeaway)}</p>
