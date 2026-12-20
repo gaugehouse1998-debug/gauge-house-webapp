@@ -3,6 +3,7 @@ import { ArrowRight, BookOpen, CalendarDays, ChevronRight, Clock3 } from 'lucide
 import { BLOG_POSTS, BlogPost } from '../data/blogData';
 import { SEOHead } from './SEOHead';
 import { SEOLink } from './SEOLink';
+import { AdsterraBanner } from './AdsterraBanner';
 import { BASE_URL, generateBreadcrumbSchema } from '../utils/seo';
 
 interface BlogPageProps {
@@ -37,6 +38,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ navigate, post }) => {
           jsonLd={[breadcrumbSchema, blogSchema]}
         />
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <AdsterraBanner className="mb-6" />
           <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-xs text-neutral-500">
             <SEOLink to="/" navigate={navigate} className="transition-colors hover:text-orange-600">Home</SEOLink>
             <ChevronRight className="h-3.5 w-3.5" />
@@ -126,6 +128,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ navigate, post }) => {
         jsonLd={[breadcrumbSchema, articleSchema]}
       />
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+        <AdsterraBanner className="mb-6" />
         <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-2 text-xs text-neutral-500">
           <SEOLink to="/" navigate={navigate} className="transition-colors hover:text-orange-600">Home</SEOLink>
           <ChevronRight className="h-3.5 w-3.5" />
