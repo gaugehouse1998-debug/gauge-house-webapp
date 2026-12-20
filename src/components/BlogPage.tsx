@@ -22,7 +22,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ navigate, post }) => {
     const blogSchema = {
       '@context': 'https://schema.org',
       '@type': 'Blog',
-      name: 'Gauge House Industrial Instrumentation Blog',
+      name: 'Gauge House Industrial Measurement & Safety Blog',
       description: 'Practical industrial measurement guidance and researched workplace-safety lessons for engineers, maintenance teams and factory leaders in Pakistan.',
       url: `${BASE_URL}/blog`,
       publisher: { '@type': 'Organization', name: 'Gauge House', url: `${BASE_URL}/` },
@@ -31,7 +31,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ navigate, post }) => {
     return (
       <div className="min-h-screen bg-neutral-50 py-8 sm:py-10">
         <SEOHead
-          title="Industrial Instrumentation Blog | Gauge House Pakistan"
+          title="Industrial Measurement & Safety Blog | Gauge House Pakistan"
           description="Read Gauge House articles on industrial measurement, Pakistan factory safety lessons, pressure systems, fire readiness, structural risk and worker heat exposure."
           canonicalPath="/blog"
           jsonLd={[breadcrumbSchema, blogSchema]}
