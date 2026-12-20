@@ -1234,7 +1234,7 @@ export async function generateAllStaticPages() {
       <h2 style="margin: 0.65rem 0 0.2rem; font-size: 1.15rem; font-weight: 800; color: #fff;">${escapeHtml(profile.name)}</h2>
       <p style="margin: 0 0 0.55rem; color: #fb923c; font-size: 0.82rem; font-weight: 700;">${escapeHtml(profile.handle)}</p>
       <p style="margin: 0; color: #a3a3a3; font-size: 0.82rem; line-height: 1.6;">${escapeHtml(profile.description)}</p>
-    </a>`).join('\\n');
+    </a>`).join('');
 
   const appDownloadUrl = 'https://play.google.com/store/apps/details?id=com.gaugehouse.industrial&pcampaignid=web_share';
   const socialsBody = `
@@ -1352,6 +1352,7 @@ Allow: /category/
 Allow: /product/
 Allow: /guides/
 Allow: /blog/
+Allow: /socials/
 Allow: /assets/
 Allow: /gauge-house-webapp/
 Allow: /gauge-house-webapp/catalog
@@ -1359,6 +1360,7 @@ Allow: /gauge-house-webapp/category/
 Allow: /gauge-house-webapp/product/
 Allow: /gauge-house-webapp/guides/
 Allow: /gauge-house-webapp/blog/
+Allow: /gauge-house-webapp/socials/
 Allow: /gauge-house-webapp/assets/
 Disallow: /admin/
 Disallow: /checkout
