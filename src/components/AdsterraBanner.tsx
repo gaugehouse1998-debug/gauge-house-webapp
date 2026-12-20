@@ -76,17 +76,16 @@ export const AdsterraBanner: React.FC<AdsterraBannerProps> = ({ className = '' }
       }
     };
 
-    loadAd();
-    mediaQuery.addEventListener('change', () => {
+    const handleMediaChange = () => {
       if (mediaQuery.matches) loadAd();
       else unloadAd();
-    });
+    };
+
+    loadAd();
+    mediaQuery.addEventListener('change', handleMediaChange);
 
     return () => {
-      mediaQuery.removeEventListener('change', () => {
-        if (mediaQuery.matches) loadAd();
-        else unloadAd();
-      });
+      mediaQuery.removeEventListener('change', handleMediaChange);
       unloadAd();
     };
   }, []);
