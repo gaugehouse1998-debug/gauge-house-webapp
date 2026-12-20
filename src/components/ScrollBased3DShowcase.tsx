@@ -55,23 +55,11 @@ const ProductScene: React.FC<ProductSceneProps> = ({
   );
   const sceneScale = useTransform(progress, [0, 0.5, 1], [0.995, 1, 1.005]);
   const specs = Object.entries(product.specifications || {}).slice(0, 2);
-  const productSearchText = [
-    product.title,
-    product.category,
-    product.brand,
-    product.slug,
-    product.sku,
-    ...(product.tags || []),
-  ].join(' ').toLowerCase();
-  const isMagnehelicProduct =
-    productSearchText.includes('magnehelic') ||
-    productSearchText.includes('megnahelic');
   const imageUrl = product.images?.[0];
-  const showProductImage = !isMagnehelicProduct;
 
   return (
     <motion.article
-      className={`absolute inset-0 grid grid-cols-1 items-center gap-2 ${showProductImage ? 'md:grid-cols-[0.9fr_1.1fr] md:gap-10' : 'md:grid-cols-1'}`}
+      className="absolute inset-0 grid grid-cols-1 items-center gap-2 md:grid-cols-[0.9fr_1.1fr] md:gap-10"
       style={{
         opacity,
         y: sceneY,
@@ -82,7 +70,7 @@ const ProductScene: React.FC<ProductSceneProps> = ({
       aria-label={product.title}
       aria-hidden={!isActive}
     >
-      <div className={`order-2 w-full px-1 pb-16 sm:px-4 md:order-1 md:pb-0 ${showProductImage ? 'max-w-2xl md:pl-10 lg:pl-16' : 'mx-auto max-w-4xl md:px-10'}`}>
+      <div className="order-2 max-w-2xl px-1 pb-16 sm:px-4 md:order-1 md:pb-0 md:pl-10 lg:pl-16">
         <div className="inline-flex items-center gap-2 rounded-full border border-cyan-200/20 bg-cyan-200/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-100 sm:text-xs">
           <Sparkles className="h-3.5 w-3.5" />
           {product.category || 'Industrial Instrument'}
@@ -126,8 +114,7 @@ const ProductScene: React.FC<ProductSceneProps> = ({
         </div>
       </div>
 
-      {showProductImage && (
-        <div className="order-1 relative flex min-h-[230px] items-center justify-center px-2 pt-1 sm:min-h-[300px] md:order-2 md:min-h-0 md:h-[min(76vh,900px)] md:px-6">
+      <div className="order-1 relative flex min-h-[230px] items-center justify-center px-2 pt-1 sm:min-h-[300px] md:order-2 md:min-h-0 md:h-[min(76vh,900px)] md:px-6">
           <div className="pointer-events-none absolute h-[min(66vw,620px)] w-[min(66vw,620px)] rounded-full bg-cyan-400/[0.08] blur-3xl" />
           <div className="pointer-events-none absolute h-[min(62vw,600px)] w-[min(62vw,600px)] rounded-full border border-cyan-100/[0.10]" />
           <div className="pointer-events-none absolute h-[min(49vw,470px)] w-[min(49vw,470px)] rounded-full border border-dashed border-white/[0.10]" />
@@ -158,8 +145,7 @@ const ProductScene: React.FC<ProductSceneProps> = ({
               draggable={false}
             />
           </motion.button>
-        </div>
-      )}
+      </div>
     </motion.article>
   );
 };
@@ -189,15 +175,19 @@ export const ScrollBased3DShowcase: React.FC<ScrollBased3DShowcaseProps> = ({
   });
 
   const cameraScale = useTransform(smoothProgress, [0, 0.5, 1], [1, 1.006, 1]);
-  const progressWidth = useTransform(smoothProgress, [0, 1], ['0%', '100%']);
+  const progressWidth = useTransform(
+    smoothProgress,
+    [0, 1],
+    products.length < 2 ? ['100%', '100%'] : ['0%', '100%'],
+  );
 
   if (products.length === 0) return null;
 
   return (
     <section
       ref={sectionRef}
-      aria-label="Gauge House 4-inch and Magnehelic instrument showcase"
-      className="relative h-[205vh] bg-[#061426] text-white"
+      aria-label="Gauge House featured 4-inch instrument showcase"
+      className={`relative ${products.length > 1 ? 'h-[205vh]' : 'h-[100svh]'} bg-[#061426] text-white`}
     >
       <div className="sticky top-0 h-[100svh] min-h-[580px] overflow-hidden">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_76%_48%,rgba(14,165,233,0.16),transparent_46%),radial-gradient(ellipse_at_12%_18%,rgba(249,115,22,0.09),transparent_35%)]" />
