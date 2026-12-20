@@ -117,7 +117,7 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
           </SEOLink>
 
           {/* Three essential pages remain visible on wide screens. */}
-          <nav className="hidden xl:flex items-center gap-5 2xl:gap-7">
+          <nav className="hidden lg:flex items-center gap-5 2xl:gap-7">
             <SEOLink
               to="/"
               navigate={handleNav}
