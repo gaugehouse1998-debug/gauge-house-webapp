@@ -225,6 +225,18 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
               <span>Technical Guides</span>
             </SEOLink>
 
+            <SEOLink
+              to="/blog"
+              navigate={handleNav}
+              className={`font-semibold text-sm transition-colors ${
+                currentRoute.startsWith('/blog')
+                  ? 'text-orange-600'
+                  : 'text-neutral-700 hover:text-orange-600'
+              }`}
+            >
+              Industry Blog
+            </SEOLink>
+
             <button
               onClick={() => handleNav('/#why-gauge-house')}
               className="font-semibold text-sm text-neutral-700 hover:text-orange-600 transition-colors cursor-pointer"
@@ -319,6 +331,16 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
             >
               <BookOpen className="w-4 h-4 text-orange-600" />
               <span>Technical Guides</span>
+            </SEOLink>
+
+            <SEOLink
+              to="/blog"
+              navigate={handleNav}
+              className={`w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold block ${
+                currentRoute.startsWith('/blog') ? 'bg-orange-50 text-orange-600' : 'text-neutral-800'
+              }`}
+            >
+              Industry Blog
             </SEOLink>
             <div className="pt-3 pb-1 px-3 flex items-center justify-between">
               <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">

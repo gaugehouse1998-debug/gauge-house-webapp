@@ -126,6 +126,15 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
               </li>
               <li>
                 <SEOLink
+                  to="/blog"
+                  navigate={navigate}
+                  className="hover:text-white transition-colors block"
+                >
+                  Industry Blog
+                </SEOLink>
+              </li>
+              <li>
+                <SEOLink
                   to="/cart"
                   navigate={navigate}
                   className="hover:text-white transition-colors block"

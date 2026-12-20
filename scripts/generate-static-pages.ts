@@ -5,6 +5,7 @@ import { deleteApp, initializeApp } from 'firebase/app';
 import { collection, getDocs, getFirestore, limit, query, startAfter, terminate } from 'firebase/firestore';
 import { OFFICIAL_CATEGORIES, DEFAULT_STORE_SETTINGS } from '../src/data/defaults.js';
 import { INDUSTRIAL_GUIDES } from '../src/data/guidesData.js';
+import { BLOG_POSTS } from '../src/data/blogData.js';
 import { slugify } from '../src/utils/seo.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -242,6 +243,7 @@ function buildHeaderHtml(activeTab = '') {
       <a href="${BASE_PATH}/catalog/" style="color: ${activeTab === 'catalog' ? '#f97316' : '#e5e5e5'}; text-decoration: none; font-weight: 700;">Catalog</a>
       <a href="${BASE_PATH}/category/pressure-gauges/" style="color: ${activeTab === 'pressure-gauges' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Pressure Gauges</a>
       <a href="${BASE_PATH}/category/wika/" style="color: ${activeTab === 'wika' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">WIKA</a>
+      <a href="${BASE_PATH}/blog/" style="color: ${activeTab === 'blog' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Blog</a>
       <a href="${BASE_PATH}/guides/" style="color: ${activeTab === 'guides' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Guides</a>
     </nav>
   </header>`;
@@ -274,6 +276,7 @@ function buildFooterHtml() {
         <ul style="list-style: none; padding: 0; margin: 0; line-height: 2; font-size: 0.8125rem;">
           <li><a href="${BASE_PATH}/guides/" style="color: #a3a3a3; text-decoration: none;">Technical Knowledge Base</a></li>
           <li><a href="${BASE_PATH}/guides/how-to-select-a-pressure-gauge" style="color: #a3a3a3; text-decoration: none;">Pressure Gauge Selection</a></li>
+          <li><a href="${BASE_PATH}/blog/" style="color: #a3a3a3; text-decoration: none;">Industry Blog</a></li>
         </ul>
       </div>
       <div>
@@ -928,6 +931,142 @@ export async function generateAllStaticPages() {
     fs.writeFileSync(path.join(guideDetailPageDir, 'index.html'), guideHtml, 'utf-8');
   }
 
+
+  // 7b. INDUSTRY BLOG HUB AND ARTICLE PAGES
+  const blogCanonical = \`\${BASE_URL}/blog/\`;
+  sitemapUrls.push({
+    loc: blogCanonical,
+    lastmod: buildDate,
+    changefreq: 'weekly',
+    priority: '0.85',
+  });
+
+  const blogCardsHtml = BLOG_POSTS.map((post) => \`
+    <article style="background:#171717;border:1px solid #262626;border-radius:0.9rem;padding:1.5rem;">
+      <p style="margin:0 0 .65rem;color:#fb923c;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;">\${escapeHtml(post.category)} · \${escapeHtml(post.readTime)}</p>
+      <h2 style="margin:0 0 .75rem;font-size:1.25rem;line-height:1.4;color:#fff;">
+        <a href="\${BASE_PATH}/blog/\${post.slug}/" style="color:#fff;text-decoration:none;">\${escapeHtml(post.title)}</a>
+      </h2>
+      <p style="margin:0 0 1.1rem;color:#a3a3a3;font-size:.9rem;line-height:1.7;">\${escapeHtml(post.summary)}</p>
+      <a href="\${BASE_PATH}/blog/\${post.slug}/" style="color:#fb923c;font-size:.85rem;font-weight:800;text-decoration:none;">Read article →</a>
+    </article>\`
+  ).join('\\n');
+
+  const blogBody = \`
+    \${buildHeaderHtml('blog')}
+    <main style="max-width:1200px;margin:0 auto;padding:2.5rem 1.25rem;">
+      <nav aria-label="Breadcrumb" style="font-size:.8125rem;color:#a3a3a3;margin-bottom:1.5rem;">
+        <a href="\${BASE_PATH}/" style="color:#a3a3a3;text-decoration:none;">Home</a> / <span style="color:#fff;">Industry Blog</span>
+      </nav>
+      <section style="background:#0a0a0a;border:1px solid #262626;border-radius:1rem;padding:2.5rem;margin-bottom:2rem;">
+        <p style="margin:0 0 .8rem;color:#fb923c;font-size:.75rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;">Gauge House Knowledge</p>
+        <h1 style="margin:0 0 1rem;color:#fff;font-size:clamp(2rem,5vw,3rem);line-height:1.15;font-weight:900;">Industrial Instrumentation Insights</h1>
+        <p style="max-width:780px;margin:0;color:#d4d4d4;font-size:1rem;line-height:1.8;">Practical articles for engineers, maintenance teams and procurement professionals. Explore selection checklists, application guidance and material considerations before specifying an instrument.</p>
+      </section>
+      <h2 style="color:#fff;font-size:1.5rem;font-weight:800;margin:0 0 1.25rem;">Latest articles</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem;">\${blogCardsHtml}</div>
+      <section style="margin-top:2.5rem;padding:1.75rem;border:1px solid #262626;border-radius:.9rem;background:#171717;">
+        <h2 style="color:#fff;font-size:1.3rem;font-weight:800;margin:0 0 .5rem;">Looking for an industrial instrument?</h2>
+        <p style="color:#a3a3a3;font-size:.9rem;line-height:1.7;margin:0 0 1rem;">Browse the Gauge House catalogue or explore our technical guides for more detailed engineering topics.</p>
+        <a href="\${BASE_PATH}/catalog/" style="display:inline-block;background:#ea580c;color:#fff;padding:.8rem 1.25rem;border-radius:.5rem;text-decoration:none;font-weight:800;font-size:.85rem;">Browse catalogue</a>
+      </section>
+    </main>
+    \${buildFooterHtml()}\`;
+
+  const blogHtml = generateHtmlPage({
+    title: 'Industrial Instrumentation Blog | Gauge House Pakistan',
+    description: 'Read Gauge House articles on pressure gauge selection, glycerin-filled gauges, stainless-steel materials and industrial measurement applications in Pakistan.',
+    canonicalUrl: blogCanonical,
+    schemas: [
+      organizationSchema,
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Blog',
+        name: 'Gauge House Industrial Instrumentation Blog',
+        description: 'Practical buying guides, application notes and material selection advice for industrial measurement instruments.',
+        url: blogCanonical,
+        publisher: { '@type': 'Organization', name: VERIFIED_ORG.name, url: VERIFIED_ORG.url },
+      },
+    ],
+    bodyContent: blogBody,
+    assetTags,
+  });
+  const blogDir = path.join(distDir, 'blog');
+  ensureDir(blogDir);
+  fs.writeFileSync(path.join(blogDir, 'index.html'), blogHtml, 'utf-8');
+
+  // 7c. INDIVIDUAL BLOG ARTICLES
+  for (const post of BLOG_POSTS) {
+    const postCanonical = \`\${BASE_URL}/blog/\${post.slug}/\`;
+    sitemapUrls.push({
+      loc: postCanonical,
+      lastmod: buildDate,
+      changefreq: 'monthly',
+      priority: '0.8',
+    });
+
+    const postSectionsHtml = post.sections.map((section) => \`
+      <section style="margin-bottom:2rem;">
+        <h2 style="font-size:1.35rem;font-weight:800;color:#fff;margin:0 0 .75rem;">\${escapeHtml(section.heading)}</h2>
+        \${section.paragraphs.map((paragraph) => \`<p style="color:#d4d4d4;font-size:.95rem;line-height:1.8;margin:0 0 .8rem;">\${escapeHtml(paragraph)}</p>\`).join('')}
+        \${section.keyPoints?.length ? \`<ul style="color:#a3a3a3;font-size:.9rem;line-height:1.8;padding-left:1.25rem;">\${section.keyPoints.map((point) => \`<li>\${escapeHtml(point)}</li>\`).join('')}</ul>\` : ''}
+      </section>\`
+    ).join('\\n');
+
+    const postBody = \`
+      \${buildHeaderHtml('blog')}
+      <main style="max-width:900px;margin:0 auto;padding:2.5rem 1.25rem;">
+        <nav aria-label="Breadcrumb" style="font-size:.8125rem;color:#a3a3a3;margin-bottom:1.5rem;line-height:1.8;">
+          <a href="\${BASE_PATH}/" style="color:#a3a3a3;text-decoration:none;">Home</a> /
+          <a href="\${BASE_PATH}/blog/" style="color:#a3a3a3;text-decoration:none;">Industry Blog</a> /
+          <span style="color:#fff;">\${escapeHtml(post.h1)}</span>
+        </nav>
+        <article style="background:#171717;border:1px solid #262626;border-radius:1rem;padding:clamp(1.25rem,4vw,2.5rem);">
+          <p style="margin:0 0 .8rem;color:#fb923c;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;">\${escapeHtml(post.category)} · \${escapeHtml(post.publishedDate)} · \${escapeHtml(post.readTime)}</p>
+          <h1 style="font-size:clamp(2rem,5vw,2.6rem);line-height:1.2;font-weight:900;color:#fff;margin:0 0 1.25rem;">\${escapeHtml(post.h1)}</h1>
+          <p style="background:#262626;border-left:4px solid #ea580c;border-radius:.5rem;padding:1.1rem;color:#e5e5e5;font-size:1rem;line-height:1.8;margin:0 0 2rem;">\${escapeHtml(post.summary)}</p>
+          \${postSectionsHtml}
+          <section style="margin-top:2rem;padding:1.25rem;border:1px solid #7c2d12;background:#27170f;border-radius:.75rem;">
+            <h2 style="font-size:1.1rem;font-weight:800;color:#fff;margin:0 0 .5rem;">Key takeaway</h2>
+            <p style="margin:0;color:#e5e5e5;font-size:.95rem;line-height:1.8;">\${escapeHtml(post.keyTakeaway)}</p>
+          </section>
+          <section style="margin-top:2rem;padding:1.5rem;border:1px solid #262626;border-radius:.75rem;text-align:center;">
+            <h2 style="font-size:1.2rem;font-weight:800;color:#fff;margin:0 0 .5rem;">Need help specifying an industrial instrument?</h2>
+            <p style="font-size:.9rem;color:#a3a3a3;line-height:1.7;margin:0 0 1rem;">Share your required range, dial size, process connection, wetted material and quantity with our team.</p>
+            <a href="https://wa.me/923354499186" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#ea580c;color:#fff;padding:.8rem 1.25rem;border-radius:.5rem;text-decoration:none;font-weight:800;font-size:.85rem;">Discuss your requirement</a>
+          </section>
+        </article>
+        <p style="text-align:center;margin:1.5rem 0 0;"><a href="\${BASE_PATH}/blog/" style="color:#fb923c;font-weight:800;text-decoration:none;">← Back to all blog articles</a></p>
+      </main>
+      \${buildFooterHtml()}\`;
+
+    const postHtml = generateHtmlPage({
+      title: \`\${post.title} | Gauge House Pakistan\`,
+      description: post.metaDescription,
+      canonicalUrl: postCanonical,
+      schemas: [
+        organizationSchema,
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BlogPosting',
+          headline: post.title,
+          description: post.metaDescription,
+          datePublished: post.publishedDate,
+          dateModified: post.publishedDate,
+          author: { '@type': 'Organization', name: 'Gauge House Editorial Team', url: VERIFIED_ORG.url },
+          publisher: { '@type': 'Organization', name: VERIFIED_ORG.name, url: VERIFIED_ORG.url },
+          mainEntityOfPage: { '@type': 'WebPage', '@id': postCanonical },
+        },
+      ],
+      bodyContent: postBody,
+      assetTags,
+    });
+
+    const postDir = path.join(distDir, 'blog', post.slug);
+    ensureDir(postDir);
+    fs.writeFileSync(path.join(postDir, 'index.html'), postHtml, 'utf-8');
+  }
+
   // 8. PRIVACY POLICY PAGE (Google Play & Android App Compliant)
   const privacyCanonical = `${BASE_URL}/privacy-policy/`;
   sitemapUrls.push({
@@ -1090,12 +1229,14 @@ Allow: /catalog
 Allow: /category/
 Allow: /product/
 Allow: /guides/
+Allow: /blog/
 Allow: /assets/
 Allow: /gauge-house-webapp/
 Allow: /gauge-house-webapp/catalog
 Allow: /gauge-house-webapp/category/
 Allow: /gauge-house-webapp/product/
 Allow: /gauge-house-webapp/guides/
+Allow: /gauge-house-webapp/blog/
 Allow: /gauge-house-webapp/assets/
 Disallow: /admin/
 Disallow: /checkout

@@ -16,8 +16,10 @@ import { AccountPage } from './components/AccountPage';
 import { AdminPortal } from './components/admin/AdminPortal';
 import { GuidesPage } from './components/GuidesPage';
 import { GuideDetailPage } from './components/GuideDetailPage';
+import { BlogPage } from './components/BlogPage';
 import { PrivacyPolicyPage } from './components/PrivacyPolicyPage';
 import { INDUSTRIAL_GUIDES } from './data/guidesData';
+import { BLOG_POSTS } from './data/blogData';
 import { SearchModal } from './components/SearchModal';
 import { QuickViewModal } from './components/QuickViewModal';
 import { GoogleReviewNudge } from './components/GoogleReviewNudge';
@@ -422,6 +424,20 @@ function MainApp() {
         return <GuideDetailPage guide={guide} navigate={navigate} />;
       }
       return <GuidesPage navigate={navigate} />;
+    }
+
+    // 9. Industry Blog Hub and Article Detail: /blog and /blog/:slug
+    if (currentRoute === '/blog' || currentRoute === '/blog/') {
+      return <BlogPage navigate={navigate} />;
+    }
+
+    if (currentRoute.startsWith('/blog/')) {
+      const postSlug = currentRoute.replace('/blog/', '').split('?')[0].replace(/\\/+$/, '');
+      const post = BLOG_POSTS.find((item) => item.slug === postSlug);
+      if (post) {
+        return <BlogPage post={post} navigate={navigate} />;
+      }
+      return <BlogPage navigate={navigate} />;
     }
 
     // 11. Privacy Policy Page: /privacy-policy
