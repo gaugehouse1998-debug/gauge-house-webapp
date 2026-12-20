@@ -432,7 +432,7 @@ function MainApp() {
     }
 
     if (currentRoute.startsWith('/blog/')) {
-      const postSlug = currentRoute.replace('/blog/', '').split('?')[0].replace(/\\/+$/, '');
+      const postSlug = currentRoute.replace('/blog/', '').split('?')[0].replace(/\/+$/, '');
       const post = BLOG_POSTS.find((item) => item.slug === postSlug);
       if (post) {
         return <BlogPage post={post} navigate={navigate} />;
