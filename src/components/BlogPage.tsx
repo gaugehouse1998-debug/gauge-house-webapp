@@ -23,7 +23,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ navigate, post }) => {
       '@context': 'https://schema.org',
       '@type': 'Blog',
       name: 'Gauge House Industrial Instrumentation Blog',
-      description: 'Practical buying guides, application notes and material selection advice for industrial measurement instruments.',
+      description: 'Practical industrial measurement guidance and researched workplace-safety lessons for engineers, maintenance teams and factory leaders in Pakistan.',
       url: `${BASE_URL}/blog`,
       publisher: { '@type': 'Organization', name: 'Gauge House', url: `${BASE_URL}/` },
     };
@@ -32,7 +32,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ navigate, post }) => {
       <div className="min-h-screen bg-neutral-50 py-8 sm:py-10">
         <SEOHead
           title="Industrial Instrumentation Blog | Gauge House Pakistan"
-          description="Read Gauge House articles on pressure gauge selection, glycerin-filled gauges, stainless-steel materials and industrial measurement applications in Pakistan."
+          description="Read Gauge House articles on industrial measurement, Pakistan factory safety lessons, pressure systems, fire readiness, structural risk and worker heat exposure."
           canonicalPath="/blog"
           jsonLd={[breadcrumbSchema, blogSchema]}
         />
@@ -49,10 +49,10 @@ export const BlogPage: React.FC<BlogPageProps> = ({ navigate, post }) => {
                 <BookOpen className="h-4 w-4" /> Gauge House Knowledge
               </span>
               <h1 className="mb-4 text-3xl font-black tracking-tight sm:text-4xl lg:text-5xl">
-                Industrial Instrumentation Insights
+                Industrial Measurement & Safety Insights
               </h1>
               <p className="max-w-2xl text-sm leading-7 text-neutral-300 sm:text-base">
-                Practical articles for engineers, maintenance teams and procurement professionals. Explore selection checklists, application guidance and material considerations before specifying an instrument.
+                Research-led articles for engineers, maintenance teams, factory owners and procurement professionals. Explore instrument selection, pressure-system guidance and lessons from Pakistan’s industrial safety record.
               </p>
             </div>
           </section>
@@ -158,6 +158,21 @@ export const BlogPage: React.FC<BlogPageProps> = ({ navigate, post }) => {
               </section>
             ))}
           </div>
+
+          {post.sources && post.sources.length > 0 && (
+            <section className="mt-9 border-t border-neutral-200 pt-6">
+              <h2 className="mb-3 text-base font-extrabold text-neutral-900">Sources & further reading</h2>
+              <ul className="space-y-2 text-sm leading-6 text-neutral-600">
+                {post.sources.map((source) => (
+                  <li key={source.url}>
+                    <a href={source.url} target="_blank" rel="noopener noreferrer" className="font-medium text-orange-700 underline decoration-orange-300 underline-offset-2 hover:text-orange-800">
+                      {source.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <div className="mt-9 rounded-xl border border-orange-200 bg-orange-50/70 p-5">
             <h2 className="mb-2 text-base font-extrabold text-neutral-900">Key takeaway</h2>
