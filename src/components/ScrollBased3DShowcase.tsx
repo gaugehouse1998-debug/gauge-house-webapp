@@ -55,11 +55,36 @@ const ProductScene: React.FC<ProductSceneProps> = ({
   );
   const sceneScale = useTransform(progress, [0, 0.5, 1], [0.995, 1, 1.005]);
   const specs = Object.entries(product.specifications || {}).slice(0, 2);
+  const isMagnehelicProduct = [
+    product.title,
+    product.category,
+    product.brand,
+    product.slug,
+    product.sku,
+    ...(product.tags || []),
+  ]
+    .join(' ')
+    .toLowerCase()
+    .replace(/\\s+/g, '')
+    .includes('magnehelic') ||
+    [
+      product.title,
+      product.category,
+      product.brand,
+      product.slug,
+      product.sku,
+      ...(product.tags || []),
+    ]
+      .join(' ')
+      .toLowerCase()
+      .replace(/\\s+/g, '')
+      .includes('megnahelic');
   const imageUrl = product.images?.[0];
+  const showProductImage = !isMagnehelicProduct;
 
   return (
     <motion.article
-      className="absolute inset-0 grid grid-cols-1 items-center gap-2 md:grid-cols-[0.9fr_1.1fr] md:gap-10"
+      className={`absolute inset-0 grid grid-cols-1 items-center gap-2 ${showProductImage ? 'md:grid-cols-[0.9fr_1.1fr] md:gap-10' : 'md:grid-cols-1'}`}
       style={{
         opacity,
         y: sceneY,
@@ -70,7 +95,7 @@ const ProductScene: React.FC<ProductSceneProps> = ({
       aria-label={product.title}
       aria-hidden={!isActive}
     >
-      <div className="order-2 max-w-2xl px-1 pb-16 sm:px-4 md:order-1 md:pb-0 md:pl-10 lg:pl-16">
+      <div className={`order-2 w-full px-1 pb-16 sm:px-4 md:order-1 md:pb-0 ${showProductImage ? 'max-w-2xl md:pl-10 lg:pl-16' : 'mx-auto max-w-4xl md:px-10'}`}>
         <div className="inline-flex items-center gap-2 rounded-full border border-cyan-200/20 bg-cyan-200/[0.08] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-cyan-100 sm:text-xs">
           <Sparkles className="h-3.5 w-3.5" />
           {product.category || 'Industrial Instrument'}
@@ -114,38 +139,40 @@ const ProductScene: React.FC<ProductSceneProps> = ({
         </div>
       </div>
 
-      <div className="order-1 relative flex min-h-[230px] items-center justify-center px-2 pt-1 sm:min-h-[300px] md:order-2 md:min-h-0 md:h-[min(76vh,900px)] md:px-6">
-        <div className="pointer-events-none absolute h-[min(66vw,620px)] w-[min(66vw,620px)] rounded-full bg-cyan-400/[0.08] blur-3xl" />
-        <div className="pointer-events-none absolute h-[min(62vw,600px)] w-[min(62vw,600px)] rounded-full border border-cyan-100/[0.10]" />
-        <div className="pointer-events-none absolute h-[min(49vw,470px)] w-[min(49vw,470px)] rounded-full border border-dashed border-white/[0.10]" />
-
-        <motion.button
-          type="button"
-          onClick={() => navigate(getProductRoute(product))}
-          aria-label={`View ${product.title}`}
-          className="relative z-10 flex h-[245px] w-full max-w-[780px] items-center justify-center rounded-[26px] border border-white/[0.08] bg-gradient-to-br from-white/[0.07] via-slate-800/[0.22] to-cyan-950/[0.20] p-4 shadow-[0_30px_90px_rgba(0,0,0,0.28)] sm:h-[330px] sm:p-6 md:h-full md:max-h-[820px] md:rounded-[36px] md:p-10"
-          style={{ perspective: 1600, transformStyle: 'preserve-3d', willChange: 'transform' }}
-        >
-          <motion.img
-            src={imageUrl}
-            alt={product.title}
-            loading={index === 0 ? 'eager' : 'lazy'}
-            decoding="async"
-            fetchPriority={index === 0 ? 'high' : 'auto'}
-            referrerPolicy="no-referrer"
-            className="relative z-10 max-h-full max-w-full select-none object-contain drop-shadow-[0_28px_35px_rgba(0,0,0,0.42)]"
-            style={{
-              rotateY: imageRotateY,
-              rotateX: imageRotateX,
-              y: imageY,
-              transformStyle: 'preserve-3d',
-              willChange: 'transform',
-              imageRendering: 'auto',
-            }}
-            draggable={false}
-          />
-        </motion.button>
-      </div>
+      {showProductImage && (
+        <div className="order-1 relative flex min-h-[230px] items-center justify-center px-2 pt-1 sm:min-h-[300px] md:order-2 md:min-h-0 md:h-[min(76vh,900px)] md:px-6">
+          <div className="pointer-events-none absolute h-[min(66vw,620px)] w-[min(66vw,620px)] rounded-full bg-cyan-400/[0.08] blur-3xl" />
+          <div className="pointer-events-none absolute h-[min(62vw,600px)] w-[min(62vw,600px)] rounded-full border border-cyan-100/[0.10]" />
+          <div className="pointer-events-none absolute h-[min(49vw,470px)] w-[min(49vw,470px)] rounded-full border border-dashed border-white/[0.10]" />
+  
+          <motion.button
+            type="button"
+            onClick={() => navigate(getProductRoute(product))}
+            aria-label={`View ${product.title}`}
+            className="relative z-10 flex h-[245px] w-full max-w-[780px] items-center justify-center rounded-[26px] border border-white/[0.08] bg-gradient-to-br from-white/[0.07] via-slate-800/[0.22] to-cyan-950/[0.20] p-4 shadow-[0_30px_90px_rgba(0,0,0,0.28)] sm:h-[330px] sm:p-6 md:h-full md:max-h-[820px] md:rounded-[36px] md:p-10"
+            style={{ perspective: 1600, transformStyle: 'preserve-3d', willChange: 'transform' }}
+          >
+            <motion.img
+              src={imageUrl}
+              alt={product.title}
+              loading={index === 0 ? 'eager' : 'lazy'}
+              decoding="async"
+              fetchPriority={index === 0 ? 'high' : 'auto'}
+              referrerPolicy="no-referrer"
+              className="relative z-10 max-h-full max-w-full select-none object-contain drop-shadow-[0_28px_35px_rgba(0,0,0,0.42)]"
+              style={{
+                rotateY: imageRotateY,
+                rotateX: imageRotateX,
+                y: imageY,
+                transformStyle: 'preserve-3d',
+                willChange: 'transform',
+                imageRendering: 'auto',
+              }}
+              draggable={false}
+            />
+          </motion.button>
+  
+      )}
     </motion.article>
   );
 };
