@@ -422,29 +422,31 @@ export async function generateAllStaticPages() {
     priority: '1.0',
   });
 
-  const homeCategoriesHtml = SEO_CATEGORIES.map(
-    (cat) => `
-      <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
-        <h3 style="font-size: 1.125rem; font-weight: 700; color: #ffffff; margin-bottom: 0.5rem;">
-          <a href="${BASE_PATH}/category/${cat.slug}/" style="color: #ea580c; text-decoration: none;">${escapeHtml(cat.name)}</a>
-        </h3>
-        <p style="color: #a3a3a3; font-size: 0.875rem; line-height: 1.5;">${escapeHtml(cat.description)}</p>
-      </div>`
-  ).join('\n');
+  const homeCategoriesHtml = SEO_CATEGORIES.length
+    ? SEO_CATEGORIES.map(
+        (cat) => `
+          <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
+            <h3 style="font-size: 1.125rem; font-weight: 700; color: #ffffff; margin-bottom: 0.5rem;">
+              <a href="${BASE_PATH}/category/${cat.slug}/" style="color: #ea580c; text-decoration: none;">${escapeHtml(cat.name)}</a>
+            </h3>
+            <p style="color: #a3a3a3; font-size: 0.875rem; line-height: 1.5;">${escapeHtml(cat.description)}</p>
+          </div>`
+      ).join('\\n')
+    : '<p style="color:#a3a3a3;line-height:1.7;">Explore the live catalogue for current instrument categories and availability.</p>';
 
-  const homeFeaturedProductsHtml = SEO_PRODUCTS.slice(0, 6)
-    .map(
-      (prod) => `
-      <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
-        <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="text-decoration: none;">
-          <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
-          <h4 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h4>
-        </a>
-        <p style="color: #ea580c; font-weight: 700; font-size: 1.125rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
-        <p style="color: #737373; font-size: 0.75rem; margin: 0;">Brand: ${escapeHtml(prod.brand)} | SKU: ${escapeHtml(prod.sku)}</p>
-      </div>`
-    )
-    .join('\n');
+  const homeFeaturedProductsHtml = SEO_PRODUCTS.length
+    ? SEO_PRODUCTS.slice(0, 6).map(
+        (prod) => `
+          <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
+            <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="text-decoration: none;">
+              <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
+              <h4 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h4>
+            </a>
+            <p style="color: #ea580c; font-weight: 700; font-size: 1.125rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
+            <p style="color: #737373; font-size: 0.75rem; margin: 0;">Brand: ${escapeHtml(prod.brand)} | SKU: ${escapeHtml(prod.sku)}</p>
+          </div>`
+      ).join('\\n')
+    : '<p style="color:#a3a3a3;line-height:1.7;">View live product details and availability in the Gauge House catalogue.</p>';
 
   const homeBody = `
     ${buildHeaderHtml()}
@@ -522,18 +524,20 @@ export async function generateAllStaticPages() {
     priority: '0.9',
   });
 
-  const catalogProductsHtml = SEO_PRODUCTS.map(
-    (prod) => `
-    <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
-      <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="text-decoration: none;">
-        <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
-        <h3 style="font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h3>
-      </a>
-      <p style="color: #ea580c; font-weight: 700; font-size: 1.15rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
-      <p style="color: #a3a3a3; font-size: 0.8125rem; margin-bottom: 0.5rem;">Category: <a href="${BASE_PATH}/category/${slugify(prod.category)}" style="color: #ea580c; text-decoration: none;">${escapeHtml(prod.category)}</a> | Brand: ${escapeHtml(prod.brand)}</p>
-      <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="display: inline-block; background-color: #262626; color: #ffffff; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.8125rem; font-weight: 700;">View Specifications</a>
-    </div>`
-  ).join('\n');
+  const catalogProductsHtml = SEO_PRODUCTS.length
+    ? SEO_PRODUCTS.map(
+        (prod) => `
+          <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
+            <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="text-decoration: none;">
+              <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
+              <h3 style="font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h3>
+            </a>
+            <p style="color: #ea580c; font-weight: 700; font-size: 1.15rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
+            <p style="color: #a3a3a3; font-size: 0.8125rem; margin-bottom: 0.5rem;">Category: <a href="${BASE_PATH}/category/${slugify(prod.category)}" style="color: #ea580c; text-decoration: none;">${escapeHtml(prod.category)}</a> | Brand: ${escapeHtml(prod.brand)}</p>
+            <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="display: inline-block; background-color: #262626; color: #ffffff; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.8125rem; font-weight: 700;">View Specifications</a>
+          </div>`
+      ).join('\\n')
+    : '<p style="color:#a3a3a3;line-height:1.7;">The live product catalogue is available in the interactive Gauge House website. Open the catalogue to see current listings and availability.</p>';
 
   const catalogBody = `
     ${buildHeaderHtml('catalog')}
