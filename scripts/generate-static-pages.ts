@@ -975,16 +975,16 @@ export async function generateAllStaticPages() {
     ${buildFooterHtml()}`;
 
   const blogHtml = generateHtmlPage({
-    title: 'Industrial Instrumentation Blog | Gauge House Pakistan',
-    description: 'Read Gauge House articles on pressure gauge selection, glycerin-filled gauges, stainless-steel materials and industrial measurement applications in Pakistan.',
+    title: 'Industrial Measurement & Safety Blog | Gauge House Pakistan',
+    description: 'Read Gauge House articles on industrial measurement, Pakistan factory safety lessons, pressure systems, fire readiness, structural risk and worker heat exposure.',
     canonicalUrl: blogCanonical,
     schemas: [
       organizationSchema,
       {
         '@context': 'https://schema.org',
         '@type': 'Blog',
-        name: 'Gauge House Industrial Instrumentation Blog',
-        description: 'Practical buying guides, application notes and material selection advice for industrial measurement instruments.',
+        name: 'Gauge House Industrial Measurement & Safety Blog',
+        description: 'Practical industrial measurement guidance and researched workplace-safety lessons for engineers, maintenance teams and factory leaders in Pakistan.',
         url: blogCanonical,
         publisher: { '@type': 'Organization', name: VERIFIED_ORG.name, url: VERIFIED_ORG.url },
       },
