@@ -22,7 +22,7 @@ import { SEOHead } from './SEOHead';
 import { SEOLink } from './SEOLink';
 import { generateLocalBusinessSchema, generateFAQSchema, BASE_URL } from '../utils/seo';
 import { INDUSTRIAL_GUIDES } from '../data/guidesData';
-import { AdBanner } from './AdBanner';
+import { AdsterraBanner } from './AdsterraBanner';
 import { ScrollBased3DShowcase } from './ScrollBased3DShowcase';
 
 interface HomePageProps {
@@ -179,7 +179,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
 
       {/* Website Top Responsive Advertisement */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <AdBanner slotKey="websiteTop" />
+        <AdsterraBanner />
       </div>
 
       {/* ========================================================= */}
@@ -437,16 +437,14 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
               </SEOLink>
             </div>
 
-            {/* Above Featured Products Advertisement */}
-            <AdBanner slotKey="aboveProducts" className="my-6" />
-
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-              {featuredProducts.slice(0, 8).map((p) => (
-                <ProductCard
-                  key={p.id}
-                  product={p}
-                  onNavigate={navigate}
-                />
+              {featuredProducts.slice(0, 8).map((p, index) => (
+                <React.Fragment key={p.id}>
+                  <ProductCard product={p} onNavigate={navigate} />
+                  {index === 3 && featuredProducts.length > 4 && (
+                    <AdsterraBanner className="col-span-2 md:col-span-3 lg:col-span-4 my-2" />
+                  )}
+                </React.Fragment>
               ))}
             </div>
           </div>
