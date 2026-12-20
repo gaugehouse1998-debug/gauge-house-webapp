@@ -116,32 +116,6 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
             </div>
           </SEOLink>
 
-          {/* Three essential pages remain visible on wide screens. */}
-          <nav className="hidden lg:flex items-center gap-5 2xl:gap-7">
-            <SEOLink
-              to="/"
-              navigate={handleNav}
-              className={`whitespace-nowrap font-semibold text-sm transition-colors ${currentRoute === '/' ? 'text-orange-600' : 'text-neutral-700 hover:text-orange-600'}`}
-            >
-              Home
-            </SEOLink>
-            <SEOLink
-              to="/catalog"
-              navigate={handleNav}
-              className={`whitespace-nowrap font-semibold text-sm transition-colors ${currentRoute.startsWith('/catalog') ? 'text-orange-600' : 'text-neutral-700 hover:text-orange-600'}`}
-            >
-              All Products
-            </SEOLink>
-            <SEOLink
-              to="/guides"
-              navigate={handleNav}
-              className={`whitespace-nowrap font-semibold text-sm transition-colors flex items-center gap-1.5 ${currentRoute.startsWith('/guides') ? 'text-orange-600' : 'text-neutral-700 hover:text-orange-600'}`}
-            >
-              <BookOpen className="w-4 h-4 text-orange-600" />
-              <span>Technical Guides</span>
-            </SEOLink>
-          </nav>
-
           {/* Right Action Icons */}
           <div className="flex items-center gap-3 sm:gap-4">
             {/* Search Button */}
