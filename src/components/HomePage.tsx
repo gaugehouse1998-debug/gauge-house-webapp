@@ -102,18 +102,19 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         ),
     );
 
-    const selected = [
-      fourInchProduct
-        ? {
+    // Keep only the 4-inch dial in the 3D homepage showcase.
+    // Magnehelic remains available in the normal product catalogue and its product page.
+    const selected = fourInchProduct
+      ? [
+          {
             ...fourInchProduct,
             images: [
               fourInchVariant?.image || fourInchProduct.images[0],
               ...fourInchProduct.images.slice(1),
             ],
-          }
-        : undefined,
-      magnehelicProduct,
-    ].filter((product): product is NonNullable<typeof product> => Boolean(product));
+          },
+        ]
+      : [];
 
     return selected;
   }, [featuredProducts, publishedProducts]);
