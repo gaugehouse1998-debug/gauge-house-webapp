@@ -31,38 +31,63 @@ export const AdsterraBanner: React.FC<AdsterraBannerProps> = ({ className = '' }
     const container = containerRef.current;
     if (!container) return;
 
-    const options = {
-      key: ADSTERra_KEY,
-      format: 'iframe' as const,
-      height: 90,
-      width: 728,
-      params: {},
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    let configScript: HTMLScriptElement | null = null;
+    let adScript: HTMLScriptElement | null = null;
+
+    const loadAd = () => {
+      // Do not request a desktop-sized ad on mobile/tablet screens.
+      if (!mediaQuery.matches || configScript || adScript) return;
+
+      const options = {
+        key: ADSTERra_KEY,
+        format: 'iframe' as const,
+        height: 90,
+        width: 728,
+        params: {},
+      };
+
+      // Match the two-step code supplied by Adsterra: set atOptions first,
+      // then load the publisher's external ad script inside this ad slot.
+      window.atOptions = options;
+
+      configScript = document.createElement('script');
+      configScript.type = 'text/javascript';
+      configScript.textContent = `window.atOptions = ${JSON.stringify(options)};`;
+
+      adScript = document.createElement('script');
+      adScript.type = 'text/javascript';
+      adScript.setAttribute('data-cfasync', 'false');
+      adScript.src = ADSTERra_SCRIPT_URL;
+      adScript.async = true;
+
+      container.append(configScript, adScript);
     };
 
-    // Match the two-step code supplied by Adsterra: set atOptions first,
-    // then load the publisher's external ad script inside this ad slot.
-    window.atOptions = options;
-
-    const configScript = document.createElement('script');
-    configScript.type = 'text/javascript';
-    configScript.textContent = `window.atOptions = ${JSON.stringify(options)};`;
-
-    const adScript = document.createElement('script');
-    adScript.type = 'text/javascript';
-    adScript.setAttribute('data-cfasync', 'false');
-    adScript.src = ADSTERra_SCRIPT_URL;
-    adScript.async = true;
-
-    container.append(configScript, adScript);
-
-    return () => {
-      configScript.remove();
-      adScript.remove();
+    const unloadAd = () => {
+      configScript?.remove();
+      adScript?.remove();
+      configScript = null;
+      adScript = null;
       container.replaceChildren();
 
       if (window.atOptions?.key === ADSTERra_KEY) {
         delete window.atOptions;
       }
+    };
+
+    loadAd();
+    mediaQuery.addEventListener('change', () => {
+      if (mediaQuery.matches) loadAd();
+      else unloadAd();
+    });
+
+    return () => {
+      mediaQuery.removeEventListener('change', () => {
+        if (mediaQuery.matches) loadAd();
+        else unloadAd();
+      });
+      unloadAd();
     };
   }, []);
 
