@@ -3,6 +3,8 @@ import { Star, X, ExternalLink, CheckCircle2 } from 'lucide-react';
 
 const GOOGLE_REVIEW_URL = 'https://g.page/r/CWS-sIxxKrdQEAI/review';
 const REVIEW_COMPLETED_KEY = 'gauge_house_google_review_submitted_v1';
+const REVIEW_DISMISSED_SESSION_KEY = 'gauge_house_google_review_dismissed_session_v1';
+const REVIEW_NUDGE_DELAY_MS = 20_000;
 
 export const GoogleReviewNudge: React.FC = () => {
   const [visible, setVisible] = useState(false);
@@ -10,20 +12,33 @@ export const GoogleReviewNudge: React.FC = () => {
 
   useEffect(() => {
     try {
-      if (localStorage.getItem(REVIEW_COMPLETED_KEY) === '1') {
+      if (window.localStorage.getItem(REVIEW_COMPLETED_KEY) === '1') {
         setCompleted(true);
         return;
       }
+      // Closing the card snoozes it for this browser tab only.
+      if (window.sessionStorage.getItem(REVIEW_DISMISSED_SESSION_KEY) === '1') {
+        return;
+      }
     } catch {
-      // Keep the in-session reminder available if storage is blocked.
+      // Keep the reminder available when browser storage is blocked.
     }
 
-    const interval = window.setInterval(() => {
+    const timeout = window.setTimeout(() => {
       setVisible(true);
-    }, 60_000);
+    }, REVIEW_NUDGE_DELAY_MS);
 
-    return () => window.clearInterval(interval);
+    return () => window.clearTimeout(timeout);
   }, []);
+
+  const dismissForSession = () => {
+    try {
+      window.sessionStorage.setItem(REVIEW_DISMISSED_SESSION_KEY, '1');
+    } catch {
+      // Dismissal still applies to the current component instance.
+    }
+    setVisible(false);
+  };
 
   const markCompleted = () => {
     try {
@@ -39,7 +54,7 @@ export const GoogleReviewNudge: React.FC = () => {
 
   return (
     <div className="fixed bottom-4 right-4 z-[90] w-[min(360px,calc(100vw-2rem))] rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xl print:hidden" role="dialog" aria-label="Google review reminder">
-      <button type="button" onClick={() => setVisible(false)} className="absolute right-3 top-3 rounded-full p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-800" aria-label="Close review reminder">
+      <button type="button" onClick={dismissForSession} className="absolute right-3 top-3 rounded-full p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-800" aria-label="Close review reminder">
         <X className="h-4 w-4" />
       </button>
       <div className="flex items-start gap-3 pr-5">
