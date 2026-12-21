@@ -163,6 +163,7 @@ function MainApp() {
 
   // Modals & temporary views state
   const [searchOpen, setSearchOpen] = useState(false);
+  const [appDownloadPopupOpen, setAppDownloadPopupOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [lastPlacedOrder, setLastPlacedOrder] = useState<Order | null>(() => {
     try {
@@ -540,7 +541,7 @@ function MainApp() {
       )}
 
       {/* Google review reminder for storefront visitors */}
-      {!isAdminRoute && <GoogleReviewNudge />}
+      {!isAdminRoute && <GoogleReviewNudge paused={appDownloadPopupOpen} />}
 
       {/* Instant Search Overlay */}
       <SearchModal
@@ -558,7 +559,7 @@ function MainApp() {
       />
 
       {/* Promote the official Android app without interrupting admin or checkout flows. */}
-      <AppDownloadPopup disabled={isAppPopupDisabled} />
+      <AppDownloadPopup disabled={isAppPopupDisabled} onVisibilityChange={setAppDownloadPopupOpen} />
     </div>
   );
 }

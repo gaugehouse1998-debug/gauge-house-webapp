@@ -9,14 +9,16 @@ const SHOW_DELAY_MS = 8500;
 
 interface AppDownloadPopupProps {
   disabled?: boolean;
+  onVisibilityChange?: (visible: boolean) => void;
 }
 
-export const AppDownloadPopup: React.FC<AppDownloadPopupProps> = ({ disabled = false }) => {
+export const AppDownloadPopup: React.FC<AppDownloadPopupProps> = ({ disabled = false, onVisibilityChange }) => {
   const [isOpen, setIsOpen] = useState(false);
 
   useEffect(() => {
     if (disabled) {
       setIsOpen(false);
+      onVisibilityChange?.(false);
       return;
     }
 
@@ -30,11 +32,17 @@ export const AppDownloadPopup: React.FC<AppDownloadPopupProps> = ({ disabled = f
       // If storage is unavailable, show the popup for this visit only.
     }
 
-    if (alreadyDismissed) return;
+    if (alreadyDismissed) {
+      onVisibilityChange?.(false);
+      return;
+    }
 
-    const timer = window.setTimeout(() => setIsOpen(true), SHOW_DELAY_MS);
+    const timer = window.setTimeout(() => {
+      setIsOpen(true);
+      onVisibilityChange?.(true);
+    }, SHOW_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [disabled]);
+  }, [disabled, onVisibilityChange]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -58,6 +66,7 @@ export const AppDownloadPopup: React.FC<AppDownloadPopupProps> = ({ disabled = f
   const handleDismiss = () => {
     rememberDismissal();
     setIsOpen(false);
+    onVisibilityChange?.(false);
   };
 
   if (!isOpen || disabled) return null;

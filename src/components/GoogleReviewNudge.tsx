@@ -6,11 +6,20 @@ const REVIEW_COMPLETED_KEY = 'gauge_house_google_review_submitted_v1';
 const REVIEW_DISMISSED_SESSION_KEY = 'gauge_house_google_review_dismissed_session_v1';
 const REVIEW_NUDGE_DELAY_MS = 20_000;
 
-export const GoogleReviewNudge: React.FC = () => {
+interface GoogleReviewNudgeProps {
+  paused?: boolean;
+}
+
+export const GoogleReviewNudge: React.FC<GoogleReviewNudgeProps> = ({ paused = false }) => {
   const [visible, setVisible] = useState(false);
   const [completed, setCompleted] = useState(false);
 
   useEffect(() => {
+    if (paused) {
+      setVisible(false);
+      return;
+    }
+
     try {
       if (window.localStorage.getItem(REVIEW_COMPLETED_KEY) === '1') {
         setCompleted(true);
@@ -29,7 +38,7 @@ export const GoogleReviewNudge: React.FC = () => {
     }, REVIEW_NUDGE_DELAY_MS);
 
     return () => window.clearTimeout(timeout);
-  }, []);
+  }, [paused]);
 
   const dismissForSession = () => {
     try {
