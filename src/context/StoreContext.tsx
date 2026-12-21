@@ -67,7 +67,7 @@ function readPublicProductCache(): { products: Product[]; isFresh: boolean } {
     const age = Date.now() - cache.fetchedAt;
     return {
       products: cache.products,
-      isFresh: age >= 0 && age < PUBLIC_PRODUCT_CACHE_TTL_MS,
+      isFresh: cache.products.length > 0 && age >= 0 && age < PUBLIC_PRODUCT_CACHE_TTL_MS,
     };
   } catch (error) {
     console.warn('Public product cache could not be read:', error);
@@ -108,7 +108,7 @@ function writePublicProductCache(products: Product[]): void {
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { isAdmin, loading: authLoading } = useAuth();
+  const { user, isAdmin, loading: authLoading } = useAuth();
   const [initialProductCache] = useState(() => readPublicProductCache());
   const [products, setProducts] = useState<Product[]>(() => initialProductCache.products);
   const [categories, setCategories] = useState<Category[]>(INITIAL_CATEGORIES);

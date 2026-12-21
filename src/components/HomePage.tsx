@@ -172,7 +172,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
 
       {/* Website Top Responsive Advertisement */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {featuredProducts.length <= 4 && <AdsterraBanner />}
+        <AdsterraBanner />
       </div>
 
       {/* Focused, scroll-driven 4-inch instrument showcase */}
