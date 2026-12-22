@@ -571,10 +571,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                       <input
                         type="email"
                         required
-                        value={customer.email}
-                        onChange={(e) => setCustomer({ ...customer, email: e.target.value })}
-                        placeholder="name@company.com"
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
+                        readOnly
+                        value={user?.email || customer.email}
+                        placeholder="Your account email"
+                        aria-label="Account email address"
+                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-100 border border-neutral-300 rounded-xl text-neutral-600 cursor-not-allowed"
                       />
                     </div>
                   </div>
