@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Gauge, MapPin, Phone, Mail, Clock, ShieldCheck, ArrowUpRight, Lock, BookOpen, ExternalLink } from 'lucide-react';
+import { sendEmailVerification } from 'firebase/auth';
 import { useStore } from '../context/StoreContext';
 import { useAuth } from '../context/AuthContext';
 import { SEOLink } from './SEOLink';
@@ -17,6 +18,10 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
   const [updatesSubmitting, setUpdatesSubmitting] = useState(false);
   const [updatesMessage, setUpdatesMessage] = useState('');
 
+  useEffect(() => {
+    setUpdatesEmail(user?.email || '');
+  }, [user?.uid, user?.email]);
+
   const handleWhatsApp = (phone?: string) => {
     const p = phone?.replace(/[^0-9]/g, '') || '923354499186';
     window.open(`https://wa.me/${p}`, '_blank');
@@ -27,11 +32,29 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
     if (!updatesConsent || updatesSubmitting) return;
     setUpdatesSubmitting(true);
     setUpdatesMessage('');
+
     try {
-      await createMarketingLeadInFirestore(updatesEmail);
-      setUpdatesEmail('');
+      if (!user) {
+        setUpdatesMessage('Please sign in to your Gauge House account before subscribing.');
+        navigate('/account');
+        return;
+      }
+
+      await user.reload();
+      if (!user.emailVerified) {
+        await sendEmailVerification(user);
+        setUpdatesMessage(`A verification link has been sent to ${user.email || 'your account email'}. Verify it, return here and press Subscribe again.`);
+        return;
+      }
+
+      if (!user.email) {
+        throw new Error('Your account does not have an email address.');
+      }
+
+      await createMarketingLeadInFirestore(user.email);
+      setUpdatesEmail(user.email);
       setUpdatesConsent(false);
-      setUpdatesMessage('Thank you. Your email has been saved with your permission.');
+      setUpdatesMessage('Thank you. Your verified email has been subscribed with your permission.');
     } catch (error: any) {
       setUpdatesMessage(error?.message || 'Could not save your email. Please try again.');
     } finally {
@@ -254,8 +277,8 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
             </div>
             <form onSubmit={handleUpdatesSignup} className="space-y-2">
               <div className="flex gap-2">
-                <input type="email" required value={updatesEmail} onChange={(event) => setUpdatesEmail(event.target.value)} placeholder="Your email address" className="min-w-0 flex-1 rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-xs text-white placeholder:text-neutral-500 outline-none focus:border-orange-500" />
-                <button type="submit" disabled={!updatesConsent || updatesSubmitting} className="shrink-0 rounded-lg bg-orange-600 px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{updatesSubmitting ? 'Saving…' : 'Subscribe'}</button>
+                <input type="email" required value={user?.email || updatesEmail} readOnly={Boolean(user?.email)} disabled={!user} placeholder="Sign in to use your account email" className="min-w-0 flex-1 rounded-lg border border-neutral-700 bg-neutral-950 px-3 py-2.5 text-xs text-white placeholder:text-neutral-500 outline-none focus:border-orange-500 disabled:cursor-not-allowed disabled:opacity-60" />
+                <button type="submit" disabled={!updatesConsent || updatesSubmitting} className="shrink-0 rounded-lg bg-orange-600 px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{updatesSubmitting ? 'Checking…' : !user ? 'Sign In' : user.emailVerified ? 'Subscribe' : 'Verify Email'}</button>
               </div>
               <label className="flex items-start gap-2 text-[10px] leading-relaxed text-neutral-400">
                 <input type="checkbox" checked={updatesConsent} onChange={(event) => setUpdatesConsent(event.target.checked)} className="mt-0.5 accent-orange-600" />
