@@ -567,9 +567,13 @@ export async function createOrderInFirestore(
     const deliveryMethod: DeliveryMethodType = isSelfPickup ? 'self_pickup' : (isLocalCargo ? 'local_cargo' : 'door_to_door');
     const glycerineRequired = orderData.glycerineRequired !== false;
     const appliesTcsWeightConcession = !isSinglePieceOrder && deliveryMethod === 'door_to_door' && !glycerineRequired;
-    const trustedBillableWeightKg = appliesTcsWeightConcession
-      ? Math.round(Math.max(0, trustedTotalWeightKg - eligibleGaugeWeightKg * 0.5) * 100) / 100
-      : trustedTotalWeightKg;
+    const trustedBillableWeightKg = isSelfPickup
+      ? trustedTotalWeightKg
+      : isSinglePieceOrder
+        ? Math.round(Math.max(trustedTotalWeightKg, 1) * 100) / 100
+        : appliesTcsWeightConcession
+          ? Math.round(Math.max(0, trustedTotalWeightKg - eligibleGaugeWeightKg * 0.5) * 100) / 100
+          : trustedTotalWeightKg;
 
     let trustedRatePerKg = 500;
     let trustedServiceName = 'TCS';

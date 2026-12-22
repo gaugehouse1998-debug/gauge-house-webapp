@@ -128,9 +128,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   const eligibleGlycerineItems = itemsWithGlycerineEligibility.filter(isCartItemGlycerineShippingEligible);
   const isSinglePieceOrder = isSinglePieceShipment(items);
   const hasMagnehelicItems = items.some((item) => /magnehelic/i.test(item.productTitle));
-  const tcsBillableWeight = isSinglePieceOrder
-    ? totalWeight
-    : getBillableShippingWeight(itemsWithGlycerineEligibility, glycerineRequired, 'door_to_door');
+  const tcsBillableWeight = getBillableShippingWeight(itemsWithGlycerineEligibility, glycerineRequired, 'door_to_door');
 
   const [selectedDeliveryMethod, setSelectedDeliveryMethod] = useState<DeliveryMethodType>(() => {
     try {
@@ -142,11 +140,20 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
     return 'door_to_door';
   });
 
-  const deliveryOptions = getAvailableDeliveryOptions(settings, totalWeight).map((option) => (
-    option.method === 'door_to_door'
-      ? { ...option, fee: calculateDeliveryFee(tcsBillableWeight, option.ratePerKg) }
-      : option
-  ));
+  const deliveryOptions = getAvailableDeliveryOptions(settings, totalWeight).map((option) => {
+    if (option.method === 'self_pickup') return option;
+
+    const optionBillableWeight = isSinglePieceOrder
+      ? Math.max(totalWeight, 1)
+      : option.method === 'door_to_door'
+        ? tcsBillableWeight
+        : totalWeight;
+
+    return {
+      ...option,
+      fee: calculateDeliveryFee(optionBillableWeight, option.ratePerKg),
+    };
+  });
   const selectedDeliveryOption = deliveryOptions.find((o) => o.method === selectedDeliveryMethod) || deliveryOptions[0];
 
   const handleSelectDeliveryMethod = (m: DeliveryMethodType) => {
@@ -723,7 +730,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                                   </span>
                                 ) : (
                                   <span className="text-[10px] text-neutral-400 block font-mono">
-                                    {totalWeight.toFixed(2)} KG × {formatPrice(opt.ratePerKg)}
+                                    {(isSinglePieceOrder ? Math.max(totalWeight, 1) : (opt.method === 'door_to_door' ? tcsBillableWeight : totalWeight)).toFixed(2)} KG × {formatPrice(opt.ratePerKg)}
                                   </span>
                                 )}
                               </div>
@@ -849,7 +856,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                     </div>
                     <p className="text-[10px] leading-relaxed text-cyan-900">
                       {isSinglePieceOrder
-                        ? 'This order contains exactly one piece. The full parcel weight and full configured courier charge apply, whether glycerine is selected or not. No single-piece courier concession or free-shipping threshold applies. Self Pickup remains free.'
+                        ? 'This order contains exactly one piece. A minimum billable weight of 1.00 KG applies to Door-to-Door courier and Local Cargo, whether glycerine is selected or not. If the actual parcel is heavier than 1.00 KG, its actual weight is billed. No single-piece free-shipping threshold applies. Self Pickup remains free.'
                         : 'The 50% courier-weight concession applies only to eligible 2.5-inch gauges and 4-inch All SS / SS Brass gauges on door-to-door TCS when the parcel contains more than one piece and Without Glycerine is selected. It does not reduce product prices. Local Cargo is charged on full weight. Magnehelic gauges remain unchanged.'}
                     </p>
                     {!glycerineRequired && !isSinglePieceOrder && selectedDeliveryMethod === 'door_to_door' && (
@@ -860,8 +867,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                     )}
                     {isSinglePieceOrder && selectedDeliveryMethod !== 'self_pickup' && (
                       <div className="flex justify-between rounded-lg bg-white px-3 py-2 text-xs">
-                        <span className="text-neutral-600">Full billable parcel weight</span>
-                        <strong className="font-mono text-cyan-950">{totalWeight.toFixed(2)} KG</strong>
+                        <span className="text-neutral-600">Minimum billable parcel weight</span>
+                        <strong className="font-mono text-cyan-950">{Math.max(totalWeight, 1).toFixed(2)} KG</strong>
                       </div>
                     )}
                   </div>

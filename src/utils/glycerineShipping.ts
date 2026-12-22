@@ -89,10 +89,16 @@ export function getBillableShippingWeight(
     0,
   );
 
-  // A one-line, one-unit shipment always pays on its full actual parcel weight,
-  // regardless of glycerine selection or courier service.
-  if (isSinglePieceShipment(items)) {
+  // Self Pickup has no courier charge and does not need a minimum billable weight.
+  if (deliveryMethod === 'self_pickup') {
     return Math.round(actualWeight * 100) / 100;
+  }
+
+  // A single physical piece is billed at a minimum of 1.00 kg for either courier
+  // (Door-to-Door/TCS/Leopard) or Local Cargo, regardless of glycerine selection.
+  // If the actual parcel weighs more than 1.00 kg, bill the actual weight.
+  if (isSinglePieceShipment(items)) {
+    return Math.round(Math.max(actualWeight, 1) * 100) / 100;
   }
 
   // The glycerine concession is specific to door-to-door courier/TCS, not local cargo or pickup.
