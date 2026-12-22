@@ -144,22 +144,37 @@ export function subscribeToMonthlyWebsiteVisits(
 // Explicit opt-in only: this never reads an email address from a visitor's browser or Google account.
 export async function createMarketingLeadInFirestore(email: string): Promise<void> {
   const normalizedEmail = email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
     throw new Error('Please enter a valid email address.');
   }
+
+  const signedInUser = auth.currentUser;
+  if (!signedInUser) {
+    throw new Error('Please sign in to your Gauge House account before subscribing.');
+  }
+
   try {
-    await addDoc(collection(db, 'marketing_leads'), {
-      email: normalizedEmail,
+    await signedInUser.reload();
+    const verifiedUser = auth.currentUser;
+    const verifiedEmail = (verifiedUser?.email || '').trim().toLowerCase();
+    if (!verifiedUser || !verifiedUser.emailVerified || !verifiedEmail || verifiedEmail !== normalizedEmail) {
+      throw new Error('Please verify your signed-in account email first. Only your verified account email can be subscribed.');
+    }
+
+    await setDoc(doc(db, 'marketing_leads', verifiedUser.uid), {
+      uid: verifiedUser.uid,
+      email: verifiedEmail,
+      emailVerified: true,
       source: 'website_footer_opt_in',
       consentGiven: true,
       status: 'subscribed',
       createdAt: serverTimestamp(),
     });
   } catch (error) {
+    if (error instanceof Error && error.message.startsWith('Please ')) throw error;
     handleFirestoreError(error, OperationType.WRITE, 'marketing_leads');
   }
 }
-
 export function subscribeToMarketingLeads(
   onData: (leads: MarketingLead[]) => void,
   onError?: (error: unknown) => void,
@@ -586,14 +601,26 @@ export async function createOrderInFirestore(
       ? trustedSettings.billingProfiles?.parusEnterprises
       : trustedSettings.billingProfiles?.gaugeHouse;
 
+    const authenticatedEmail = (auth.currentUser?.email || orderData.customer?.email || '').trim().toLowerCase();
+    if (!customerUid || !auth.currentUser || auth.currentUser.uid !== customerUid || !authenticatedEmail) {
+      throw new Error('Please sign in with your customer account before placing an order.');
+    }
+
     const order: Order = cleanFirestoreData({
       ...orderData,
+      customer: {
+        ...orderData.customer,
+        email: authenticatedEmail,
+        userId: customerUid,
+        customerUid,
+        customerType: 'registered',
+      },
       id,
       orderId: id,
       orderNumber,
       paymentReference,
-      customerUid: customerUid || null,
-      customerEmail: (orderData.customer?.email || '').toLowerCase().trim(),
+      customerUid,
+      customerEmail: authenticatedEmail,
       customerName: (orderData.customer?.fullName || '').trim(),
       customerPhone: (orderData.customer?.phone || '').trim(),
       customerAddress: (orderData.customer?.address || '').trim(),
