@@ -153,6 +153,13 @@ export const sendCustomerWelcomeEmail = onDocumentCreated(
     const customer = event.data?.data();
     const email = normalizeEmail(customer?.email);
     if (!email || email === ADMIN_EMAIL || customer?.role === 'admin') return;
+
+    // Do not send account emails until the Firebase Auth address is verified.
+    const uid = String(event.params.uid || '').trim();
+    if (!uid) return;
+    const authUser = await auth.getUser(uid).catch(() => null);
+    if (!authUser?.emailVerified || normalizeEmail(authUser.email) !== email) return;
+
     const name = escapeHtml(customer?.name || 'Customer');
     const subject = 'Welcome to Gauge House';
     await sendEventEmailOnce(event.id, {
@@ -173,7 +180,12 @@ export const sendQuotationConfirmationEmail = onDocumentCreated(
   async (event) => {
     const quotation = event.data?.data();
     const email = normalizeEmail(quotation?.customerEmail);
-    if (!email) return;
+    const uid = String(quotation?.customerUid || '').trim();
+    if (!email || !uid) return; // Guest quotation requests remain available, but do not trigger email to unverified addresses.
+
+    const authUser = await auth.getUser(uid).catch(() => null);
+    if (!authUser?.emailVerified || normalizeEmail(authUser.email) !== email) return;
+
     const name = escapeHtml(quotation?.customerName || 'Customer');
     const reference = escapeHtml(quotation?.quotationNumber || event.params.quotationId);
     const subject = `Gauge House quotation request received — ${quotation?.quotationNumber || event.params.quotationId}`;
@@ -197,7 +209,12 @@ export const sendMarketingWelcomeEmail = onDocumentCreated(
   async (event) => {
     const lead = event.data?.data();
     const email = normalizeEmail(lead?.email);
-    if (!email || lead?.consentGiven !== true || lead?.status !== 'subscribed') return;
+    const uid = String(lead?.uid || '').trim();
+    if (!email || !uid || lead?.emailVerified !== true || lead?.consentGiven !== true || lead?.status !== 'subscribed') return;
+
+    const authUser = await auth.getUser(uid).catch(() => null);
+    if (!authUser?.emailVerified || normalizeEmail(authUser.email) !== email) return;
+
     await sendEventEmailOnce(event.id, {
       to: email,
       subject: 'You are subscribed to Gauge House updates',
