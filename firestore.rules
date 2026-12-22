@@ -38,10 +38,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Buying costs are private business data and can only be accessed by administrators.
     match /product_costs/{productId} {
       allow read, write: if isAuthorizedAdmin();
     }
+
     match /products/{productId} {
       allow read: if true;
       allow write: if isAuthorizedAdmin();
@@ -58,63 +58,187 @@ service cloud.firestore {
     }
 
     match /quotation_requests/{quotationId} {
+      // Guests may still request quotations, but only within a strict document schema.
+      // Confirmation emails are sent only when the supplied address belongs to a verified Firebase user.
       allow create: if isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly([
+          'id', 'quotationNumber', 'customerName', 'customerEmail', 'customerPhone',
+          'companyName', 'customerUid', 'items', 'subtotal', 'catalogSubtotal',
+          'bulkDiscountAmount', 'bulkDiscountRate', 'bulkDiscountLabel', 'gstIncluded',
+          'gstRate', 'gstAmount', 'total', 'billingEntity', 'glycerineRequired',
+          'billingBusinessName', 'billingAddress', 'billingNtn', 'billingPhones',
+          'billingEmail', 'paymentAccountId', 'paymentBankName', 'paymentAccountTitle',
+          'paymentAccountNumber', 'paymentIban', 'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasAll([
+          'id', 'quotationNumber', 'customerName', 'customerEmail', 'customerPhone',
+          'customerUid', 'items', 'subtotal', 'gstIncluded', 'gstRate', 'gstAmount',
+          'total', 'billingEntity', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.id == quotationId &&
         request.resource.data.quotationNumber is string &&
+        request.resource.data.quotationNumber.matches('^GH-Q-[0-9]{4}-[0-9]{6}$') &&
         request.resource.data.customerName is string &&
+        request.resource.data.customerName.size() >= 2 &&
+        request.resource.data.customerName.size() <= 120 &&
         request.resource.data.customerEmail is string &&
+        request.resource.data.customerEmail.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
         request.resource.data.customerPhone is string &&
+        request.resource.data.customerPhone.size() >= 6 &&
+        request.resource.data.customerPhone.size() <= 40 &&
+        request.resource.data.customerUid is string &&
+        (
+          request.resource.data.customerUid == '' ||
+          (isSignedIn() && request.resource.data.customerUid == request.auth.uid)
+        ) &&
         request.resource.data.items is list &&
+        request.resource.data.items.size() > 0 &&
+        request.resource.data.items.size() <= 50 &&
         request.resource.data.subtotal is number &&
+        request.resource.data.subtotal >= 0 &&
         request.resource.data.total is number &&
-        request.resource.data.status == 'new';
+        request.resource.data.total >= 0 &&
+        request.resource.data.gstIncluded is bool &&
+        request.resource.data.gstRate is number &&
+        (request.resource.data.gstRate == 0 || request.resource.data.gstRate == 18) &&
+        request.resource.data.gstAmount is number &&
+        request.resource.data.gstAmount >= 0 &&
+        request.resource.data.billingEntity in ['gauge_house', 'parus_enterprises'] &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.createdAt is string &&
+        request.resource.data.updatedAt is string &&
+        request.resource.data.notes is string &&
+        request.resource.data.notes.size() <= 1000 &&
+        (
+          request.resource.data.customerUid != '' ||
+          (
+            request.resource.data.billingBusinessName == '' &&
+            request.resource.data.billingAddress == '' &&
+            request.resource.data.billingNtn == '' &&
+            request.resource.data.billingEmail == '' &&
+            request.resource.data.paymentAccountId == '' &&
+            request.resource.data.paymentBankName == '' &&
+            request.resource.data.paymentAccountTitle == '' &&
+            request.resource.data.paymentAccountNumber == '' &&
+            request.resource.data.paymentIban == '' &&
+            request.resource.data.billingPhones.size() == 0
+          )
+        );
+
       allow read, update, delete: if isAuthorizedAdmin();
     }
 
     match /orders/{orderId} {
-      // Customers may place orders, but an already blocked account may not.
-      allow create: if isCustomerSessionAllowed() &&
-        request.resource.data.orderNumber is string &&
-        request.resource.data.total is number;
+      function isOrderOwner() {
+        return isSignedIn() && isCustomerSessionAllowed() && (
+          resource.data.customerUid == request.auth.uid ||
+          resource.data.customer.userId == request.auth.uid
+        );
+      }
 
-      // Admin can read all orders. Customers can read only their own order.
-      // Guest checkout supports exact-document lookup by the opaque order ID only;
-      // guests cannot list/query the orders collection.
-      allow get: if isAuthorizedAdmin() ||
-        resource.data.customerType == 'guest' ||
-        (isSignedIn() && (
-          request.auth.uid == resource.data.customerUid ||
-          request.auth.uid == resource.data.customer.userId
-        ));
+      // Orders may only be created by a signed-in customer for their own account.
+      allow create: if isSignedIn() &&
+        isCustomerSessionAllowed() &&
+        request.resource.data.id == orderId &&
+        request.resource.data.orderId == orderId &&
+        request.resource.data.orderNumber is string &&
+        request.resource.data.orderNumber.matches('^GH-[0-9]{4}-[0-9]{6}$') &&
+        request.resource.data.customerType == 'registered' &&
+        request.resource.data.customerUid == request.auth.uid &&
+        request.resource.data.customer is map &&
+        request.resource.data.customer.userId == request.auth.uid &&
+        request.resource.data.customer.email == request.auth.token.email &&
+        request.resource.data.customerEmail == request.auth.token.email &&
+        request.resource.data.items is list &&
+        request.resource.data.items.size() > 0 &&
+        request.resource.data.items.size() <= 50 &&
+        request.resource.data.subtotal is number &&
+        request.resource.data.subtotal >= 0 &&
+        request.resource.data.shipping is number &&
+        request.resource.data.shipping >= 0 &&
+        request.resource.data.gstAmount is number &&
+        request.resource.data.gstAmount >= 0 &&
+        request.resource.data.total is number &&
+        request.resource.data.total == request.resource.data.subtotal + request.resource.data.shipping + request.resource.data.gstAmount &&
+        request.resource.data.gstIncluded is bool &&
+        request.resource.data.gstRate is number &&
+        (
+          (request.resource.data.gstIncluded == true && request.resource.data.gstRate == 18) ||
+          (request.resource.data.gstIncluded == false && request.resource.data.gstRate == 0)
+        ) &&
+        request.resource.data.paymentMethod == 'bank_transfer' &&
+        request.resource.data.paymentStatus == 'payment_pending' &&
+        request.resource.data.orderStatus == 'payment_pending' &&
+        request.resource.data.status == 'payment_pending' &&
+        request.resource.data.selectedBankAccountId is string &&
+        request.resource.data.selectedBankAccountId.size() > 0 &&
+        exists(/databases/$(database)/documents/payment_accounts/$(request.resource.data.selectedBankAccountId)) &&
+        get(/databases/$(database)/documents/payment_accounts/$(request.resource.data.selectedBankAccountId)).data.active == true &&
+        (
+          (
+            request.resource.data.gstIncluded == true &&
+            get(/databases/$(database)/documents/payment_accounts/$(request.resource.data.selectedBankAccountId)).data.isGstAccount == true
+          ) ||
+          (
+            request.resource.data.gstIncluded == false &&
+            (
+              !('isGstAccount' in get(/databases/$(database)/documents/payment_accounts/$(request.resource.data.selectedBankAccountId)).data) ||
+              get(/databases/$(database)/documents/payment_accounts/$(request.resource.data.selectedBankAccountId)).data.isGstAccount == false
+            )
+          )
+        );
+
+      // Admin can read all orders. Customers can read only orders linked to their UID.
+      allow get: if isAuthorizedAdmin() || isOrderOwner();
       allow list: if isAuthorizedAdmin() ||
-        (isSignedIn() && request.auth.uid == resource.data.customer.userId);
+        (isSignedIn() && isCustomerSessionAllowed() &&
+          request.auth.uid == resource.data.customer.userId);
       allow delete: if isAuthorizedAdmin();
 
-      // Admin manages order status and verification. A customer/guest may only
-      // submit payment details against the exact order document they can access.
+      // Customers can only submit a payment notification for their own unpaid/rejected order.
+      // They cannot alter the payment reference, amount, invoice, order status or verification fields.
       allow update: if isAuthorizedAdmin() || (
-        isCustomerSessionAllowed() &&
-        (
-          resource.data.customerType == 'guest' ||
-          (isSignedIn() && (
-            request.auth.uid == resource.data.customerUid ||
-            request.auth.uid == resource.data.customer.userId
-          ))
-        ) &&
+        isOrderOwner() &&
+        resource.data.paymentStatus in ['payment_pending', 'rejected'] &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
           'paymentStatus',
           'transactionId',
-          'paidAmount',
-          'paymentProofUrl',
           'paymentSubmittedAt',
           'paymentNotes',
-          'paymentReference',
           'paymentChannel',
           'chequeNumber',
           'selectedBankAccountId',
           'selectedBankName',
           'updatedAt'
         ]) &&
-        request.resource.data.paymentStatus == 'pending_verification'
+        request.resource.data.paymentStatus == 'pending_verification' &&
+        request.resource.data.transactionId is string &&
+        request.resource.data.transactionId.size() <= 120 &&
+        request.resource.data.paymentSubmittedAt is string &&
+        request.resource.data.paymentNotes is string &&
+        request.resource.data.paymentNotes.size() <= 1000 &&
+        request.resource.data.paymentChannel in ['online_payment', 'cheque_deposit'] &&
+        request.resource.data.chequeNumber is string &&
+        request.resource.data.chequeNumber.size() <= 80 &&
+        request.resource.data.selectedBankAccountId is string &&
+        request.resource.data.selectedBankAccountId.size() > 0 &&
+        request.resource.data.selectedBankName is string &&
+        request.resource.data.selectedBankName.size() <= 120 &&
+        exists(/databases/$(database)/documents/payment_accounts/$(request.resource.data.selectedBankAccountId)) &&
+        get(/databases/$(database)/documents/payment_accounts/$(request.resource.data.selectedBankAccountId)).data.active == true &&
+        (
+          (
+            resource.data.gstIncluded == true &&
+            get(/databases/$(database)/documents/payment_accounts/$(request.resource.data.selectedBankAccountId)).data.isGstAccount == true
+          ) ||
+          (
+            resource.data.gstIncluded != true &&
+            (
+              !('isGstAccount' in get(/databases/$(database)/documents/payment_accounts/$(request.resource.data.selectedBankAccountId)).data) ||
+              get(/databases/$(database)/documents/payment_accounts/$(request.resource.data.selectedBankAccountId)).data.isGstAccount == false
+            )
+          )
+        )
       );
     }
 
@@ -155,17 +279,20 @@ service cloud.firestore {
       allow read, delete: if isAuthorizedAdmin();
     }
 
-    // Email marketing contacts are saved only after explicit consent.
+    // Marketing leads require a signed-in, email-verified account and the matching verified address.
     match /marketing_leads/{leadId} {
-      allow create: if isCustomerSessionAllowed() &&
+      allow create: if isSignedIn() &&
+        isCustomerSessionAllowed() &&
+        request.auth.token.email_verified == true &&
         request.resource.data.keys().hasOnly([
-          'email', 'source', 'consentGiven', 'status', 'createdAt'
+          'uid', 'email', 'emailVerified', 'source', 'consentGiven', 'status', 'createdAt'
         ]) &&
         request.resource.data.keys().hasAll([
-          'email', 'source', 'consentGiven', 'status', 'createdAt'
+          'uid', 'email', 'emailVerified', 'source', 'consentGiven', 'status', 'createdAt'
         ]) &&
-        request.resource.data.email is string &&
-        request.resource.data.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$') &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.email == request.auth.token.email &&
+        request.resource.data.emailVerified == true &&
         request.resource.data.source == 'website_footer_opt_in' &&
         request.resource.data.consentGiven == true &&
         request.resource.data.status == 'subscribed' &&
@@ -185,8 +312,6 @@ service cloud.firestore {
     }
 
     match /payment_accounts/{accountId} {
-      // Bank account numbers, IBANs and payment QR details are never public.
-      // Signed-in customers/admins may read; only admins may manage the records.
       allow read: if isSignedIn() && isCustomerSessionAllowed();
       allow write: if isAuthorizedAdmin();
     }
@@ -215,12 +340,11 @@ service cloud.firestore {
       allow write: if isAuthorizedAdmin();
     }
 
+    // Uploaded media metadata is managed by administrators only.
+    // Customer payment proof uploads are not used by the current checkout workflow.
     match /uploaded_media/{mediaId} {
-      // Payment proof media metadata can contain a private receipt URL or data URL.
-      // Keep normal catalogue media public while restricting payment proof records to admins.
       allow read: if isAuthorizedAdmin() || resource.data.folder != 'payment_proofs';
-      allow write: if isAuthorizedAdmin() ||
-        (isCustomerSessionAllowed() && request.resource.data.folder == 'payment_proofs');
+      allow write: if isAuthorizedAdmin();
     }
 
     match /admin_users/{uid} {
