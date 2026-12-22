@@ -156,8 +156,9 @@ export async function createMarketingLeadInFirestore(email: string): Promise<voi
   try {
     await signedInUser.reload();
     const verifiedUser = auth.currentUser;
-    const verifiedEmail = (verifiedUser?.email || '').trim().toLowerCase();
-    if (!verifiedUser || !verifiedUser.emailVerified || !verifiedEmail || verifiedEmail !== normalizedEmail) {
+    const verifiedEmail = (verifiedUser?.email || '').trim();
+    const normalizedVerifiedEmail = verifiedEmail.toLowerCase();
+    if (!verifiedUser || !verifiedUser.emailVerified || !verifiedEmail || normalizedVerifiedEmail !== normalizedEmail) {
       throw new Error('Please verify your signed-in account email first. Only your verified account email can be subscribed.');
     }
 
@@ -601,7 +602,7 @@ export async function createOrderInFirestore(
       ? trustedSettings.billingProfiles?.parusEnterprises
       : trustedSettings.billingProfiles?.gaugeHouse;
 
-    const authenticatedEmail = (auth.currentUser?.email || orderData.customer?.email || '').trim().toLowerCase();
+    const authenticatedEmail = (auth.currentUser?.email || orderData.customer?.email || '').trim();
     if (!customerUid || !auth.currentUser || auth.currentUser.uid !== customerUid || !authenticatedEmail) {
       throw new Error('Please sign in with your customer account before placing an order.');
     }
