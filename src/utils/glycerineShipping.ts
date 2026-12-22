@@ -66,6 +66,10 @@ export function isCartItemGlycerineShippingEligible(item: CartItem): boolean {
   );
 }
 
+export function isSinglePieceShipment(items: CartItem[]): boolean {
+  return items.length === 1 && Number(items[0]?.quantity) === 1;
+}
+
 export function getBillableShippingWeight(
   items: CartItem[],
   glycerineRequired: boolean,
@@ -76,7 +80,13 @@ export function getBillableShippingWeight(
     0,
   );
 
-  // The concession is specific to door-to-door courier/TCS, not local cargo or pickup.
+  // A one-line, one-unit shipment always pays on its full actual parcel weight,
+  // regardless of glycerine selection or courier service.
+  if (isSinglePieceShipment(items)) {
+    return Math.round(actualWeight * 100) / 100;
+  }
+
+  // The glycerine concession is specific to door-to-door courier/TCS, not local cargo or pickup.
   if (glycerineRequired || deliveryMethod !== 'door_to_door') {
     return Math.round(actualWeight * 100) / 100;
   }

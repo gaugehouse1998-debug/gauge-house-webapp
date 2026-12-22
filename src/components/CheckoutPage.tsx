@@ -24,7 +24,7 @@ import { useAuth } from '../context/AuthContext';
 import { createOrderInFirestore } from '../services/firestoreService';
 import { Order, CustomerInfo, PaymentMethod, DeliveryMethodType } from '../types';
 import { calculateCartTotalWeight, calculateDeliveryFee, getAvailableDeliveryOptions } from '../utils/delivery';
-import { getBillableShippingWeight, isCartItemGlycerineShippingEligible, isGlycerineShippingEligible } from '../utils/glycerineShipping';
+import { getBillableShippingWeight, isCartItemGlycerineShippingEligible, isGlycerineShippingEligible, isSinglePieceShipment } from '../utils/glycerineShipping';
 import { AdBanner } from './AdBanner';
 
 interface CheckoutPageProps {
@@ -126,6 +126,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
     };
   });
   const eligibleGlycerineItems = itemsWithGlycerineEligibility.filter(isCartItemGlycerineShippingEligible);
+  const isSinglePieceOrder = isSinglePieceShipment(items);
   const hasMagnehelicItems = items.some((item) => /magnehelic/i.test(item.productTitle));
   const tcsBillableWeight = getBillableShippingWeight(itemsWithGlycerineEligibility, glycerineRequired, 'door_to_door');
 
@@ -153,7 +154,8 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
     } catch {}
   };
 
-  const isFreeShipping = subtotal >= settings.freeShippingThreshold && settings.freeShippingThreshold > 0;
+  // Single-piece courier shipments always pay the complete parcel charge; the free-shipping threshold does not waive it.
+  const isFreeShipping = !isSinglePieceOrder && subtotal >= settings.freeShippingThreshold && settings.freeShippingThreshold > 0;
   const isPickupSelected = selectedDeliveryOption?.method === 'self_pickup';
   const shippingFee = items.length === 0 ? 0 : isPickupSelected ? 0 : isFreeShipping ? 0 : (selectedDeliveryOption?.fee ?? 0);
   const gstAmount = gstSelected ? Math.round(subtotal * 0.18) : 0;

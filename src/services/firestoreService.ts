@@ -37,7 +37,7 @@ import {
   SAMPLE_PRODUCTS
 } from '../data/defaults';
 import { calculateCartTotalWeight, calculateDeliveryFee } from '../utils/delivery';
-import { isGlycerineShippingEligible } from '../utils/glycerineShipping';
+import { isGlycerineShippingEligible, isSinglePieceShipment } from '../utils/glycerineShipping';
 import { getDeliveryDurationMs } from '../utils/orderTimeline';
 import { hashCustomerEmail } from '../utils/accountHash';
 
@@ -557,6 +557,7 @@ export async function createOrderInFirestore(
     );
 
     const trustedTotalWeightKg = calculateCartTotalWeight(validatedItems);
+    const isSinglePieceOrder = isSinglePieceShipment(validatedItems);
     const eligibleGaugeWeightKg = calculateCartTotalWeight(
       validatedItems.filter((item) => item.glycerineShippingEligible),
     );
@@ -565,7 +566,7 @@ export async function createOrderInFirestore(
     const isLocalCargo = orderData.deliveryMethod === 'local_cargo';
     const deliveryMethod: DeliveryMethodType = isSelfPickup ? 'self_pickup' : (isLocalCargo ? 'local_cargo' : 'door_to_door');
     const glycerineRequired = orderData.glycerineRequired !== false;
-    const appliesTcsWeightConcession = deliveryMethod === 'door_to_door' && !glycerineRequired;
+    const appliesTcsWeightConcession = !isSinglePieceOrder && deliveryMethod === 'door_to_door' && !glycerineRequired;
     const trustedBillableWeightKg = appliesTcsWeightConcession
       ? Math.round(Math.max(0, trustedTotalWeightKg - eligibleGaugeWeightKg * 0.5) * 100) / 100
       : trustedTotalWeightKg;
@@ -588,10 +589,12 @@ export async function createOrderInFirestore(
       trustedDeliveryTime = trustedSettings.doorToDoorDeliveryTime?.trim() || '2–3 Days';
     }
 
+    // Single-piece courier shipments pay the complete configured parcel charge, even above the free-shipping threshold.
     const isFreeShipping =
       isSelfPickup ||
-      (trustedSettings.freeShippingThreshold > 0 &&
-      orderData.subtotal >= trustedSettings.freeShippingThreshold);
+      (!isSinglePieceOrder &&
+        trustedSettings.freeShippingThreshold > 0 &&
+        orderData.subtotal >= trustedSettings.freeShippingThreshold);
 
     const trustedShippingFee = isSelfPickup ? 0 : (isFreeShipping ? 0 : calculateDeliveryFee(trustedBillableWeightKg, trustedRatePerKg));
     const gstRate = gstIncluded ? 18 : 0;
