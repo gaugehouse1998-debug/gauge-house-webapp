@@ -128,7 +128,9 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   const eligibleGlycerineItems = itemsWithGlycerineEligibility.filter(isCartItemGlycerineShippingEligible);
   const isSinglePieceOrder = isSinglePieceShipment(items);
   const hasMagnehelicItems = items.some((item) => /magnehelic/i.test(item.productTitle));
-  const tcsBillableWeight = getBillableShippingWeight(itemsWithGlycerineEligibility, glycerineRequired, 'door_to_door');
+  const tcsBillableWeight = isSinglePieceOrder
+    ? totalWeight
+    : getBillableShippingWeight(itemsWithGlycerineEligibility, glycerineRequired, 'door_to_door');
 
   const [selectedDeliveryMethod, setSelectedDeliveryMethod] = useState<DeliveryMethodType>(() => {
     try {
@@ -842,16 +844,24 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                       </label>
                       <label className={`flex items-start gap-2 rounded-lg border p-3 cursor-pointer ${!glycerineRequired ? 'border-cyan-500 bg-white' : 'border-cyan-100 bg-white/70'}`}>
                         <input type="radio" name="glycerinePreference" checked={!glycerineRequired} onChange={() => setGlycerineRequired(false)} className="mt-0.5 accent-cyan-700" />
-                        <span><strong className="block text-xs text-neutral-900">Without glycerine</strong><span className="text-[10px] text-neutral-600">Eligible gauge weight is billed at 50% for TCS</span></span>
+                        <span><strong className="block text-xs text-neutral-900">Without glycerine</strong><span className="text-[10px] text-neutral-600">{isSinglePieceOrder ? 'Single-piece parcel: full courier weight is billed' : 'Eligible gauge weight is billed at 50% for qualifying multi-piece TCS orders'}</span></span>
                       </label>
                     </div>
                     <p className="text-[10px] leading-relaxed text-cyan-900">
-                      The 50% courier-weight concession applies only to 2.5-inch gauges and 4-inch All SS / SS Brass gauges on door-to-door TCS. It does not reduce product prices. Magnehelic gauges remain unchanged.
+                      {isSinglePieceOrder
+                        ? 'This order contains exactly one piece. The full parcel weight and full configured courier charge apply, whether glycerine is selected or not. No single-piece courier concession or free-shipping threshold applies. Self Pickup remains free.'
+                        : 'The 50% courier-weight concession applies only to eligible 2.5-inch gauges and 4-inch All SS / SS Brass gauges on door-to-door TCS when the parcel contains more than one piece and Without Glycerine is selected. It does not reduce product prices. Local Cargo is charged on full weight. Magnehelic gauges remain unchanged.'}
                     </p>
-                    {!glycerineRequired && selectedDeliveryMethod === 'door_to_door' && (
+                    {!glycerineRequired && !isSinglePieceOrder && selectedDeliveryMethod === 'door_to_door' && (
                       <div className="flex justify-between rounded-lg bg-white px-3 py-2 text-xs">
                         <span className="text-neutral-600">Adjusted TCS billable weight</span>
                         <strong className="font-mono text-cyan-950">{tcsBillableWeight.toFixed(2)} KG</strong>
+                      </div>
+                    )}
+                    {isSinglePieceOrder && selectedDeliveryMethod !== 'self_pickup' && (
+                      <div className="flex justify-between rounded-lg bg-white px-3 py-2 text-xs">
+                        <span className="text-neutral-600">Full billable parcel weight</span>
+                        <strong className="font-mono text-cyan-950">{totalWeight.toFixed(2)} KG</strong>
                       </div>
                     )}
                   </div>

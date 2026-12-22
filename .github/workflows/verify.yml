@@ -31,6 +31,9 @@ jobs:
       - name: TypeScript type check
         run: npm run lint
 
+      - name: Verify single-piece shipping rule
+        run: npm run test:shipping
+
       - name: Validate Cloud Functions JavaScript syntax
         run: node --check functions/index.js
 

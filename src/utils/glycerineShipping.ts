@@ -67,7 +67,16 @@ export function isCartItemGlycerineShippingEligible(item: CartItem): boolean {
 }
 
 export function isSinglePieceShipment(items: CartItem[]): boolean {
-  return items.length === 1 && Number(items[0]?.quantity) === 1;
+  if (!Array.isArray(items) || items.length === 0) return false;
+
+  // Cart quantities can be restored from persisted browser state; normalize them
+  // and classify by the total number of physical units in the parcel.
+  const totalPieces = items.reduce((sum, item) => {
+    const quantity = Number(item?.quantity ?? 0);
+    return sum + (Number.isFinite(quantity) && quantity > 0 ? quantity : 0);
+  }, 0);
+
+  return Math.abs(totalPieces - 1) < 1e-9;
 }
 
 export function getBillableShippingWeight(
