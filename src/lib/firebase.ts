@@ -2,9 +2,24 @@ import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore, doc, getDocFromServer, Firestore } from 'firebase/firestore';
 import { getStorage, FirebaseStorage } from 'firebase/storage';
+import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
+
+// App Check activates once a reCAPTCHA v3 site key is configured in Firebase Console
+// and firebase-applet-config.json. It intentionally stays off while the key is blank.
+const appCheckSiteKey = String((firebaseConfig as any).recaptchaSiteKey || '').trim();
+if (appCheckSiteKey) {
+  try {
+    initializeAppCheck(app, {
+      provider: new ReCaptchaV3Provider(appCheckSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    });
+  } catch (error) {
+    console.warn('Firebase App Check initialization note:', error);
+  }
+}
 
 // Initialize Firestore using canonical skill configuration
 // Avoid experimentalForceLongPolling which causes connection exhaustion (code=unavailable)
