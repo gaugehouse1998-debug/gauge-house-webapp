@@ -1,6 +1,9 @@
 name: Verify Gauge House Pull Request
 
 on:
+  push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
