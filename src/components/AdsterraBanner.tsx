@@ -1,17 +1,22 @@
 import React, { useEffect, useRef } from 'react';
 
-const DESKTOP_AD = {
-  key: '43df53ef9c9a26c6362639a55a9e409d',
-  width: 728,
-  height: 90,
-};
+const AD_UNITS = {
+  content: {
+    desktop: { key: '43df53ef9c9a26c6362639a55a9e409d', width: 728, height: 90 },
+    mobile: { key: '0e6b84d0d1657077656421b1079c9274', width: 320, height: 50 },
+  },
+  // Add unique Adsterra zone keys here after creating the new banner units.
+  header: {
+    desktop: { key: '', width: 728, height: 90 },
+    mobile: { key: '', width: 320, height: 50 },
+  },
+  footer: {
+    desktop: { key: '', width: 728, height: 90 },
+    mobile: { key: '', width: 320, height: 50 },
+  },
+} as const;
 
-const MOBILE_AD = {
-  key: '0e6b84d0d1657077656421b1079c9274',
-  width: 320,
-  height: 50,
-};
-
+type AdsterraPlacement = keyof typeof AD_UNITS;
 const AD_SCRIPT_BASE = 'https://bauval.org/22/';
 
 declare global {
@@ -28,22 +33,24 @@ declare global {
 
 interface AdsterraBannerProps {
   className?: string;
+  placement?: AdsterraPlacement;
 }
 
 /**
- * Responsive Adsterra placement:
- * - 728x90 desktop unit at viewport widths >= 1024px
- * - 320x50 mobile/tablet unit below 1024px
- *
- * The publisher's two script snippets are loaded in order for each slot.
- * Only one size is requested at a time.
+ * Existing in-content banner stays active. Header/footer slots stay collapsed
+ * until their own unique desktop and mobile Adsterra zone keys are configured.
  */
-export const AdsterraBanner: React.FC<AdsterraBannerProps> = ({ className = '' }) => {
+export const AdsterraBanner: React.FC<AdsterraBannerProps> = ({
+  className = '',
+  placement = 'content',
+}) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const placementUnits = AD_UNITS[placement];
+  const hasConfiguredUnit = Boolean(placementUnits.desktop.key || placementUnits.mobile.key);
 
   useEffect(() => {
     const container = containerRef.current;
-    if (!container) return;
+    if (!container || !hasConfiguredUnit) return;
 
     const desktopQuery = window.matchMedia('(min-width: 1024px)');
     let configScript: HTMLScriptElement | null = null;
@@ -59,8 +66,15 @@ export const AdsterraBanner: React.FC<AdsterraBannerProps> = ({ className = '' }
 
     const loadAd = () => {
       if (configScript || adScript) return;
+      const unit = desktopQuery.matches ? placementUnits.desktop : placementUnits.mobile;
 
-      const unit = desktopQuery.matches ? DESKTOP_AD : MOBILE_AD;
+      if (!unit.key) {
+        container.style.width = '0px';
+        container.style.height = '0px';
+        container.style.minHeight = '0px';
+        return;
+      }
+
       const options = {
         key: unit.key,
         format: 'iframe' as const,
@@ -69,7 +83,6 @@ export const AdsterraBanner: React.FC<AdsterraBannerProps> = ({ className = '' }
         params: {},
       };
 
-      // Adsterra reads the global options immediately before its unit script.
       window.atOptions = options;
       container.style.width = `${unit.width}px`;
       container.style.height = `${unit.height}px`;
@@ -83,8 +96,6 @@ export const AdsterraBanner: React.FC<AdsterraBannerProps> = ({ className = '' }
       adScript.type = 'text/javascript';
       adScript.setAttribute('data-cfasync', 'false');
       adScript.src = `${AD_SCRIPT_BASE}${unit.key}`;
-      // Preserve the required options-script -> ad-script execution order
-      // when several banner placements exist on the same page.
       adScript.async = false;
 
       container.append(configScript, adScript);
@@ -102,14 +113,12 @@ export const AdsterraBanner: React.FC<AdsterraBannerProps> = ({ className = '' }
       desktopQuery.removeEventListener('change', handleBreakpointChange);
       unloadAd();
     };
-  }, []);
+  }, [hasConfiguredUnit, placement, placementUnits]);
+
+  if (!hasConfiguredUnit) return null;
 
   return (
-    <div
-      className={`flex w-full justify-center overflow-hidden ${className}`}
-      role="complementary"
-      aria-label="Advertisement"
-    >
+    <div className={`flex w-full justify-center overflow-hidden ${className}`} role="complementary" aria-label="Advertisement">
       <div
         ref={containerRef}
         className="mx-auto flex max-w-full items-center justify-center overflow-hidden"
