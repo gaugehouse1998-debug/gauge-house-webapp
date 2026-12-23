@@ -353,8 +353,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
           </span>
         </div>
 
-        {/* Top Responsive Ad Banner */}
-
         <div className="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-neutral-200 bg-white p-3 sm:p-4">
           <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-700 sm:text-xs">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100">1</span>
