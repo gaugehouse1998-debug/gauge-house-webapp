@@ -32,6 +32,7 @@ interface StoreContextType {
   activePaymentAccounts: PaymentAccount[];
   defaultPaymentAccount?: PaymentAccount;
   settings: StoreSettings;
+  settingsLoaded: boolean;
   loading: boolean;
   publishedProducts: Product[];
   activeCategories: Category[];
@@ -115,6 +116,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [banners, setBanners] = useState<Banner[]>(INITIAL_BANNERS);
   const [paymentAccounts, setPaymentAccounts] = useState<PaymentAccount[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [loadingCategories, setLoadingCategories] = useState(false);
 
@@ -173,8 +175,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const unsubSettings = subscribeToSettings(
       (data) => {
         setSettings(data);
+        setSettingsLoaded(true);
       },
       (err) => {
+        setSettingsLoaded(true);
         console.warn('Settings subscription note:', err);
       }
     );
@@ -235,6 +239,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         activePaymentAccounts,
         defaultPaymentAccount,
         settings,
+        settingsLoaded,
         loading,
         publishedProducts,
         activeCategories,
