@@ -13,13 +13,13 @@ export const DEFAULT_STORE_SETTINGS: StoreSettings = {
   ],
   currency: "PKR",
   currencySymbol: "Rs.",
-  shippingFlatRate: 450,
-  freeShippingThreshold: 20000,
+  shippingFlatRate: 650,
+  freeShippingThreshold: 0,
   whatsappNumber: "923354499186",
   // Door-to-Door / Courier Delivery Settings
   doorToDoorEnabled: true,
   doorToDoorName: "TCS",
-  doorToDoorRatePerKg: 500,
+  doorToDoorRatePerKg: 650,
   doorToDoorDeliveryTime: "2–3 Days",
   // Local Cargo Delivery Settings
   localCargoEnabled: true,
@@ -62,14 +62,6 @@ export const OFFICIAL_CATEGORIES = [
     active: true
   },
   {
-    name: "Pressure Transmitters",
-    slug: "pressure-transmitters",
-    description: "4-20mA and 0-10V analog/digital pressure transducers and transmitters for process automation.",
-    image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=600&q=80",
-    displayOrder: 3,
-    active: true
-  },
-  {
     name: "WIKA",
     slug: "wika",
     description: "Authentic German WIKA pressure, temperature, and calibration instruments.",
@@ -101,14 +93,6 @@ export const OFFICIAL_CATEGORIES = [
     displayOrder: 7,
     active: true
   },
-  {
-    name: "Other Products",
-    slug: "other-products",
-    description: "Flow meters, level switches, diaphragms, calibration hand pumps and accessories.",
-    image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=600&q=80",
-    displayOrder: 8,
-    active: true
-  }
 ];
 
 export const DEFAULT_BANNERS = [
@@ -122,7 +106,7 @@ export const DEFAULT_BANNERS = [
     displayOrder: 1
   },
   {
-    title: "Authorized WIKA & Industrial Gauges",
+    title: "WIKA Instruments & Industrial Gauges",
     subtitle: "Complete range of pressure, vacuum, temperature and differential instruments.",
     buttonText: "View Pressure Gauges",
     destination: "/category/pressure-gauges",
