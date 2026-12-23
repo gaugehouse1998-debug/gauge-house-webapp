@@ -30,6 +30,7 @@ import { AnalyticsConsentBanner } from './components/AnalyticsConsentBanner';
 import { FloatingCategoryNavigator } from './components/FloatingCategoryNavigator';
 import { AppDownloadPopup } from './components/AppDownloadPopup';
 import { AdsterraBanner } from './components/AdsterraBanner';
+import { AdsterraSideRails } from './components/AdsterraSideRails';
 
 const SHIPPING_POLICY_VERSION = 'gh-shipping-policy-v1-2026-12-23';
 
@@ -545,6 +546,9 @@ function MainApp() {
           onOpenSearch={() => setSearchOpen(true)}
         />
       )}
+
+      {/* New vertical Adsterra units stay in desktop side rails, outside the content width. */}
+      {isAdEligibleRoute && <AdsterraSideRails />}
 
       {/* Distinct banner placement below navigation, separate from menu links. */}
       {isAdEligibleRoute && <AdsterraBanner placement="header" className="bg-neutral-50 py-1" />}
