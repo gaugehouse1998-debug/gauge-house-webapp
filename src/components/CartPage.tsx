@@ -64,7 +64,6 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
   return (
     <div className="bg-neutral-50 min-h-screen py-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Top Responsive Ad Banner */}
   
         <div className="flex items-center justify-between mb-8">
           <div>
