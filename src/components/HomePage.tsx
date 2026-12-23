@@ -20,7 +20,7 @@ import { useStore } from '../context/StoreContext';
 import { ProductCard } from './ProductCard';
 import { SEOHead } from './SEOHead';
 import { SEOLink } from './SEOLink';
-import { generateLocalBusinessSchema, generateFAQSchema, BASE_URL } from '../utils/seo';
+import { generateLocalBusinessSchema, generateFAQSchema, getStorefrontCategories, BASE_URL } from '../utils/seo';
 import { INDUSTRIAL_GUIDES } from '../data/guidesData';
 import { AdsterraBanner } from './AdsterraBanner';
 import { ScrollBased3DShowcase } from './ScrollBased3DShowcase';
@@ -31,6 +31,7 @@ interface HomePageProps {
 
 export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   const { publishedProducts, featuredProducts, activeCategories, activeBanners, settings, formatPrice } = useStore();
+  const storefrontCategories = useMemo(() => getStorefrontCategories(activeCategories, publishedProducts), [activeCategories, publishedProducts]);
   const [currentBannerIdx, setCurrentBannerIdx] = useState(0);
 
   // Auto-advance banner every 6 seconds if multiple banners exist
@@ -169,11 +170,6 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         canonicalPath="/"
         jsonLd={homeSchemas}
       />
-
-      {/* Website Top Responsive Advertisement */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <AdsterraBanner />
-      </div>
 
       {/* Focused, scroll-driven 4-inch instrument showcase */}
       <ScrollBased3DShowcase
@@ -376,7 +372,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {activeCategories.map((cat) => (
+            {storefrontCategories.map((cat) => (
               <SEOLink
                 key={cat.id}
                 to={`/category/${cat.slug}`}

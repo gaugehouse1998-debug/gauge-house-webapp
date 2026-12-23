@@ -305,5 +305,6 @@ export interface StoreSettings {
   localCargoRatePerKg: number;
   localCargoDeliveryTime: string;
   billingProfiles?: BusinessBillingProfiles;
+  shippingPolicyVersion?: string;
   updatedAt?: string;
 }

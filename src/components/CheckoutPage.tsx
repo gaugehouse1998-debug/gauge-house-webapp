@@ -25,7 +25,6 @@ import { createOrderInFirestore } from '../services/firestoreService';
 import { Order, CustomerInfo, PaymentMethod, DeliveryMethodType } from '../types';
 import { calculateCartTotalWeight, calculateDeliveryFee, getAvailableDeliveryOptions } from '../utils/delivery';
 import { getBillableShippingWeight, isCartItemGlycerineShippingEligible, isGlycerineShippingEligible, isSinglePieceShipment } from '../utils/glycerineShipping';
-import { AdBanner } from './AdBanner';
 
 interface CheckoutPageProps {
   navigate: (route: string) => void;
@@ -353,9 +352,6 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
             Direct Industrial Order Dispatch
           </span>
         </div>
-
-        {/* Top Responsive Ad Banner */}
-        <AdBanner slotKey="checkoutTop" className="mb-6" />
 
         <div className="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-neutral-200 bg-white p-3 sm:p-4">
           <div className="flex items-center gap-2 text-[10px] font-bold text-emerald-700 sm:text-xs">

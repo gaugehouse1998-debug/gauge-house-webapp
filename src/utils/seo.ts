@@ -73,6 +73,38 @@ export function slugify(text: string): string {
 }
 
 /**
+ * Keep public category navigation grounded in the real published catalogue.
+ * Match stable category IDs first, then normalized names and slugs.
+ * Magnehelic/Megnahelic spelling variants belong to the same category family.
+ */
+export function productBelongsToCategory(product: Product, category: Category): boolean {
+  if (product.categoryId && category.id && String(product.categoryId) === String(category.id)) {
+    return true;
+  }
+
+  const productName = String(product.category || '').trim().toLowerCase();
+  const categoryName = String(category.name || '').trim().toLowerCase();
+  if (productName && productName === categoryName) return true;
+
+  const productSlug = slugify(product.category || '');
+  const categorySlug = slugify(category.slug || category.name || '');
+  if (productSlug && productSlug === categorySlug) return true;
+
+  const isMagnehelicFamily = (value: string) => /magnehelic|megnahelic/.test(slugify(value));
+  return isMagnehelicFamily(product.category || '') && isMagnehelicFamily(`${category.name} ${category.slug}`);
+}
+
+export function getStorefrontCategories(categories: Category[], products: Product[]): Category[] {
+  return categories
+    .filter((category) => category.active !== false)
+    .filter((category) => products.some((product) =>
+      product.published !== false &&
+      product.isSample !== true &&
+      productBelongsToCategory(product, category),
+    ));
+}
+
+/**
  * Generates dynamic SEO metadata for any catalog product
  */
 export function generateProductSEO(product: Product) {

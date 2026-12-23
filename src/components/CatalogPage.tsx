@@ -20,7 +20,7 @@ import { useStore } from '../context/StoreContext';
 import { ProductCard } from './ProductCard';
 import { SEOHead } from './SEOHead';
 import { SEOLink } from './SEOLink';
-import { generateBreadcrumbSchema, generateFAQSchema, slugify, BASE_URL } from '../utils/seo';
+import { generateBreadcrumbSchema, generateFAQSchema, getStorefrontCategories, productBelongsToCategory, slugify, BASE_URL } from '../utils/seo';
 import { AdsterraBanner } from './AdsterraBanner';
 
 interface CatalogPageProps {
@@ -35,11 +35,12 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   initialSearchQuery = '',
 }) => {
   const { publishedProducts, activeCategories, formatPrice } = useStore();
+  const storefrontCategories = useMemo(() => getStorefrontCategories(activeCategories, publishedProducts), [activeCategories, publishedProducts]);
 
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
   const [selectedCategory, setSelectedCategory] = useState<string>(() => {
-    if (initialCategorySlug && activeCategories.length > 0) {
-      const match = activeCategories.find((c) => c.slug === initialCategorySlug);
+    if (initialCategorySlug && storefrontCategories.length > 0) {
+      const match = storefrontCategories.find((c) => c.slug === initialCategorySlug);
       return match ? match.name : 'all';
     }
     return 'all';
@@ -49,17 +50,17 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const [sortBy, setSortBy] = useState<'newest' | 'price-asc' | 'price-desc' | 'name-asc'>('newest');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  // Synchronize category selection when URL route or activeCategories load
+  // Synchronize category selection when URL route or storefrontCategories load
   useEffect(() => {
     if (initialCategorySlug) {
-      const match = activeCategories.find((c) => c.slug === initialCategorySlug);
+      const match = storefrontCategories.find((c) => c.slug === initialCategorySlug);
       if (match) {
         setSelectedCategory(match.name);
       }
     } else {
       setSelectedCategory('all');
     }
-  }, [initialCategorySlug, activeCategories]);
+  }, [initialCategorySlug, storefrontCategories]);
 
   // Handle selecting a category cleanly
   const handleSelectCategory = (catName: string, catSlug?: string) => {
@@ -69,7 +70,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     } else if (catSlug) {
       navigate(`/category/${catSlug}`);
     } else {
-      const match = activeCategories.find((c) => c.name === catName);
+      const match = storefrontCategories.find((c) => c.name === catName);
       if (match) {
         navigate(`/category/${match.slug}`);
       } else {
@@ -91,8 +92,11 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const filteredProducts = useMemo(() => {
     return publishedProducts.filter((p) => {
       // Category filter
-      if (selectedCategory !== 'all' && p.category !== selectedCategory) {
-        return false;
+      if (selectedCategory !== 'all') {
+        const categoryToFilter = storefrontCategories.find((category) => category.name === selectedCategory);
+        if (categoryToFilter ? !productBelongsToCategory(p, categoryToFilter) : p.category !== selectedCategory) {
+          return false;
+        }
       }
 
       // Brand filter
@@ -140,7 +144,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       // default newest
       return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
     });
-  }, [publishedProducts, selectedCategory, selectedBrand, inStockOnly, searchQuery, sortBy]);
+  }, [publishedProducts, storefrontCategories, selectedCategory, selectedBrand, inStockOnly, searchQuery, sortBy]);
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -159,8 +163,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   // Active category object and SEO data
   const currentCategoryObj = useMemo(() => {
     if (selectedCategory === 'all') return null;
-    return activeCategories.find((c) => c.name === selectedCategory) || null;
-  }, [selectedCategory, activeCategories]);
+    return storefrontCategories.find((c) => c.name === selectedCategory) || null;
+  }, [selectedCategory, storefrontCategories]);
 
   const activeCategorySlug = currentCategoryObj?.slug || slugify(selectedCategory);
 
@@ -254,7 +258,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Responsive Ad Banner */}
-        {filteredProducts.length <= 6 && <AdsterraBanner className="mb-4" />}
+        {filteredProducts.length < 6 && <AdsterraBanner className="mb-4" />}
 
         {/* Header Title & Breadcrumb */}
         <div className="mb-5">
@@ -307,7 +311,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                 Browse Categories
               </h2>
               <span className="text-[11px] font-semibold bg-neutral-100 text-neutral-600 px-2 py-0.5 rounded-full">
-                {activeCategories.length}
+                {storefrontCategories.length}
               </span>
             </div>
 
@@ -346,9 +350,9 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             </button>
 
             {/* Dynamic categories from Firestore */}
-            {activeCategories.map((cat) => {
+            {storefrontCategories.map((cat) => {
               const isSelected = selectedCategory === cat.name;
-              const count = publishedProducts.filter((p) => p.category === cat.name).length;
+              const count = publishedProducts.filter((p) => productBelongsToCategory(p, cat)).length;
               return (
                 <button
                   key={cat.id}
@@ -373,7 +377,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               );
             })}
 
-            {activeCategories.length === 0 && (
+            {storefrontCategories.length === 0 && (
               <span className="text-xs text-neutral-400 py-1.5 px-2">
                 No categories available in database.
               </span>
@@ -509,8 +513,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                     <span className="text-[11px] text-neutral-400">({publishedProducts.length})</span>
                   </button>
 
-                  {activeCategories.map((cat) => {
-                    const count = publishedProducts.filter((p) => p.category === cat.name).length;
+                  {storefrontCategories.map((cat) => {
+                    const count = publishedProducts.filter((p) => productBelongsToCategory(p, cat)).length;
                     return (
                       <button
                         key={cat.id}
@@ -724,7 +728,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
                   >
                     All Categories
                   </button>
-                  {activeCategories.map((cat) => (
+                  {storefrontCategories.map((cat) => (
                     <button
                       key={cat.id}
                       onClick={() => {

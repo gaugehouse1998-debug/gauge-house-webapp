@@ -588,7 +588,7 @@ export async function createOrderInFirestore(
       trustedServiceName = trustedSettings.localCargoName?.trim() || 'Local Cargo';
       trustedDeliveryTime = trustedSettings.localCargoDeliveryTime?.trim() || '2–5 Days';
     } else {
-      trustedRatePerKg = Number(trustedSettings.doorToDoorRatePerKg) > 0 ? Number(trustedSettings.doorToDoorRatePerKg) : 500;
+      trustedRatePerKg = Number(trustedSettings.doorToDoorRatePerKg) > 0 ? Number(trustedSettings.doorToDoorRatePerKg) : 650;
       trustedServiceName = trustedSettings.doorToDoorName?.trim() || 'TCS';
       trustedDeliveryTime = trustedSettings.doorToDoorDeliveryTime?.trim() || '2–3 Days';
     }

@@ -295,7 +295,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         ...prev,
         doorToDoorEnabled: prev.doorToDoorEnabled ?? settings.doorToDoorEnabled ?? true,
         doorToDoorName: prev.doorToDoorName || settings.doorToDoorName || 'TCS',
-        doorToDoorRatePerKg: prev.doorToDoorRatePerKg || settings.doorToDoorRatePerKg || 500,
+        doorToDoorRatePerKg: prev.doorToDoorRatePerKg || settings.doorToDoorRatePerKg || 650,
         doorToDoorDeliveryTime: prev.doorToDoorDeliveryTime || settings.doorToDoorDeliveryTime || '2–3 Days',
         localCargoEnabled: prev.localCargoEnabled ?? settings.localCargoEnabled ?? true,
         localCargoName: prev.localCargoName || settings.localCargoName || 'Local Cargo',
@@ -1136,7 +1136,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         ...settingsForm,
         doorToDoorEnabled: settingsForm.doorToDoorEnabled !== false,
         doorToDoorName: settingsForm.doorToDoorName?.trim() || 'TCS',
-        doorToDoorRatePerKg: Number(settingsForm.doorToDoorRatePerKg) > 0 ? Number(settingsForm.doorToDoorRatePerKg) : 500,
+        doorToDoorRatePerKg: Number(settingsForm.doorToDoorRatePerKg) > 0 ? Number(settingsForm.doorToDoorRatePerKg) : 650,
         doorToDoorDeliveryTime: settingsForm.doorToDoorDeliveryTime?.trim() || '2–3 Days',
         localCargoEnabled: settingsForm.localCargoEnabled !== false,
         localCargoName: settingsForm.localCargoName?.trim() || 'Local Cargo',
@@ -2218,11 +2218,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                             type="number"
                             min="0"
                             step="1"
-                            value={settingsForm.doorToDoorRatePerKg ?? 500}
+                            value={settingsForm.doorToDoorRatePerKg ?? 650}
                             onChange={(e) =>
                               setSettingsForm({ ...settingsForm, doorToDoorRatePerKg: Number(e.target.value) })
                             }
-                            placeholder="500"
+                            placeholder="650"
                             className="w-full px-3 py-2 text-xs bg-white border border-neutral-300 rounded-lg font-semibold"
                           />
                         </div>

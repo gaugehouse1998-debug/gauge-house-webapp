@@ -25,13 +25,16 @@ import { SearchModal } from './components/SearchModal';
 import { QuickViewModal } from './components/QuickViewModal';
 import { GoogleReviewNudge } from './components/GoogleReviewNudge';
 import { Product, Order } from './types';
-import { recordWebsitePageView, recordWebsiteLivePresence, seedDefaultCategories } from './services/firestoreService';
+import { recordWebsitePageView, recordWebsiteLivePresence, seedDefaultCategories, saveStoreSettingsInFirestore } from './services/firestoreService';
 import { AnalyticsConsentBanner } from './components/AnalyticsConsentBanner';
 import { FloatingCategoryNavigator } from './components/FloatingCategoryNavigator';
 import { AppDownloadPopup } from './components/AppDownloadPopup';
+import { AdsterraBanner } from './components/AdsterraBanner';
+
+const SHIPPING_POLICY_VERSION = 'gh-shipping-policy-v1-2026-12-23';
 
 function MainApp() {
-  const { publishedProducts, categories, loading } = useStore();
+  const { publishedProducts, categories, loading, settings, settingsLoaded } = useStore();
   const { user, isAdmin, loading: authLoading } = useAuth();
   const [analyticsConsent, setAnalyticsConsent] = useState<'unset' | 'accepted' | 'rejected'>(() => {
     try {
@@ -43,6 +46,24 @@ function MainApp() {
   });
   const analyticsSessionId = useRef('');
   const lastTrackedRoute = useRef('');
+  const shippingMigrationStarted = useRef(false);
+
+  // Persist the approved delivery policy once after the administrator's settings load.
+  useEffect(() => {
+    if (!isAdmin || authLoading || !settingsLoaded || shippingMigrationStarted.current) return;
+    if (settings.shippingPolicyVersion === SHIPPING_POLICY_VERSION) return;
+
+    shippingMigrationStarted.current = true;
+    saveStoreSettingsInFirestore({
+      shippingFlatRate: 650,
+      freeShippingThreshold: 0,
+      doorToDoorRatePerKg: 650,
+      localCargoRatePerKg: 300,
+      shippingPolicyVersion: SHIPPING_POLICY_VERSION,
+    }).catch((error) => {
+      console.error('Gauge House shipping settings migration failed:', error);
+    });
+  }, [isAdmin, authLoading, settingsLoaded, settings.shippingPolicyVersion]);
 
   const chooseAnalyticsConsent = (choice: 'accepted' | 'rejected') => {
     try {
@@ -508,6 +529,8 @@ function MainApp() {
   };
 
   const isAdminRoute = currentRoute === '/admin' || currentRoute.startsWith('/admin/');
+  const adFreeRoutePrefixes = ['/cart', '/checkout', '/account', '/request-quotation', '/quotation-request', '/order-confirmation', '/privacy-policy', '/socials'];
+  const isAdEligibleRoute = !isAdminRoute && !adFreeRoutePrefixes.some((route) => currentRoute === route || currentRoute.startsWith(`${route}/`));
   const isAppPopupDisabled =
     isAdminRoute ||
     ['/cart', '/checkout', '/account', '/request-quotation', '/quotation-request', '/order-confirmation', '/socials'].includes(currentRoute);
@@ -523,6 +546,9 @@ function MainApp() {
         />
       )}
 
+      {/* Distinct banner placement below navigation, separate from menu links. */}
+      {isAdEligibleRoute && <AdsterraBanner placement="header" className="bg-neutral-50 py-1" />}
+
       {/* Main Page View */}
       <main className="flex-1">
         {renderRouteContent()}
@@ -531,6 +557,9 @@ function MainApp() {
       {!isAdminRoute && (
         <FloatingCategoryNavigator currentRoute={currentRoute} navigate={navigate} />
       )}
+
+      {/* Distinct banner placement immediately above the customer footer. */}
+      {isAdEligibleRoute && <AdsterraBanner placement="footer" className="bg-neutral-50 py-1" />}
 
       {/* Customer Footer (hidden on Admin route) */}
       {!isAdminRoute && <Footer navigate={navigate} />}
