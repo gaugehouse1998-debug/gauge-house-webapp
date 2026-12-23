@@ -73,9 +73,6 @@ export function slugify(text: string): string {
 }
 
 /**
- * Generates dynamic SEO metadata for any catalog product
- */
-/**
  * Keep public category navigation grounded in the real published catalogue.
  * Match stable category IDs first, then normalized names and slugs.
  * Magnehelic/Megnahelic spelling variants belong to the same category family.
@@ -107,6 +104,9 @@ export function getStorefrontCategories(categories: Category[], products: Produc
     ));
 }
 
+/**
+ * Generates dynamic SEO metadata for any catalog product
+ */
 export function generateProductSEO(product: Product) {
   const brandName = product.brand && product.brand !== 'Gauge House' ? `${product.brand} | Gauge House` : 'Gauge House Pakistan';
   
