@@ -1,17 +1,19 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Gauge, MapPin, Phone, Mail, Clock, ShieldCheck, ArrowUpRight, Lock, BookOpen, ExternalLink } from 'lucide-react';
 import { sendEmailVerification } from 'firebase/auth';
 import { useStore } from '../context/StoreContext';
 import { useAuth } from '../context/AuthContext';
 import { SEOLink } from './SEOLink';
 import { createMarketingLeadInFirestore } from '../services/firestoreService';
+import { getStorefrontCategories } from '../utils/seo';
 
 interface FooterProps {
   navigate: (route: string) => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ navigate }) => {
-  const { settings, activeCategories } = useStore();
+  const { settings, activeCategories, publishedProducts } = useStore();
+  const storefrontCategories = useMemo(() => getStorefrontCategories(activeCategories, publishedProducts), [activeCategories, publishedProducts]);
   const { user, isAdmin } = useAuth();
   const [updatesEmail, setUpdatesEmail] = useState('');
   const [updatesConsent, setUpdatesConsent] = useState(false);
@@ -211,7 +213,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
           <div className="space-y-3">
             <h3 className="text-sm font-bold tracking-wider text-white uppercase">Categories</h3>
             <ul className="space-y-2 text-sm text-neutral-400">
-              {activeCategories.slice(0, 6).map((c) => (
+              {storefrontCategories.slice(0, 6).map((c) => (
                 <li key={c.id}>
                   <SEOLink
                     to={`/category/${c.slug}`}
@@ -222,7 +224,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                   </SEOLink>
                 </li>
               ))}
-              {activeCategories.length === 0 && (
+              {storefrontCategories.length === 0 && (
                 <li className="text-xs text-neutral-500">Categories being updated</li>
               )}
             </ul>
