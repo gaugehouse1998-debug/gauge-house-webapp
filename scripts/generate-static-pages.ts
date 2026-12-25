@@ -336,6 +336,22 @@ function generateHtmlPage({
   return `<!doctype html>
 <html lang="en">
   <head>
+    <!-- Google Tag Manager: Gauge House -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NJBNZC64"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
+    <!-- End Google Tag Manager -->
+    <!-- Google Analytics 4: Gauge House Website -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-TRECMKKMRM"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-TRECMKKMRM');
+    </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="google-site-verification" content="myCxPKceZJIGg-cDOsQobFXDc2TLj08B0hlQfF_n69c" />
