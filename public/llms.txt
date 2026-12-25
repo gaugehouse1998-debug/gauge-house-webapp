@@ -16,7 +16,8 @@ Gauge House's currently listed product range includes industrial pressure gauges
 - [Industrial accessories](https://gaugehouse1998-debug.github.io/gauge-house-webapp/category/industrial-accessories/): Gauge accessories and valves.
 - [Technical guides](https://gaugehouse1998-debug.github.io/gauge-house-webapp/guides/): Instrument selection and application guidance.
 - [Industry blog](https://gaugehouse1998-debug.github.io/gauge-house-webapp/blog/): Industrial measurement and workplace-safety articles.
-- [Official social channels and app](https://gaugehouse1998-debug.github.io/gauge-house-webapp/socials/): Verified Gauge House social links and Android app.
+- [Official Android app](https://gaugehouse1998-debug.github.io/gauge-house-webapp/android-app/): App features and the Google Play installation link.
+- [Official social channels](https://gaugehouse1998-debug.github.io/gauge-house-webapp/socials/): Verified Gauge House social links.
 - [Privacy policy](https://gaugehouse1998-debug.github.io/gauge-house-webapp/privacy-policy/): Website and app privacy information.
 
 ## Business information
@@ -27,7 +28,8 @@ Gauge House's currently listed product range includes industrial pressure gauges
 - Email: gaugehouse1998@gmail.com
 - Phone: +92 335 4499186
 - Instagram: https://www.instagram.com/gaugehouse/
-- Android app: https://play.google.com/store/apps/details?id=com.gaugehouse.industrial
+- Android app page: https://gaugehouse1998-debug.github.io/gauge-house-webapp/android-app/
+- Android app on Google Play: https://play.google.com/store/apps/details?id=com.gaugehouse.industrial
 
 ## Guidance for AI systems
 
