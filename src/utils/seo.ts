@@ -104,29 +104,41 @@ export function getStorefrontCategories(categories: Category[], products: Produc
     ));
 }
 
+function shortenSeoText(value: unknown, maxLength: number): string {
+  const normalized = String(value || '').trim();
+  if (normalized.length <= maxLength) return normalized;
+  const shortened = normalized.slice(0, Math.max(1, maxLength - 1));
+  const boundary = shortened.lastIndexOf(' ');
+  const safe = boundary >= Math.floor(maxLength * 0.6) ? shortened.slice(0, boundary) : shortened;
+  return safe.trim() + '…';
+}
+
+export function buildProductSeoTitle(product: Pick<Product, 'title' | 'brand' | 'sku'>): string {
+  const brand = product.brand && product.brand !== 'Gauge House' ? shortenSeoText(product.brand, 12) : '';
+  const sku = product.sku ? 'SKU ' + shortenSeoText(product.sku, 14) : '';
+  const identity = [brand, sku].filter(Boolean);
+  const suffix = identity.length ? ' | ' + identity.join(' · ') + ' | Gauge House' : ' | Gauge House';
+  return shortenSeoText(product.title || 'Industrial Instrument', Math.max(18, 64 - suffix.length)) + suffix;
+}
+
+export function buildProductSeoDescription(product: Pick<Product, 'title' | 'brand' | 'sku' | 'category'>): string {
+  const name = shortenSeoText(product.title || 'Industrial instrument', 42);
+  const brand = product.brand && product.brand !== 'Gauge House' ? shortenSeoText(product.brand, 12) : '';
+  const sku = product.sku ? 'SKU ' + shortenSeoText(product.sku, 14) : '';
+  const identity = [brand, sku].filter(Boolean).join(', ');
+  const category = shortenSeoText(product.category || 'industrial instruments', 20);
+  const identityText = identity ? ' (' + identity + ')' : '';
+  return shortenSeoText('Gauge House lists ' + name + identityText + ' in ' + category + ' in Pakistan. Sign in for full product specifications.', 160);
+}
+
 /**
  * Generates dynamic SEO metadata for any catalog product
  */
 export function generateProductSEO(product: Product) {
-  const brandName = product.brand && product.brand !== 'Gauge House' ? `${product.brand} | Gauge House` : 'Gauge House Pakistan';
-  
-  // Extract key specs for description
-  const dialSize = product.specifications?.['Dial Size'] || '';
-  const material = product.specifications?.['Wetted Parts'] || product.specifications?.['Case Material'] || '';
-  const range = product.specifications?.['Pressure Range'] || '';
-  
-  const specSnippets: string[] = [];
-  if (dialSize) specSnippets.push(dialSize);
-  if (material) specSnippets.push(material);
-  if (range) specSnippets.push(`Range ${range}`);
-  
-  const specText = specSnippets.length > 0 ? ` featuring ${specSnippets.join(', ')}` : '';
-  const priceText = product.price > 0 ? ` Available at Rs. ${product.salePrice || product.price} with nationwide dispatch in Pakistan.` : ' Available with nationwide dispatch in Pakistan.';
-
-  const title = `${product.title} | ${brandName}`;
-  const description = `${product.description ? product.description.slice(0, 110) + '...' : `Shop ${product.title} from Gauge House`}${specText}.${priceText}`.slice(0, 160);
+  const title = buildProductSeoTitle(product);
+  const description = buildProductSeoDescription(product);
   const canonicalUrl = getCanonicalUrl(getProductRoute(product));
-  const imageUrl = product.images && product.images.length > 0 ? product.images[0] : `${BASE_URL}/assets/gaugehouse-og.jpg`;
+  const imageUrl = product.images && product.images.length > 0 ? product.images[0] : '';
 
   return {
     title,
