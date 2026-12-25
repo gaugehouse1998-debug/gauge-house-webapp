@@ -165,8 +165,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   return (
     <div className="bg-neutral-50 min-h-screen">
       <SEOHead
-        title="Industrial Pressure Gauges, WIKA & Magnehelic Instruments | Gauge House Pakistan"
-        description="Gauge House, based on Brandreth Road, Lahore, supplies pressure gauges, WIKA instruments, Magnehelic differential pressure gauges, temperature gauges, electrical contact gauges and industrial accessories across Pakistan."
+        title="Pressure Gauges & WIKA Instruments Pakistan | Gauge House"
+        description="Gauge House, Lahore supplies pressure gauges, WIKA, Magnehelic differential gauges, temperature gauges and listed accessories across Pakistan."
         canonicalPath="/"
         jsonLd={homeSchemas}
       />
