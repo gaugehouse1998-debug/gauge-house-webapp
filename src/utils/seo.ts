@@ -115,24 +115,18 @@ function shortenSeoText(value: unknown, maxLength: number): string {
 
 function buildProductSeoCategoryLabel(value: unknown): string {
   const category = String(value || '').trim();
+  const normalized = category.toLowerCase();
+  const size = category.match(/\\d+(?:\\.\\d+)?/)?.[0] || '';
 
-  // Use concise model/category identifiers to distinguish otherwise identical
-  // gauge ranges sold in different case, dial or connection variants.
-  const brassVariant = category.match(/^(\d+(?:\.\d+)?["”]?)\s*SS\s*Brass\s*(BK|BT)$/i);
-  if (brassVariant) return `${brassVariant[1]} ${brassVariant[2].toUpperCase()}`;
+  // Only append category attributes that distinguish physical gauge variants.
+  // Generic families such as Magnehelic and Accessories are already conveyed
+  // by the product name and should not force useful range details to be cut off.
+  if (/brass\\s+bt\\b/i.test(category)) return size ? `${size}" BT` : 'BT variant';
+  if (/brass\\s+bk\\b/i.test(category)) return size ? `${size}" BK` : 'BK variant';
+  if (/all\\s*ss/i.test(category) && size) return `${size}" SS`;
+  if (/^ss\\s*brass/i.test(normalized) && size) return `${size}" SS Brass`;
 
-  const allStainless = category.match(/^ALL\s*SS\s*(\d+(?:\.\d+)?["”]?)(?:\s*WIKA)?$/i);
-  if (allStainless) return `${allStainless[1]} SS`;
-
-  const stainlessBrass = category.match(/^SS\s*Brass\s*(\d+(?:\.\d+)?["”]?)$/i);
-  if (stainlessBrass) return `${stainlessBrass[1]} SS Brass`;
-
-  if (/magnehelic|megnahelic/i.test(category)) return 'Magnehelic';
-  if (/accessor/i.test(category)) return 'Accessories';
-  if (/fitting/i.test(category)) return 'Fittings';
-  if (/diaphragm/i.test(category)) return 'Diaphragm';
-
-  return shortenSeoText(category || 'Instruments', 12);
+  return '';
 }
 
 export function buildProductSeoTitle(
@@ -141,8 +135,8 @@ export function buildProductSeoTitle(
   const brand = product.brand && product.brand !== 'Gauge House'
     ? shortenSeoText(product.brand, 10)
     : '';
-  const category = buildProductSeoCategoryLabel(product.category);
-  const identity = [brand, category].filter(Boolean);
+  const variant = buildProductSeoCategoryLabel(product.category);
+  const identity = [brand, variant].filter(Boolean);
   const suffix = identity.length
     ? ' | ' + identity.join(' · ') + ' | Gauge House'
     : ' | Gauge House';
