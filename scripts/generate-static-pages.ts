@@ -354,7 +354,6 @@ function generateHtmlPage({
     <meta name="twitter:url" content="${canonicalUrl}" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
-    <meta name="twitter:image" content="${ogImg}" />
 
 ${schemaScripts}
     <!-- Google AdSense Verification -->
