@@ -118,13 +118,13 @@ function buildProductSeoCategoryLabel(value: unknown): string {
 
   // Use concise model/category identifiers to distinguish otherwise identical
   // gauge ranges sold in different case, dial or connection variants.
-  const brassVariant = category.match(/^(\\d+(?:\\.\\d+)?["”]?)\\s*SS\\s*Brass\\s*(BK|BT)$/i);
+  const brassVariant = category.match(/^(\d+(?:\.\d+)?["”]?)\s*SS\s*Brass\s*(BK|BT)$/i);
   if (brassVariant) return `${brassVariant[1]} ${brassVariant[2].toUpperCase()}`;
 
-  const allStainless = category.match(/^ALL\\s*SS\\s*(\\d+(?:\\.\\d+)?["”]?)(?:\\s*WIKA)?$/i);
+  const allStainless = category.match(/^ALL\s*SS\s*(\d+(?:\.\d+)?["”]?)(?:\s*WIKA)?$/i);
   if (allStainless) return `${allStainless[1]} SS`;
 
-  const stainlessBrass = category.match(/^SS\\s*Brass\\s*(\\d+(?:\\.\\d+)?["”]?)$/i);
+  const stainlessBrass = category.match(/^SS\s*Brass\s*(\d+(?:\.\d+)?["”]?)$/i);
   if (stainlessBrass) return `${stainlessBrass[1]} SS Brass`;
 
   if (/magnehelic|megnahelic/i.test(category)) return 'Magnehelic';
