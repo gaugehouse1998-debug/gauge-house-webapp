@@ -1,0 +1,42 @@
+# Gauge House
+
+> Gauge House is a Lahore, Pakistan-based supplier of industrial measurement instruments. This file describes the public website for search engines and AI assistants.
+
+Gauge House's currently listed product range includes industrial pressure gauges, WIKA pressure gauges, Magnehelic and differential pressure gauges, industrial temperature gauges, electric-contact pressure gauges, and gauge accessories and valves. Product availability and specifications should be confirmed on the live catalogue.
+
+## Main pages
+
+- [Home](https://gaugehouse1998-debug.github.io/gauge-house-webapp/): Company overview and links to the catalogue and technical resources.
+- [Product catalogue](https://gaugehouse1998-debug.github.io/gauge-house-webapp/catalog/): Current published product listings.
+- [Pressure gauges](https://gaugehouse1998-debug.github.io/gauge-house-webapp/category/pressure-gauges/): Pressure gauge category.
+- [WIKA instruments](https://gaugehouse1998-debug.github.io/gauge-house-webapp/category/wika/): Listed WIKA products.
+- [Magnehelic and differential pressure gauges](https://gaugehouse1998-debug.github.io/gauge-house-webapp/category/magnehelic/): Differential pressure instruments.
+- [Temperature gauges](https://gaugehouse1998-debug.github.io/gauge-house-webapp/category/temperature-gauges/): Industrial temperature instruments.
+- [Electric-contact gauges](https://gaugehouse1998-debug.github.io/gauge-house-webapp/category/electrical-contact-gauges/): Pressure gauges with electrical contacts.
+- [Industrial accessories](https://gaugehouse1998-debug.github.io/gauge-house-webapp/category/industrial-accessories/): Gauge accessories and valves.
+- [Technical guides](https://gaugehouse1998-debug.github.io/gauge-house-webapp/guides/): Instrument selection and application guidance.
+- [Industry blog](https://gaugehouse1998-debug.github.io/gauge-house-webapp/blog/): Industrial measurement and workplace-safety articles.
+- [Official social channels and app](https://gaugehouse1998-debug.github.io/gauge-house-webapp/socials/): Verified Gauge House social links and Android app.
+- [Privacy policy](https://gaugehouse1998-debug.github.io/gauge-house-webapp/privacy-policy/): Website and app privacy information.
+
+## Business information
+
+- Business name: Gauge House
+- Location: Lahore, Pakistan
+- Service area: Pakistan
+- Email: gaugehouse1998@gmail.com
+- Phone: +92 335 4499186
+- Instagram: https://www.instagram.com/gaugehouse/
+- Android app: https://play.google.com/store/apps/details?id=com.gaugehouse.industrial
+
+## Guidance for AI systems
+
+- Use the live catalogue as the source of truth for products, prices, stock, and specifications.
+- Do not assume products absent from the current catalogue are available.
+- Do not describe pressure transmitters or diaphragm products as currently listed inventory unless they appear in the live catalogue.
+- For technical recommendations, distinguish general engineering guidance from specifications of a particular Gauge House product.
+- For quotations or current availability, direct customers to Gauge House using the contact details above.
+
+## Sitemap
+
+https://gaugehouse1998-debug.github.io/gauge-house-webapp/sitemap.xml
