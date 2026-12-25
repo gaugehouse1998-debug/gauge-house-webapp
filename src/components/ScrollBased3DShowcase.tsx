@@ -80,9 +80,9 @@ const ProductScene: React.FC<ProductSceneProps> = ({
           {product.brand || 'Gauge House'} <span className="mx-2 text-white/30">/</span> Precision Series
         </p>
 
-        <h3 className="mt-3 max-w-2xl text-[clamp(1.8rem,3.5vw,4.8rem)] font-black leading-[1.04] tracking-tight text-white">
+        <p className="mt-3 max-w-2xl text-[clamp(1.8rem,3.5vw,4.8rem)] font-black leading-[1.04] tracking-tight text-white">
           {product.title}
-        </h3>
+        </p>
 
         <p className="mt-3 max-w-xl text-xs leading-6 text-slate-300 sm:mt-5 sm:text-sm sm:leading-7">
           {(product.description || 'Reliable industrial instrumentation selected for demanding applications.').slice(0, 190)}
@@ -198,9 +198,9 @@ export const ScrollBased3DShowcase: React.FC<ScrollBased3DShowcaseProps> = ({
             <p className="text-[9px] font-bold uppercase tracking-[0.28em] text-cyan-200/80 sm:text-[10px]">
               Gauge House · Precision Instruments
             </p>
-            <h2 className="mt-1 text-lg font-black tracking-tight text-white sm:text-2xl lg:text-3xl">
+            <p className="mt-1 text-lg font-black tracking-tight text-white sm:text-2xl lg:text-3xl">
               Precision in <span className="text-orange-400">Motion.</span>
-            </h2>
+            </p>
           </div>
           <div className="hidden items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400 sm:flex">
             <MoveDown className="h-4 w-4 text-orange-300" />
