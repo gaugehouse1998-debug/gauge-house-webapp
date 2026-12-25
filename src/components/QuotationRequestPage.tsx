@@ -8,6 +8,7 @@ import { QuotationRequest } from '../types';
 import { DEFAULT_STORE_SETTINGS } from '../data/defaults';
 import { GAUGE_HOUSE_LOGO_DATA_URL } from '../assets/gaugeHouseAssets';
 import { isCartItemGlycerineShippingEligible, isGlycerineShippingEligible } from '../utils/glycerineShipping';
+import { toGa4Items, trackGa4Event } from '../utils/analytics';
 
 interface QuotationRequestPageProps {
   navigate: (route: string) => void;
@@ -104,6 +105,14 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
         paymentIban: user ? selectedPaymentAccount?.iban || '' : '',
         glycerineRequired: glycerineEligibleItems.length > 0 ? glycerineRequired : null,
         notes: notes.trim(),
+      });
+      trackGa4Event('generate_lead', {
+        currency: 'PKR',
+        value: Number(quote.total || quote.subtotal || 0),
+        lead_source: 'website',
+        lead_type: 'quotation_request',
+        quotation_id: quote.quotationNumber,
+        items: toGa4Items(quote.items),
       });
       setSubmittedQuote(quote);
     } catch (error: any) {
