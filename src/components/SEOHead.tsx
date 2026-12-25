@@ -48,7 +48,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     // 3. Meta Description
     const metaDesc =
       description ||
-      'Gauge House: Leading supplier, importer and exporter of industrial pressure gauges, temperature gauges, pressure transmitters, and precision instrumentation across Pakistan since 1998.';
+      "Browse Gauge House's current industrial measurement catalogue in Pakistan, review product information and contact the team for quotations.";
     setMetaTag('description', metaDesc);
 
     // 4. Robots Directives
@@ -69,20 +69,26 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     canonicalLink.setAttribute('href', canonicalHref);
 
     // 6. Open Graph
-    const finalImage = imageUrl || `${BASE_URL}/assets/gaugehouse-og.jpg`;
     setMetaTag('og:site_name', SITE_NAME, true);
     setMetaTag('og:title', fullTitle, true);
     setMetaTag('og:description', metaDesc, true);
     setMetaTag('og:url', canonicalHref, true);
     setMetaTag('og:type', type, true);
-    setMetaTag('og:image', finalImage, true);
+
+    // Add social preview images only when the page has a real image URL.
+    if (imageUrl && /^https?:\/\//i.test(imageUrl)) {
+      setMetaTag('og:image', imageUrl, true);
+      setMetaTag('twitter:image', imageUrl);
+      setMetaTag('twitter:card', 'summary_large_image');
+    } else {
+      document.querySelector('meta[property="og:image"]')?.remove();
+      document.querySelector('meta[name="twitter:image"]')?.remove();
+      setMetaTag('twitter:card', 'summary');
+    }
 
     // 7. Twitter Card
-    setMetaTag('twitter:card', 'summary_large_image');
     setMetaTag('twitter:title', fullTitle);
     setMetaTag('twitter:description', metaDesc);
-    setMetaTag('twitter:image', finalImage);
-
     // 8. JSON-LD Structured Data
     let jsonLdScript = document.getElementById('seo-structured-data') as HTMLScriptElement | null;
     if (jsonLd) {
