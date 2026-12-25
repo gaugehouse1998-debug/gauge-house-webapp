@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Printer,
@@ -25,6 +25,7 @@ import { AdBanner } from './AdBanner';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { formatCountdown, getOrderDeliveryEta } from '../utils/orderTimeline';
+import { toGa4Items, trackGa4Event } from '../utils/analytics';
 
 interface OrderConfirmationPageProps {
   order: Order;
@@ -61,6 +62,35 @@ export const OrderConfirmationPage: React.FC<OrderConfirmationPageProps> = ({ or
     );
     return () => unsubscribe();
   }, [initialOrder.id]);
+
+  // Record a purchase only after Gauge House verifies the customer's payment.
+  // A per-order session marker prevents duplicate purchase events on re-renders or refreshes.
+  const purchaseEventSent = useRef(false);
+  useEffect(() => {
+    if (order.paymentStatus !== 'verified' || !order.id || purchaseEventSent.current) return;
+
+    const storageKey = `gh_ga4_purchase_sent_${order.id}`;
+    try {
+      if (window.sessionStorage.getItem(storageKey) === '1') {
+        purchaseEventSent.current = true;
+        return;
+      }
+      window.sessionStorage.setItem(storageKey, '1');
+    } catch {
+      // The in-memory ref still prevents duplicates during this page session.
+    }
+
+    purchaseEventSent.current = true;
+    trackGa4Event('purchase', {
+      transaction_id: order.orderNumber || order.id,
+      currency: 'PKR',
+      value: Math.max(0, Number(order.subtotal) || 0),
+      tax: Math.max(0, Number(order.gstAmount) || 0),
+      shipping: Math.max(0, Number(order.shipping) || 0),
+      payment_method: order.paymentMethod || 'bank_transfer',
+      items: toGa4Items(order.items || []),
+    });
+  }, [order.id, order.orderNumber, order.paymentStatus, order.subtotal, order.gstAmount, order.shipping, order.paymentMethod, order.items]);
 
   useEffect(() => {
     const interval = window.setInterval(() => setNow(Date.now()), 1000);
