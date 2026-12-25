@@ -31,6 +31,7 @@ import { FloatingCategoryNavigator } from './components/FloatingCategoryNavigato
 import { AppDownloadPopup } from './components/AppDownloadPopup';
 import { AdsterraBanner } from './components/AdsterraBanner';
 import { AdsterraSideRails } from './components/AdsterraSideRails';
+import { trackGa4Event } from './utils/analytics';
 
 const SHIPPING_POLICY_VERSION = 'gh-shipping-policy-v1-2026-12-23';
 
@@ -74,6 +75,37 @@ function MainApp() {
     }
     setAnalyticsConsent(choice);
   };
+
+  // Track clicks to the official Google Play app listing from every storefront page.
+  useEffect(() => {
+    const handleAppStoreClick = (event: MouseEvent) => {
+      const clicked = event.target;
+      if (!(clicked instanceof Element)) return;
+      const link = clicked.closest('a[href]') as HTMLAnchorElement | null;
+      if (!link) return;
+
+      try {
+        const url = new URL(link.href, window.location.href);
+        if (
+          url.hostname === 'play.google.com' &&
+          url.pathname === '/store/apps/details' &&
+          url.searchParams.get('id') === 'com.gaugehouse.industrial'
+        ) {
+          trackGa4Event('app_download_click', {
+            app_name: 'Gauge House Android',
+            app_package: 'com.gaugehouse.industrial',
+            link_url: url.href,
+            page_location: window.location.href,
+          });
+        }
+      } catch {
+        // Ignore malformed external links.
+      }
+    };
+
+    document.addEventListener('click', handleAppStoreClick, true);
+    return () => document.removeEventListener('click', handleAppStoreClick, true);
+  }, []);
 
   const normalizeRoute = (rawRoute: string): string => {
     let route = (rawRoute || '').trim();
