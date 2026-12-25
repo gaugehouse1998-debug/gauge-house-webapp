@@ -118,7 +118,7 @@ export function buildProductSeoTitle(product: Pick<Product, 'title' | 'brand' | 
   const sku = product.sku ? 'SKU ' + shortenSeoText(product.sku, 14) : '';
   const identity = [brand, sku].filter(Boolean);
   const suffix = identity.length ? ' | ' + identity.join(' · ') + ' | Gauge House' : ' | Gauge House';
-  return shortenSeoText(product.title || 'Industrial Instrument', Math.max(18, 64 - suffix.length)) + suffix;
+  return shortenSeoText(product.title || 'Industrial Instrument', Math.max(8, 60 - suffix.length)) + suffix;
 }
 
 export function buildProductSeoDescription(product: Pick<Product, 'title' | 'brand' | 'sku' | 'category'>): string {
