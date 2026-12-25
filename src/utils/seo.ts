@@ -113,12 +113,44 @@ function shortenSeoText(value: unknown, maxLength: number): string {
   return safe.trim() + '…';
 }
 
-export function buildProductSeoTitle(product: Pick<Product, 'title' | 'brand' | 'sku'>): string {
-  const brand = product.brand && product.brand !== 'Gauge House' ? shortenSeoText(product.brand, 12) : '';
-  const sku = product.sku ? 'SKU ' + shortenSeoText(product.sku, 14) : '';
-  const identity = [brand, sku].filter(Boolean);
-  const suffix = identity.length ? ' | ' + identity.join(' · ') + ' | Gauge House' : ' | Gauge House';
-  return shortenSeoText(product.title || 'Industrial Instrument', Math.max(8, 60 - suffix.length)) + suffix;
+function buildProductSeoCategoryLabel(value: unknown): string {
+  const category = String(value || '').trim();
+
+  // Use concise model/category identifiers to distinguish otherwise identical
+  // gauge ranges sold in different case, dial or connection variants.
+  const brassVariant = category.match(/^(\\d+(?:\\.\\d+)?["”]?)\\s*SS\\s*Brass\\s*(BK|BT)$/i);
+  if (brassVariant) return `${brassVariant[1]} ${brassVariant[2].toUpperCase()}`;
+
+  const allStainless = category.match(/^ALL\\s*SS\\s*(\\d+(?:\\.\\d+)?["”]?)(?:\\s*WIKA)?$/i);
+  if (allStainless) return `${allStainless[1]} SS`;
+
+  const stainlessBrass = category.match(/^SS\\s*Brass\\s*(\\d+(?:\\.\\d+)?["”]?)$/i);
+  if (stainlessBrass) return `${stainlessBrass[1]} SS Brass`;
+
+  if (/magnehelic|megnahelic/i.test(category)) return 'Magnehelic';
+  if (/accessor/i.test(category)) return 'Accessories';
+  if (/fitting/i.test(category)) return 'Fittings';
+  if (/diaphragm/i.test(category)) return 'Diaphragm';
+
+  return shortenSeoText(category || 'Instruments', 12);
+}
+
+export function buildProductSeoTitle(
+  product: Pick<Product, 'title' | 'brand' | 'category'>
+): string {
+  const brand = product.brand && product.brand !== 'Gauge House'
+    ? shortenSeoText(product.brand, 10)
+    : '';
+  const category = buildProductSeoCategoryLabel(product.category);
+  const identity = [brand, category].filter(Boolean);
+  const suffix = identity.length
+    ? ' | ' + identity.join(' · ') + ' | Gauge House'
+    : ' | Gauge House';
+
+  return shortenSeoText(
+    product.title || 'Industrial Instrument',
+    Math.max(8, 60 - suffix.length)
+  ) + suffix;
 }
 
 export function buildProductSeoDescription(product: Pick<Product, 'title' | 'brand' | 'sku' | 'category'>): string {
