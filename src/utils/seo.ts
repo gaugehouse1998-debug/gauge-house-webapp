@@ -116,7 +116,7 @@ function shortenSeoText(value: unknown, maxLength: number): string {
 function buildProductSeoCategoryLabel(value: unknown): string {
   const category = String(value || '').trim();
   const normalized = category.toLowerCase();
-  const size = category.match(/\d+(?:\\.\d+)?/)?.[0] || '';
+  const size = category.match(/\d+(?:\.\d+)?/)?.[0] || '';
 
   // Only append category attributes that distinguish physical gauge variants.
   // Generic families such as Magnehelic and Accessories are already conveyed
