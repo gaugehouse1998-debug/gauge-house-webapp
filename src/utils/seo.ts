@@ -116,15 +116,15 @@ function shortenSeoText(value: unknown, maxLength: number): string {
 function buildProductSeoCategoryLabel(value: unknown): string {
   const category = String(value || '').trim();
   const normalized = category.toLowerCase();
-  const size = category.match(/\\d+(?:\\.\\d+)?/)?.[0] || '';
+  const size = category.match(/\d+(?:\\.\d+)?/)?.[0] || '';
 
   // Only append category attributes that distinguish physical gauge variants.
   // Generic families such as Magnehelic and Accessories are already conveyed
   // by the product name and should not force useful range details to be cut off.
-  if (/brass\\s+bt\\b/i.test(category)) return size ? `${size}" BT` : 'BT variant';
-  if (/brass\\s+bk\\b/i.test(category)) return size ? `${size}" BK` : 'BK variant';
-  if (/all\\s*ss/i.test(category) && size) return `${size}" SS`;
-  if (/^ss\\s*brass/i.test(normalized) && size) return `${size}" SS Brass`;
+  if (/brass\s+bt\b/i.test(category)) return size ? `${size}" BT` : 'BT variant';
+  if (/brass\s+bk\b/i.test(category)) return size ? `${size}" BK` : 'BK variant';
+  if (/all\s*ss/i.test(category) && size) return `${size}" SS`;
+  if (/^ss\s*brass/i.test(normalized) && size) return `${size}" SS Brass`;
 
   return '';
 }
