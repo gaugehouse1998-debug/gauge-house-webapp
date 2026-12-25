@@ -6,7 +6,7 @@ import { collection, getDocs, getFirestore, limit, query, startAfter, terminate 
 import { OFFICIAL_CATEGORIES, DEFAULT_STORE_SETTINGS } from '../src/data/defaults.js';
 import { INDUSTRIAL_GUIDES } from '../src/data/guidesData.js';
 import { BLOG_POSTS } from '../src/data/blogData.js';
-import { slugify } from '../src/utils/seo.js';
+import { buildProductSeoDescription, buildProductSeoTitle, slugify } from '../src/utils/seo.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -42,6 +42,8 @@ const VERIFIED_ORG = {
   ],
   country: 'Pakistan',
 };
+
+const APP_DOWNLOAD_URL = 'https://play.google.com/store/apps/details?id=com.gaugehouse.industrial';
 
 function ensureDir(dirPath: string) {
   if (!fs.existsSync(dirPath)) {
@@ -252,6 +254,7 @@ function buildHeaderHtml(activeTab = '') {
       <a href="${BASE_PATH}/category/wika/" style="color: ${activeTab === 'wika' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">WIKA</a>
       <a href="${BASE_PATH}/blog/" style="color: ${activeTab === 'blog' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Blog</a>
       <a href="${BASE_PATH}/guides/" style="color: ${activeTab === 'guides' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Guides</a>
+      <a href="${BASE_PATH}/android-app/" style="color: ${activeTab === 'app' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Android App</a>
       <a href="${BASE_PATH}/socials/" style="color: ${activeTab === 'socials' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Connect</a>
     </nav>
   </header>`;
@@ -285,6 +288,7 @@ function buildFooterHtml() {
           <li><a href="${BASE_PATH}/guides/" style="color: #a3a3a3; text-decoration: none;">Technical Knowledge Base</a></li>
           <li><a href="${BASE_PATH}/guides/how-to-select-a-pressure-gauge" style="color: #a3a3a3; text-decoration: none;">Pressure Gauge Selection</a></li>
           <li><a href="${BASE_PATH}/blog/" style="color: #a3a3a3; text-decoration: none;">Industry Blog</a></li>
+          <li><a href="${BASE_PATH}/android-app/" style="color: #a3a3a3; text-decoration: none;">Official Android App</a></li>
           <li><a href="${BASE_PATH}/socials/" style="color: #a3a3a3; text-decoration: none;">Connect With Us</a></li>
         </ul>
       </div>
@@ -322,8 +326,6 @@ function generateHtmlPage({
   bodyContent: string;
   assetTags: { scriptsHtml: string; stylesHtml: string };
 }) {
-  const ogImg = imageUrl || `${BASE_URL}/assets/gaugehouse-og.jpg`;
-
   const schemaScripts = schemas
     .map(
       (s) =>
@@ -446,7 +448,7 @@ export async function generateAllStaticPages() {
         (prod) => `
           <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
             <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="text-decoration: none;">
-              <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
+              ${prod.images[0] ? `<img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />` : ''}
               <h4 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h4>
             </a>
             <p style="color: #ea580c; font-weight: 700; font-size: 1.125rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
@@ -468,6 +470,7 @@ export async function generateAllStaticPages() {
         <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
           <a href="${BASE_PATH}/catalog/" style="background-color: #ea580c; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Explore Industrial Catalog</a>
           <a href="${BASE_PATH}/guides/" style="background-color: #262626; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Technical Engineering Guides</a>
+          <a href="${APP_DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer" style="background-color: #172b46; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Get Android App</a>
         </div>
       </section>
 
@@ -536,7 +539,7 @@ export async function generateAllStaticPages() {
         (prod) => `
           <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
             <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="text-decoration: none;">
-              <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
+              ${prod.images[0] ? `<img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />` : ''}
               <h3 style="font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h3>
             </a>
             <p style="color: #ea580c; font-weight: 700; font-size: 1.15rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
@@ -609,7 +612,7 @@ export async function generateAllStaticPages() {
               (prod) => `
         <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
           <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="text-decoration: none;">
-            <img src="${prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />
+            ${prod.images[0] ? `<img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 200px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />` : ''}
             <h3 style="font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h3>
           </a>
           <p style="color: #ea580c; font-weight: 700; font-size: 1.15rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
@@ -641,8 +644,8 @@ export async function generateAllStaticPages() {
       ${buildFooterHtml()}`;
 
     const catHtml = generateHtmlPage({
-      title: `${cat.name} Supplier in Pakistan — Industrial Catalog | Gauge House`,
-      description: `Buy ${cat.name} in Pakistan from Gauge House, Lahore. View available models, specifications and request a quotation.`.slice(0, 160),
+      title: `${cat.name} in Pakistan | Gauge House`,
+      description: `Explore listed ${cat.name} models from Gauge House, Lahore. Review catalogue entries and request product information for delivery across Pakistan.`.slice(0, 160),
       canonicalUrl: catCanonical,
       schemas: [
         organizationSchema,
@@ -687,14 +690,14 @@ export async function generateAllStaticPages() {
 
     // Keep product detail routes crawlable, but do not expose the full specification
     // table or description in the pre-rendered HTML before the customer signs in.
-    const productAccessDescription =
-      `Create a free Gauge House account or sign in to view full technical specifications, product variants and ordering details for ${prod.title}.`;
+    const productAccessDescription = buildProductSeoDescription(prod);
+    const productMetaTitle = buildProductSeoTitle(prod);
 
     const productSchema: Record<string, any> = {
       '@context': 'https://schema.org',
       '@type': 'Product',
       name: prod.title,
-      image: prod.images.length > 0 ? [prod.images[0]] : [`${BASE_URL}/assets/gaugehouse-og.jpg`],
+      image: prod.images.length > 0 ? [prod.images[0]] : undefined,
       description: productAccessDescription,
       sku: prod.sku,
       url: prodCanonical,
@@ -727,8 +730,14 @@ export async function generateAllStaticPages() {
           <p style="color: #fb923c; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.75rem;">${escapeHtml(prod.category)}</p>
           <h1 style="font-size: 1.8rem; font-weight: 900; color: #ffffff; line-height: 1.25; margin-bottom: 1rem;">${escapeHtml(prod.title)}</h1>
           <h2 style="font-size: 1.2rem; font-weight: 800; color: #ffffff; margin-bottom: 0.75rem;">Sign up to unlock full product details</h2>
+          <p style="color: #d4d4d4; font-size: 0.9rem; line-height: 1.7; margin: 0 0 0.45rem;">
+            <strong>Brand:</strong> ${escapeHtml(prod.brand)} &nbsp; | &nbsp; <strong>Category:</strong> ${escapeHtml(prod.category)}
+          </p>
+          <p style="color: #a3a3a3; font-size: 0.85rem; line-height: 1.7; margin: 0 0 1.25rem;">
+            <strong>Product code:</strong> ${escapeHtml(prod.sku || 'Available after sign-in')}
+          </p>
           <p style="color: #a3a3a3; font-size: 0.95rem; line-height: 1.7; margin-bottom: 1.5rem;">
-            Create a free Gauge House customer account or sign in to view complete specifications, product images, available variants and ordering options. After successful sign-in, you will return to this product automatically.
+            ${escapeHtml(productAccessDescription)} Complete technical specifications, product images, available variants and ordering options are shown after customer sign-in.
           </p>
           <a href="${BASE_PATH}/#/account" style="display: inline-block; background-color: #ea580c; color: #ffffff; padding: 0.9rem 1.5rem; border-radius: 0.65rem; text-decoration: none; font-weight: 800; margin: 0.25rem;">Create Account / Sign In</a>
           <a href="${BASE_PATH}/catalog/" style="display: inline-block; background-color: #262626; color: #ffffff; padding: 0.9rem 1.5rem; border-radius: 0.65rem; text-decoration: none; font-weight: 700; margin: 0.25rem;">Browse Other Products</a>
@@ -737,10 +746,10 @@ export async function generateAllStaticPages() {
       ${buildFooterHtml()}`;
 
     const prodHtml = generateHtmlPage({
-      title: `${prod.title} — Buy in Pakistan | Gauge House`,
-      description: productAccessDescription.slice(0, 160),
+      title: productMetaTitle,
+      description: productAccessDescription,
       canonicalUrl: prodCanonical,
-      imageUrl: prod.images[0] || `${BASE_URL}/assets/gaugehouse-og.jpg`,
+      imageUrl: prod.images[0] || undefined,
       schemas: [
         productSchema,
         {
@@ -1234,7 +1243,7 @@ export async function generateAllStaticPages() {
       <p style="margin: 0; color: #a3a3a3; font-size: 0.82rem; line-height: 1.6;">${escapeHtml(profile.description)}</p>
     </a>`).join('');
 
-  const appDownloadUrl = 'https://play.google.com/store/apps/details?id=com.gaugehouse.industrial&pcampaignid=web_share';
+  const appDownloadUrl = APP_DOWNLOAD_URL;
   const socialsBody = `
     ${buildHeaderHtml('socials')}
     <main style="max-width: 1200px; margin: 0 auto; padding: 2.5rem 1.25rem;">
@@ -1248,7 +1257,7 @@ export async function generateAllStaticPages() {
         <p style="max-width: 760px; color: #a3a3a3; line-height: 1.75;">Follow our official channels for industrial product updates, practical information, videos and company news. Our Android app is the quickest way to explore products and place orders.</p>
       </section>
       <section style="margin-bottom: 3rem; padding: 1.75rem; border-radius: 1.25rem; background: linear-gradient(135deg, #262626, #171717); border: 1px solid #9a3412;">
-        <span style="display: inline-block; padding: 0.4rem 0.7rem; border-radius: 999px; background: #ea580c; color: #fff; font-size: 0.68rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase;">No. 1 • Official Android App</span>
+        <span style="display: inline-block; padding: 0.4rem 0.7rem; border-radius: 999px; background: #ea580c; color: #fff; font-size: 0.68rem; font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase;">Official Android App</span>
         <h2 style="font-size: 1.75rem; font-weight: 900; color: #fff; margin: 1rem 0 0.6rem;">Shop and manage orders in our app.</h2>
         <p style="max-width: 760px; color: #d4d4d4; line-height: 1.7;">Browse pressure gauges, temperature instruments and other industrial products. View product details, manage your cart and place orders through the official Gauge House Android app.</p>
         <a href="${appDownloadUrl}" target="_blank" rel="noopener noreferrer" style="display: inline-block; margin-top: 1rem; padding: 0.85rem 1.3rem; border-radius: 0.65rem; background: #ea580c; color: #fff; text-decoration: none; font-size: 0.9rem; font-weight: 800;">Install on Google Play ↗</a>
@@ -1292,6 +1301,78 @@ export async function generateAllStaticPages() {
   const socialsDir = path.join(distDir, 'socials');
   ensureDir(socialsDir);
   fs.writeFileSync(path.join(socialsDir, 'index.html'), socialsHtml, 'utf-8');
+
+
+  // 9b. OFFICIAL ANDROID APP LANDING PAGE
+  const appCanonical = `${BASE_URL}/android-app/`;
+  sitemapUrls.push({
+    loc: appCanonical,
+    lastmod: buildDate,
+    changefreq: 'weekly',
+    priority: '0.9',
+  });
+
+  const appDescription =
+    'Install the official Gauge House Android app to browse industrial gauges, request quotations, place orders and review order updates in Pakistan.';
+  const appSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'MobileApplication',
+    name: 'Gauge House',
+    operatingSystem: 'Android',
+    applicationCategory: 'ShoppingApplication',
+    url: appCanonical,
+    downloadUrl: APP_DOWNLOAD_URL,
+    description: appDescription,
+    publisher: {
+      '@type': 'Organization',
+      name: VERIFIED_ORG.name,
+      url: VERIFIED_ORG.url,
+    },
+  };
+
+  const appBody = `
+    ${buildHeaderHtml('app')}
+    <main style="max-width: 1000px; margin: 0 auto; padding: 2.5rem 1.25rem;">
+      <nav aria-label="Breadcrumb" style="font-size: 0.8125rem; color: #a3a3a3; margin-bottom: 1.5rem;">
+        <a href="${BASE_PATH}/" style="color: #a3a3a3; text-decoration: none;">Home</a> /
+        <span style="color: #ffffff;">Android App</span>
+      </nav>
+      <section style="background: linear-gradient(135deg, #172b46, #0a0a0a); border: 1px solid #34445b; border-radius: 1.25rem; padding: clamp(1.5rem, 5vw, 3rem); margin-bottom: 2rem;">
+        <p style="color: #fdba74; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase;">Official Gauge House App</p>
+        <h1 style="font-size: clamp(2rem, 5vw, 3rem); font-weight: 900; color: #ffffff; line-height: 1.15; margin: 0.75rem 0 1rem;">Industrial Gauges and Orders on Android</h1>
+        <p style="color: #e5e7eb; font-size: 1rem; line-height: 1.8; max-width: 760px;">Use the Gauge House Android app to browse the live catalogue of industrial measurement instruments, review product information, request quotations and manage orders from your phone.</p>
+        <a href="${APP_DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer" style="display: inline-block; margin-top: 1.25rem; padding: 0.9rem 1.4rem; border-radius: 0.65rem; background: #f28c28; color: #172b46; text-decoration: none; font-weight: 900;">Install Gauge House on Google Play</a>
+      </section>
+      <section style="background: #171717; border: 1px solid #262626; border-radius: 1rem; padding: 1.5rem; margin-bottom: 2rem;">
+        <h2 style="font-size: 1.4rem; color: #ffffff; font-weight: 800; margin: 0 0 1rem;">What you can do in the app</h2>
+        <ul style="color: #d4d4d4; line-height: 1.9; padding-left: 1.25rem; margin: 0;">
+          <li>Browse the live catalogue of pressure gauges, WIKA instruments, Magnehelic and differential pressure gauges, temperature gauges, electric-contact gauges and listed accessories.</li>
+          <li>Search products and explore categories, product information and available specifications.</li>
+          <li>Add products to your cart and place orders using a customer account.</li>
+          <li>Submit quotation requests and review available quotation and order history.</li>
+          <li>Check order status and available payment and delivery information.</li>
+          <li>Access supported GST and non-GST billing and PDF quotations or invoices.</li>
+        </ul>
+      </section>
+      <section style="border: 1px solid #262626; border-radius: 1rem; padding: 1.5rem; background: #0a0a0a;">
+        <h2 style="font-size: 1.25rem; color: #ffffff; font-weight: 800; margin: 0 0 0.5rem;">Gauge House — Lahore, Pakistan</h2>
+        <p style="color: #a3a3a3; line-height: 1.7; margin: 0;">The app connects to the live Gauge House catalogue. Product availability, specifications, prices, payment methods and delivery options may change as the catalogue is updated. For assistance, email <a href="mailto:${VERIFIED_ORG.email}" style="color: #fb923c;">${VERIFIED_ORG.email}</a>.</p>
+        <a href="${APP_DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer" style="display: inline-block; margin-top: 1rem; color: #fb923c; font-weight: 800;">Open Gauge House on Google Play ↗</a>
+      </section>
+    </main>
+    ${buildFooterHtml()}`;
+
+  const appHtml = generateHtmlPage({
+    title: 'Gauge House Android App | Industrial Instruments Pakistan',
+    description: appDescription,
+    canonicalUrl: appCanonical,
+    schemas: [organizationSchema, appSchema],
+    bodyContent: appBody,
+    assetTags,
+  });
+  const appDir = path.join(distDir, 'android-app');
+  ensureDir(appDir);
+  fs.writeFileSync(path.join(appDir, 'index.html'), appHtml, 'utf-8');
 
   // 10. 404 NOT FOUND PAGE (GitHub Pages standard)
   const notFoundBody = `
