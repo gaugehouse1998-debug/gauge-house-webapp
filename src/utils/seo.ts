@@ -164,7 +164,7 @@ export function generateProductSchema(product: Product) {
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.title,
-    image: product.images && product.images.length > 0 ? product.images : [seo.imageUrl],
+    image: product.images && product.images.length > 0 ? product.images : undefined,
     description: product.description || `${product.title} from Gauge House Pakistan.`,
     sku: product.sku || `GH-${product.id}`,
     url: seo.canonicalUrl,
