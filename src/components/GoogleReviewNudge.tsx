@@ -3,8 +3,8 @@ import { Star, X, ExternalLink, CheckCircle2 } from 'lucide-react';
 
 const GOOGLE_REVIEW_URL = 'https://g.page/r/CWS-sIxxKrdQEAI/review';
 const REVIEW_COMPLETED_KEY = 'gauge_house_google_review_submitted_v1';
-const REVIEW_DISMISSED_SESSION_KEY = 'gauge_house_google_review_dismissed_session_v1';
-const REVIEW_NUDGE_DELAY_MS = 20_000;
+const REVIEW_DISMISSED_SESSION_KEY = 'gauge_house_google_review_dismissed_session_v2';
+const REVIEW_NUDGE_DELAY_MS = 12_000;
 
 interface GoogleReviewNudgeProps {
   paused?: boolean;
