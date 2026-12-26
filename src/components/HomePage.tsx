@@ -651,7 +651,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 </div>
                 <div className="flex items-center gap-3">
                   <Clock className="w-5 h-5 text-neutral-400 shrink-0" />
-                  <span>Monday through Saturday: 9:00 AM – 7:00 PM (Closed Sunday)</span>
+                  <span>Monday–Thursday & Saturday: 10:30 AM – 7:30 PM · Friday: 10:30 AM – 1:00 PM and 2:00 PM – 7:30 PM · Sunday: Closed</span>
                 </div>
               </div>
 
