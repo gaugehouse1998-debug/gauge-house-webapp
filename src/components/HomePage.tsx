@@ -42,7 +42,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         slug: 'pressure-gauge-supplier-pakistan',
         title: 'Industrial Pressure Gauges',
         description: 'Browse listed pressure gauge models and review the selection details for your process.',
-        pattern: /pressure\\s*gau?ge/i,
+        pattern: /pressure\s*gau?ge/i,
       },
       {
         slug: 'wika-pressure-gauges-pakistan',
@@ -54,13 +54,13 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         slug: 'magnehelic-gauges-pakistan',
         title: 'Magnehelic & Differential Pressure Gauges',
         description: 'Find listed differential-pressure models and check their scale and application requirements.',
-        pattern: /magnehelic|megnahelic|differential\\s*pressure/i,
+        pattern: /magnehelic|megnahelic|differential\s*pressure/i,
       },
       {
         slug: 'industrial-gauge-accessories-pakistan',
         title: 'Gauge Accessories & Fittings',
         description: 'Explore gauge fittings and accessories currently listed in the catalogue.',
-        pattern: /accessor|fitting|needle\\s*valve|syphon|siphon|snubber|gauge\\s*cock|connector/i,
+        pattern: /accessor|fitting|needle\s*valve|syphon|siphon|snubber|gauge\s*cock|connector/i,
       },
     ];
 
@@ -112,11 +112,11 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
         product.slug,
         product.sku,
         ...(product.tags || []),
-      ].join(' ').toLowerCase().replace(/\\s+/g, '');
+      ].join(' ').toLowerCase().replace(/\s+/g, '');
       return searchable.includes('magnehelic') || searchable.includes('megnahelic');
     };
 
-    const fourInchPattern = /(?:\\b4\\s*-?\\s*(?:inches?|in\\.?)\\b|\\b4\\s*["″]|\\b100\\s*mm\\b)/i;
+    const fourInchPattern = /(?:\\b4\s*-?\s*(?:inches?|in\\.?)\\b|\\b4\s*["″]|\\b100\s*mm\\b)/i;
     const isDialDimension = (key: string) => /dial|face|bezel|diameter/i.test(key) || /^size$/i.test(key);
 
     const isFourInchDial = (product: (typeof candidates)[number]) => {
