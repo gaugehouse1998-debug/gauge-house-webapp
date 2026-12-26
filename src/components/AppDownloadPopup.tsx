@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpRight, Gauge, Smartphone, X } from 'lucide-react';
 
 const APP_DOWNLOAD_URL =
   'https://play.google.com/store/apps/details?id=com.gaugehouse.industrial';
-const DISMISSAL_KEY = 'gh_app_download_popup_dismissed_at';
-const DISMISSAL_DAYS = 30;
+const DISMISSAL_KEY = 'gh_app_download_popup_dismissed_session_v1';
 const SHOW_DELAY_MS = 8500;
 
 interface AppDownloadPopupProps {
@@ -14,35 +13,37 @@ interface AppDownloadPopupProps {
 
 export const AppDownloadPopup: React.FC<AppDownloadPopupProps> = ({ disabled = false, onVisibilityChange }) => {
   const [isOpen, setIsOpen] = useState(false);
+  const visibilityCallback = useRef(onVisibilityChange);
+
+  useEffect(() => {
+    visibilityCallback.current = onVisibilityChange;
+  }, [onVisibilityChange]);
 
   useEffect(() => {
     if (disabled) {
       setIsOpen(false);
-      onVisibilityChange?.(false);
+      visibilityCallback.current?.(false);
       return;
     }
 
     let alreadyDismissed = false;
     try {
-      const dismissedAt = Number(window.localStorage.getItem(DISMISSAL_KEY) || 0);
-      alreadyDismissed =
-        dismissedAt > 0 &&
-        Date.now() - dismissedAt < DISMISSAL_DAYS * 24 * 60 * 60 * 1000;
+      alreadyDismissed = window.sessionStorage.getItem(DISMISSAL_KEY) === '1';
     } catch {
       // If storage is unavailable, show the popup for this visit only.
     }
 
     if (alreadyDismissed) {
-      onVisibilityChange?.(false);
+      visibilityCallback.current?.(false);
       return;
     }
 
     const timer = window.setTimeout(() => {
       setIsOpen(true);
-      onVisibilityChange?.(true);
+      visibilityCallback.current?.(true);
     }, SHOW_DELAY_MS);
     return () => window.clearTimeout(timer);
-  }, [disabled, onVisibilityChange]);
+  }, [disabled]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -57,7 +58,7 @@ export const AppDownloadPopup: React.FC<AppDownloadPopupProps> = ({ disabled = f
 
   const rememberDismissal = () => {
     try {
-      window.localStorage.setItem(DISMISSAL_KEY, String(Date.now()));
+      window.sessionStorage.setItem(DISMISSAL_KEY, '1');
     } catch {
       // The popup still closes for the current visit if storage is unavailable.
     }
