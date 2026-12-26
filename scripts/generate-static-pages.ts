@@ -483,7 +483,7 @@ export async function generateAllStaticPages() {
     },
     {
       slug: 'magnehelic-gauges-pakistan',
-      title: 'Magnehelic Differential Pressure Gauges Pakistan | Gauge House',
+      title: 'Magnehelic Gauge Pakistan | Gauge House',
       description: 'Explore listed Magnehelic and differential-pressure gauges from Gauge House. Check the scale, measuring range and application before requesting a quote.',
       heading: 'Magnehelic Differential Pressure Gauges in Pakistan',
       intro: 'Magnehelic gauges measure a pressure difference between two points and are commonly used for suitable low-pressure air and gas monitoring duties, including filter and ventilation checks. Gauge House lists Magnehelic or similarly named differential-pressure models; confirm the exact model, scale and range shown in the catalogue before selection.',
