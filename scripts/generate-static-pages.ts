@@ -250,8 +250,9 @@ function buildHeaderHtml(activeTab = '') {
     </div>
     <nav style="display: flex; gap: 1rem; font-size: 0.875rem; flex-wrap: wrap;">
       <a href="${BASE_PATH}/catalog/" style="color: ${activeTab === 'catalog' ? '#f97316' : '#e5e5e5'}; text-decoration: none; font-weight: 700;">Catalog</a>
-      <a href="${BASE_PATH}/category/pressure-gauges/" style="color: ${activeTab === 'pressure-gauges' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Pressure Gauges</a>
-      <a href="${BASE_PATH}/category/wika/" style="color: ${activeTab === 'wika' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">WIKA</a>
+      <a href="${BASE_PATH}/pressure-gauge-supplier-pakistan/" style="color: ${activeTab === 'pressure-gauges' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Pressure Gauges</a>
+      <a href="${BASE_PATH}/wika-pressure-gauges-pakistan/" style="color: ${activeTab === 'wika' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">WIKA</a>
+      <a href="${BASE_PATH}/magnehelic-gauges-pakistan/" style="color: ${activeTab === 'magnehelic' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Magnehelic</a>
       <a href="${BASE_PATH}/blog/" style="color: ${activeTab === 'blog' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Blog</a>
       <a href="${BASE_PATH}/guides/" style="color: ${activeTab === 'guides' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Guides</a>
       <a href="${BASE_PATH}/android-app/" style="color: ${activeTab === 'app' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Android App</a>
@@ -276,10 +277,10 @@ function buildFooterHtml() {
       <div>
         <h2 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Product Categories</h2>
         <ul style="list-style: none; padding: 0; margin: 0; line-height: 2; font-size: 0.8125rem;">
-          <li><a href="${BASE_PATH}/category/pressure-gauges/" style="color: #a3a3a3; text-decoration: none;">Pressure Gauges</a></li>
-          <li><a href="${BASE_PATH}/category/temperature-gauges/" style="color: #a3a3a3; text-decoration: none;">Temperature Gauges</a></li>
-          <li><a href="${BASE_PATH}/category/wika/" style="color: #a3a3a3; text-decoration: none;">WIKA German Gauges</a></li>
-          <li><a href="${BASE_PATH}/category/industrial-accessories/" style="color: #a3a3a3; text-decoration: none;">Valves & Accessories</a></li>
+          <li><a href="${BASE_PATH}/pressure-gauge-supplier-pakistan/" style="color: #a3a3a3; text-decoration: none;">Pressure Gauges</a></li>
+          <li><a href="${BASE_PATH}/wika-pressure-gauges-pakistan/" style="color: #a3a3a3; text-decoration: none;">WIKA Pressure Gauges</a></li>
+          <li><a href="${BASE_PATH}/magnehelic-gauges-pakistan/" style="color: #a3a3a3; text-decoration: none;">Magnehelic & Differential Pressure</a></li>
+          <li><a href="${BASE_PATH}/industrial-gauge-accessories-pakistan/" style="color: #a3a3a3; text-decoration: none;">Gauge Accessories & Fittings</a></li>
         </ul>
       </div>
       <div>
