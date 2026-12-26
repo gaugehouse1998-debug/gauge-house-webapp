@@ -133,7 +133,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
     },
     {
       question: 'Do you deliver pressure gauges and instrumentation across Pakistan?',
-      answer: 'Yes, Gauge House delivers certified industrial instruments nationwide including Karachi, Lahore, Faisalabad, Islamabad, Rawalpindi, Multan, Gujranwala, Sialkot, and Peshawar via TCS express courier and heavy freight cargo.',
+      answer: 'Yes, Gauge House delivers industrial instruments nationwide including Karachi, Lahore, Faisalabad, Islamabad, Rawalpindi, Multan, Gujranwala, Sialkot, and Peshawar via TCS express courier and heavy freight cargo.',
     },
     {
       question: 'What types of pressure and temperature gauges do you supply?',
@@ -235,8 +235,8 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                   <span className="text-neutral-400">Industry Experience</span>
                 </div>
                 <div>
-                  <span className="font-extrabold text-white text-base sm:text-lg block">100% Certified</span>
-                  <span className="text-neutral-400">Quality Tested Specs</span>
+                  <span className="font-extrabold text-white text-base sm:text-lg block">Specification Support</span>
+                  <span className="text-neutral-400">Product Selection Guidance</span>
                 </div>
                 <div>
                   <span className="font-extrabold text-orange-400 text-base sm:text-lg block">Ready Stock</span>
@@ -395,7 +395,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                       {cat.name}
                     </h3>
                     <p className="text-[11px] text-neutral-500 line-clamp-1 mt-0.5">
-                      {cat.description || 'Certified industrial equipment'}
+                      {cat.description || 'Industrial measurement instruments'}
                     </p>
                   </div>
                   <div className="w-8 h-8 rounded-full bg-neutral-50 group-hover:bg-orange-600 group-hover:text-white flex items-center justify-center text-neutral-400 transition-colors shrink-0">
