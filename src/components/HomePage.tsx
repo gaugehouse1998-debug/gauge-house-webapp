@@ -34,6 +34,55 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
   const storefrontCategories = useMemo(() => getStorefrontCategories(activeCategories, publishedProducts), [activeCategories, publishedProducts]);
   const [currentBannerIdx, setCurrentBannerIdx] = useState(0);
 
+  // Link the rendered storefront to search-focused landing pages only when
+  // the matching product family exists in the current published catalogue.
+  const searchLandingPages = useMemo(() => {
+    const definitions = [
+      {
+        slug: 'pressure-gauge-supplier-pakistan',
+        title: 'Industrial Pressure Gauges',
+        description: 'Browse listed pressure gauge models and review the selection details for your process.',
+        pattern: /pressure\\s*gau?ge/i,
+      },
+      {
+        slug: 'wika-pressure-gauges-pakistan',
+        title: 'WIKA Pressure Gauges',
+        description: 'Explore WIKA-branded pressure gauge models currently listed by Gauge House.',
+        pattern: /wika/i,
+      },
+      {
+        slug: 'magnehelic-gauges-pakistan',
+        title: 'Magnehelic & Differential Pressure Gauges',
+        description: 'Find listed differential-pressure models and check their scale and application requirements.',
+        pattern: /magnehelic|megnahelic|differential\\s*pressure/i,
+      },
+      {
+        slug: 'industrial-gauge-accessories-pakistan',
+        title: 'Gauge Accessories & Fittings',
+        description: 'Explore gauge fittings and accessories currently listed in the catalogue.',
+        pattern: /accessor|fitting|needle\\s*valve|syphon|siphon|snubber|gauge\\s*cock|connector/i,
+      },
+    ];
+
+    const publishedCatalog = publishedProducts.filter(
+      (product) => product.published !== false && product.isSample !== true,
+    );
+
+    return definitions.filter((definition) =>
+      publishedCatalog.some((product) => {
+        const searchable = [
+          product.title,
+          product.category,
+          product.brand,
+          product.slug,
+          product.sku,
+          ...(product.tags || []),
+        ].filter(Boolean).join(' ');
+        return definition.pattern.test(searchable);
+      }),
+    );
+  }, [publishedProducts]);
+
   // Auto-advance banner every 6 seconds if multiple banners exist
   useEffect(() => {
     if (activeBanners.length <= 1) return;
@@ -289,6 +338,32 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
           </div>
         </div>
       </section>
+
+
+      {searchLandingPages.length > 0 && (
+        <section className="py-10 bg-neutral-950 text-white border-t border-neutral-800">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-3xl mb-6">
+              <span className="text-xs font-bold uppercase tracking-wider text-orange-400">Find the right instrument family</span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-white mt-1">Industrial Gauges & Instrumentation in Pakistan</h2>
+              <p className="text-sm text-neutral-300 mt-2 leading-relaxed">Browse current product-family listings, review selection considerations and send your specification for a quotation.</p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              {searchLandingPages.map((page) => (
+                <a
+                  key={page.slug}
+                  href={`${BASE_URL}/${page.slug}/`}
+                  className="block rounded-xl border border-neutral-700 bg-neutral-900 hover:border-orange-500 hover:bg-neutral-800 transition-colors p-5"
+                >
+                  <h3 className="font-bold text-sm text-orange-300 mb-2">{page.title}</h3>
+                  <p className="text-xs text-neutral-300 leading-relaxed">{page.description}</p>
+                  <span className="inline-block mt-4 text-xs font-bold text-white">Explore listings →</span>
+                </a>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* ========================================================= */}
       {/* 2. VALUE PROPOSITIONS / WHY GAUGE HOUSE */}
