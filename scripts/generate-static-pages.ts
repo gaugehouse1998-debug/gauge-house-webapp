@@ -265,7 +265,7 @@ function buildFooterHtml() {
   <footer style="padding: 2.5rem 1.25rem; border-top: 1px solid #262626; background-color: #0a0a0a; font-size: 0.875rem; color: #a3a3a3; margin-top: 3rem;">
     <div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 2rem; margin-bottom: 2rem;">
       <div>
-        <h4 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Gauge House</h4>
+        <h2 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Gauge House</h2>
         <p style="font-size: 0.8125rem; line-height: 1.6; color: #737373;">
           Supplying industrial pressure gauges, WIKA instruments, Magnehelic gauges, temperature gauges and accessories across Pakistan since 1998.
         </p>
@@ -274,7 +274,7 @@ function buildFooterHtml() {
         </p>
       </div>
       <div>
-        <h4 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Product Categories</h4>
+        <h2 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Product Categories</h2>
         <ul style="list-style: none; padding: 0; margin: 0; line-height: 2; font-size: 0.8125rem;">
           <li><a href="${BASE_PATH}/category/pressure-gauges/" style="color: #a3a3a3; text-decoration: none;">Pressure Gauges</a></li>
           <li><a href="${BASE_PATH}/category/temperature-gauges/" style="color: #a3a3a3; text-decoration: none;">Temperature Gauges</a></li>
@@ -283,7 +283,7 @@ function buildFooterHtml() {
         </ul>
       </div>
       <div>
-        <h4 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Engineering Guides</h4>
+        <h2 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Engineering Guides</h2>
         <ul style="list-style: none; padding: 0; margin: 0; line-height: 2; font-size: 0.8125rem;">
           <li><a href="${BASE_PATH}/guides/" style="color: #a3a3a3; text-decoration: none;">Technical Knowledge Base</a></li>
           <li><a href="${BASE_PATH}/guides/how-to-select-a-pressure-gauge" style="color: #a3a3a3; text-decoration: none;">Pressure Gauge Selection</a></li>
@@ -293,7 +293,7 @@ function buildFooterHtml() {
         </ul>
       </div>
       <div>
-        <h4 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Verified Contact Details</h4>
+        <h2 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Verified Contact Details</h2>
         <p style="font-size: 0.8125rem; line-height: 1.8; margin: 0;">
           <strong>Email:</strong> <a href="mailto:${VERIFIED_ORG.email}" style="color: #ea580c;">${VERIFIED_ORG.email}</a><br>
           <strong>Phone:</strong> <a href="tel:${VERIFIED_ORG.phone}" style="color: #ea580c;">${VERIFIED_ORG.phone}</a><br>
@@ -422,6 +422,179 @@ export async function generateAllStaticPages() {
   }
   const buildDate = new Date().toISOString().slice(0, 10);
 
+  type FamilyLandingDefinition = {
+    slug: string;
+    title: string;
+    description: string;
+    heading: string;
+    intro: string;
+    selectionHeading: string;
+    selectionText: string;
+    selectionPoints: string[];
+    faqs: { question: string; answer: string }[];
+    matches: (product: any) => boolean;
+  };
+
+  // Search-focused landing pages are generated only when matching published
+  // products exist in the live catalogue.
+  const familyLandingDefinitions: FamilyLandingDefinition[] = [
+    {
+      slug: 'pressure-gauge-supplier-pakistan',
+      title: 'Pressure Gauge Supplier in Pakistan | Gauge House',
+      description: 'Explore listed industrial pressure gauges from Gauge House, Lahore. Compare available ranges and variants, then request a quotation for your application.',
+      heading: 'Industrial Pressure Gauge Supplier in Pakistan',
+      intro: 'Gauge House is a Lahore-based industrial instrumentation supplier. Browse the pressure-gauge models currently listed in our catalogue, including different pressure ranges and construction variants. Product availability, configuration and final suitability should be confirmed against your actual process before ordering.',
+      selectionHeading: 'How to choose the right industrial pressure gauge',
+      selectionText: 'A pressure gauge should be selected for the process conditions, not just the connection size or price. Share the details below so the correct model can be reviewed.',
+      selectionPoints: [
+        'Normal operating pressure, maximum pressure and any pressure pulsation or surge.',
+        'Required measurement range, scale unit and dial diameter.',
+        'Process medium and compatibility requirements for the wetted parts.',
+        'Connection size, thread form, entry position and mounting arrangement.',
+        'Ambient and process temperature, vibration, outdoor exposure and accuracy requirements.'
+      ],
+      faqs: [
+        { question: 'What details should I share for a pressure-gauge quotation?', answer: 'Share the normal and maximum pressure, required range and unit, dial size, process medium, connection thread, mounting, quantity and delivery city.' },
+        { question: 'Can I order a pressure gauge by range alone?', answer: 'Range is only one part of the specification. The process medium, wetted material, connection, temperature, vibration and installation details should also be checked.' }
+      ],
+      matches: (product) => /pressure\s*gau?ge/i.test(String(product.title || ''))
+    },
+    {
+      slug: 'wika-pressure-gauges-pakistan',
+      title: 'WIKA Pressure Gauges in Pakistan | Gauge House',
+      description: 'Browse WIKA-branded pressure gauge models listed by Gauge House in Lahore, Pakistan. Check model, range, dial, connection and current availability.',
+      heading: 'WIKA Pressure Gauges in Pakistan',
+      intro: 'Explore WIKA-branded pressure gauge models currently listed in the Gauge House catalogue. Product variants may differ by pressure range, dial size, connection and construction. Confirm the exact model code and application requirements with our team before placing an order.',
+      selectionHeading: 'What to confirm before selecting a WIKA gauge',
+      selectionText: 'Use the model datasheet and installation conditions to verify that the instrument is suitable for the application.',
+      selectionPoints: [
+        'Exact WIKA model designation and required pressure range.',
+        'Dial diameter, scale unit and required accuracy class.',
+        'Case and process-wetted material requirements.',
+        'Connection size, thread form, entry position and mounting.',
+        'Process medium, operating temperature and vibration or pulsation.'
+      ],
+      faqs: [
+        { question: 'Does Gauge House list WIKA pressure gauges?', answer: 'WIKA-branded pressure gauge models are present in the current online catalogue. Contact Gauge House to confirm the exact model and current availability.' },
+        { question: 'What should I verify before ordering a WIKA pressure gauge?', answer: 'Verify the model code, range, dial, connection, scale, material details and operating conditions against the manufacturer documentation and your process requirements.' }
+      ],
+      matches: (product) => /wika/i.test(String(product.brand || '') + ' ' + String(product.title || '') + ' ' + String(product.category || ''))
+    },
+    {
+      slug: 'magnehelic-gauges-pakistan',
+      title: 'Magnehelic Differential Pressure Gauges Pakistan | Gauge House',
+      description: 'Explore listed Magnehelic and differential-pressure gauges from Gauge House. Check the scale, measuring range and application before requesting a quote.',
+      heading: 'Magnehelic Differential Pressure Gauges in Pakistan',
+      intro: 'Magnehelic gauges measure a pressure difference between two points and are commonly used for suitable low-pressure air and gas monitoring duties, including filter and ventilation checks. Gauge House lists Magnehelic or similarly named differential-pressure models; confirm the exact model, scale and range shown in the catalogue before selection.',
+      selectionHeading: 'Selecting a differential-pressure gauge',
+      selectionText: 'The correct differential-pressure instrument depends on the expected pressure difference and the installation. Do not choose a model from dial appearance alone.',
+      selectionPoints: [
+        'Expected differential-pressure range and scale unit, such as Pa or inches of water column.',
+        'Media compatibility and whether the duty is clean, dry air or another compatible gas.',
+        'High-side and low-side connection arrangement and installation orientation.',
+        'Filter, HVAC, cleanroom or other application requirements.',
+        'Required accuracy, operating environment and maintenance access.'
+      ],
+      faqs: [
+        { question: 'What does a Magnehelic gauge measure?', answer: 'It indicates differential pressure: the difference between pressure at its two sensing connections. Check the model range and application limits before use.' },
+        { question: 'What information is needed for a Magnehelic quotation?', answer: 'Share the expected differential-pressure range, scale unit, application, connection arrangement, media and quantity.' }
+      ],
+      matches: (product) => /magnehelic|megnahelic|differential\s*pressure/i.test(String(product.title || '') + ' ' + String(product.category || '') + ' ' + String(product.brand || ''))
+    },
+    {
+      slug: 'industrial-temperature-gauges-pakistan',
+      title: 'Industrial Temperature Gauges in Pakistan | Gauge House',
+      description: 'Explore industrial temperature gauges listed by Gauge House in Pakistan. Confirm temperature range, stem length, connection and installation requirements.',
+      heading: 'Industrial Temperature Gauges in Pakistan',
+      intro: 'Industrial temperature instruments must match the process temperature and installation geometry. Browse the temperature-gauge products currently listed by Gauge House and confirm the full model specification before ordering.',
+      selectionHeading: 'How to specify an industrial temperature gauge',
+      selectionText: 'Provide enough information to check the instrument against the process and the point where the temperature will be measured.',
+      selectionPoints: [
+        'Normal and maximum process temperature and the required scale range.',
+        'Dial size, stem length, stem diameter and immersion requirement.',
+        'Process connection, thread, mounting and viewing position.',
+        'Process medium, thermowell requirement and material compatibility.',
+        'Ambient conditions, vibration and any documentation requirements.'
+      ],
+      faqs: [
+        { question: 'What details are important when selecting a temperature gauge?', answer: 'Confirm the process range, stem dimensions, connection, immersion depth, process medium, mounting and operating environment.' },
+        { question: 'Can a temperature gauge be selected by range only?', answer: 'No. Stem length, connection and installation geometry are also important to ensure the sensing element is positioned correctly.' }
+      ],
+      matches: (product) => /temperature\s*gau?ge|thermometer/i.test(String(product.title || '') + ' ' + String(product.category || ''))
+    },
+    {
+      slug: 'electrical-contact-pressure-gauges-pakistan',
+      title: 'Electrical Contact Pressure Gauges Pakistan | Gauge House',
+      description: 'Browse electrical-contact pressure gauges listed by Gauge House. Confirm pressure range, contact arrangement and electrical rating for your system.',
+      heading: 'Electrical Contact Pressure Gauges in Pakistan',
+      intro: 'Electrical-contact pressure gauges combine pressure indication with an electrical switching function. The selected instrument must match the pressure range and the control-system requirements. Review the currently listed models and confirm all electrical and mechanical details before ordering.',
+      selectionHeading: 'What to verify for an electrical-contact gauge',
+      selectionText: 'The pressure specification and switching requirements should be checked together.',
+      selectionPoints: [
+        'Normal and maximum process pressure and the required scale range.',
+        'Required contact arrangement, set points and switching sequence.',
+        'Electrical rating, supply and compatibility with the connected control circuit.',
+        'Process medium, wetted materials, connection and mounting.',
+        'Ambient temperature, vibration and enclosure or protection requirements.'
+      ],
+      faqs: [
+        { question: 'What is an electrical-contact pressure gauge used for?', answer: 'It provides a local pressure indication and can operate electrical contacts at configured pressure points. The switching duty and electrical rating must be checked for the specific model.' },
+        { question: 'Can I connect the gauge directly to any controller?', answer: 'Do not assume compatibility. Verify the contact type, electrical rating, wiring arrangement and the controller input before installation.' }
+      ],
+      matches: (product) => /electric(?:al)?[-\s]*contact|contact\s*pressure\s*gau?ge/i.test(String(product.title || '') + ' ' + String(product.category || ''))
+    },
+    {
+      slug: 'industrial-gauge-accessories-pakistan',
+      title: 'Industrial Gauge Accessories in Pakistan | Gauge House',
+      description: 'Explore listed gauge fittings and accessories from Gauge House. Confirm thread, size, pressure, temperature and process compatibility before ordering.',
+      heading: 'Industrial Gauge Accessories and Fittings in Pakistan',
+      intro: 'The right fitting or accessory helps an instrument connect correctly to the process and installation. Browse the accessories and fitting products currently listed by Gauge House, then confirm dimensions and service conditions with the product details or our team.',
+      selectionHeading: 'How to specify a gauge fitting or accessory',
+      selectionText: 'A visually similar accessory may use a different connection or pressure rating. Verify the details before ordering.',
+      selectionPoints: [
+        'Connection size, thread form, gender and end configuration.',
+        'Pressure and temperature conditions at the installation point.',
+        'Process medium and material compatibility.',
+        'Required installation orientation, clearance and maintenance access.',
+        'Quantity, model reference and any drawing or datasheet requirement.'
+      ],
+      faqs: [
+        { question: 'What details should I send when asking for a gauge accessory?', answer: 'Share the fitting or accessory type, connection size and thread, material requirement, operating pressure and temperature, quantity and a photo or drawing if available.' },
+        { question: 'Are BSP and NPT threads interchangeable?', answer: 'No. Confirm the exact thread form and size; do not force a fitting that appears close but does not match the connection.' }
+      ],
+      matches: (product) => /accessor|fitting|needle\s*valve|syphon|siphon|snubber|gauge\s*cock|connector/i.test(String(product.title || '') + ' ' + String(product.category || ''))
+    }
+  ];
+
+  const familyLandingPages = familyLandingDefinitions
+    .map((definition) => ({
+      ...definition,
+      products: SEO_PRODUCTS.filter((product: any) => definition.matches(product))
+    }))
+    .filter((family) => family.products.length > 0);
+
+  const familyLandingCardsHtml = familyLandingPages.map((family) =>
+    '<article style="background:#171717;border:1px solid #333;border-radius:.9rem;padding:1.25rem;">' +
+      '<h3 style="margin:0 0 .5rem;font-size:1.05rem;font-weight:800;color:#fff;"><a href="' + BASE_PATH + '/' + family.slug + '/" style="color:#fb923c;text-decoration:none;">' + escapeHtml(family.heading) + '</a></h3>' +
+      '<p style="margin:0;color:#a3a3a3;font-size:.875rem;line-height:1.7;">' + escapeHtml(family.description) + '</p>' +
+    '</article>'
+  ).join('\n');
+
+  const homeFamilySectionHtml = familyLandingCardsHtml
+    ? '<section style="margin:0 0 3.5rem;">' +
+        '<h2 style="font-size:1.5rem;font-weight:800;color:#fff;margin:0 0 .75rem;">Browse Industrial Instruments by Type</h2>' +
+        '<p style="color:#a3a3a3;line-height:1.7;margin:0 0 1.25rem;">Find the instrument family you need, review current catalogue listings and share your application for a quotation.</p>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem;">' + familyLandingCardsHtml + '</div>' +
+      '</section>'
+    : '';
+
+  const catalogFamilySectionHtml = familyLandingCardsHtml
+    ? '<section style="margin:0 0 2rem;">' +
+        '<h2 style="font-size:1.4rem;font-weight:800;color:#fff;margin:0 0 1rem;">Browse by Instrument Type</h2>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem;">' + familyLandingCardsHtml + '</div>' +
+      '</section>'
+    : '';
+
   console.log('Generating pre-rendered static HTML pages for GitHub Pages...');
 
   const sitemapUrls: { loc: string; lastmod: string; changefreq: string; priority: string }[] = [];
@@ -470,7 +643,7 @@ export async function generateAllStaticPages() {
           <div style="background-color: #171717; padding: 1.25rem; border-radius: 0.75rem; border: 1px solid #262626;">
             <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="text-decoration: none;">
               ${prod.images[0] ? `<img src="${prod.images[0]}" alt="${escapeHtml(prod.title)}" style="width: 100%; height: 180px; object-fit: cover; border-radius: 0.5rem; margin-bottom: 0.75rem;" loading="lazy" />` : ''}
-              <h4 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h4>
+              <h2 style="font-size: 1rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h2>
             </a>
             <p style="color: #ea580c; font-weight: 700; font-size: 1.125rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
             <p style="color: #737373; font-size: 0.75rem; margin: 0;">Brand: ${escapeHtml(prod.brand)} | SKU: ${escapeHtml(prod.sku)}</p>
@@ -494,6 +667,8 @@ export async function generateAllStaticPages() {
           <a href="${APP_DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer" style="background-color: #172b46; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Get Android App</a>
         </div>
       </section>
+
+      ${homeFamilySectionHtml}
 
       <section style="margin-bottom: 3.5rem;">
         <h2 style="font-size: 1.5rem; font-weight: 700; color: #ffffff; margin-bottom: 1.25rem;">Industrial Equipment Categories</h2>
@@ -564,7 +739,7 @@ export async function generateAllStaticPages() {
               <h3 style="font-size: 1.05rem; font-weight: 700; color: #ffffff; margin-bottom: 0.25rem;">${escapeHtml(prod.title)}</h3>
             </a>
             <p style="color: #ea580c; font-weight: 700; font-size: 1.15rem; margin: 0.25rem 0;">Rs. ${(prod.salePrice || prod.price).toLocaleString()}</p>
-            <p style="color: #a3a3a3; font-size: 0.8125rem; margin-bottom: 0.5rem;">Category: <a href="${BASE_PATH}/category/${slugify(prod.category)}" style="color: #ea580c; text-decoration: none;">${escapeHtml(prod.category)}</a> | Brand: ${escapeHtml(prod.brand)}</p>
+            <p style="color: #a3a3a3; font-size: 0.8125rem; margin-bottom: 0.5rem;">Category: <a href="${BASE_PATH}/category/${slugify(prod.category)}/" style="color: #ea580c; text-decoration: none;">${escapeHtml(prod.category)}</a> | Brand: ${escapeHtml(prod.brand)}</p>
             <a href="${BASE_PATH}/product/${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}/" style="display: inline-block; background-color: #262626; color: #ffffff; padding: 0.5rem 1rem; border-radius: 0.375rem; text-decoration: none; font-size: 0.8125rem; font-weight: 700;">View Specifications</a>
           </div>`
       ).join('\\n')
@@ -582,6 +757,8 @@ export async function generateAllStaticPages() {
       <p style="font-size: 1rem; color: #a3a3a3; margin-bottom: 2rem; max-width: 800px; line-height: 1.6;">
         Browse currently listed pressure gauges, WIKA instruments, Magnehelic differential pressure gauges, industrial temperature gauges, electrical contact gauges and accessories, with nationwide delivery across Pakistan.
       </p>
+      ${catalogFamilySectionHtml}
+      <h2 style="font-size:1.35rem;font-weight:800;color:#fff;margin:0 0 1.25rem;">Current Catalogue Listings</h2>
       <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
         ${catalogProductsHtml}
       </div>
@@ -658,6 +835,7 @@ export async function generateAllStaticPages() {
         <p style="font-size: 1rem; color: #a3a3a3; margin-bottom: 2rem; max-width: 800px; line-height: 1.6;">
           ${escapeHtml(cat.description)} View available models, specifications and request a quotation from Gauge House.
         </p>
+        <h2 style="font-size:1.35rem;font-weight:800;color:#fff;margin:0 0 1.25rem;">Currently Listed ${escapeHtml(cat.name)} Models</h2>
         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
           ${catProductsHtml}
         </div>
@@ -695,7 +873,134 @@ export async function generateAllStaticPages() {
     fs.writeFileSync(path.join(directCatDirPath, 'index.html'), catHtml, 'utf-8');
   }
 
-  // 5. PRODUCT PAGES
+
+  // 5. SEARCH-FOCUSED PRODUCT FAMILY LANDING PAGES
+  for (const family of familyLandingPages) {
+    const familyCanonical = BASE_URL + '/' + family.slug + '/';
+    sitemapUrls.push({
+      loc: familyCanonical,
+      lastmod: buildDate,
+      changefreq: 'weekly',
+      priority: '0.9',
+    });
+
+    const familyProductCards = family.products.map((prod: any) => {
+      const productPath = BASE_PATH + '/product/' + encodeURIComponent(prod.slug) + '~' + encodeURIComponent(String(prod.id)) + '/';
+      const imageHtml = prod.images[0]
+        ? '<img src="' + escapeHtml(prod.images[0]) + '" alt="' + escapeHtml(prod.title) + '" style="width:100%;height:190px;object-fit:contain;background:#fff;border-radius:.6rem;margin-bottom:.8rem;" loading="lazy" />'
+        : '';
+      const skuHtml = prod.sku ? ' · SKU: ' + escapeHtml(prod.sku) : '';
+      return '<article style="background:#171717;border:1px solid #333;border-radius:.9rem;padding:1.25rem;">' +
+        '<a href="' + productPath + '" style="color:#fff;text-decoration:none;">' + imageHtml +
+          '<h3 style="margin:0 0 .5rem;font-size:1.05rem;font-weight:800;line-height:1.5;">' + escapeHtml(prod.title) + '</h3></a>' +
+        '<p style="margin:0 0 .35rem;color:#a3a3a3;font-size:.82rem;">Brand: ' + escapeHtml(prod.brand) + skuHtml + '</p>' +
+        '<p style="margin:0 0 .8rem;color:#fb923c;font-weight:800;">Rs. ' + (prod.salePrice || prod.price || 0).toLocaleString() + '</p>' +
+        '<a href="' + productPath + '" style="color:#fb923c;font-weight:800;text-decoration:none;font-size:.85rem;">View listing and sign in for details →</a>' +
+      '</article>';
+    }).join('\n');
+
+    const familyFaqHtml = family.faqs.map((faq: any) =>
+      '<div style="margin:0 0 1rem;">' +
+        '<h3 style="font-size:1rem;font-weight:800;color:#fff;margin:0 0 .35rem;">' + escapeHtml(faq.question) + '</h3>' +
+        '<p style="color:#cbd5e1;font-size:.9rem;line-height:1.8;margin:0;">' + escapeHtml(faq.answer) + '</p>' +
+      '</div>'
+    ).join('\n');
+
+    const familyFaqSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: family.faqs.map((faq: any) => ({
+        '@type': 'Question',
+        name: faq.question,
+        acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+      })),
+    };
+
+    const familyItemListSchema = {
+      '@context': 'https://schema.org',
+      '@type': 'ItemList',
+      name: family.heading,
+      itemListElement: family.products.slice(0, 50).map((prod: any, index: number) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: prod.title,
+        url: BASE_URL + '/product/' + encodeURIComponent(prod.slug) + '~' + encodeURIComponent(String(prod.id)) + '/',
+      })),
+    };
+
+    const familyBody =
+      buildHeaderHtml() +
+      '<main style="max-width:1200px;margin:0 auto;padding:2.5rem 1.25rem;">' +
+        '<nav aria-label="Breadcrumb" style="font-size:.8125rem;color:#a3a3a3;margin-bottom:1.5rem;">' +
+          '<a href="' + BASE_PATH + '/" style="color:#a3a3a3;text-decoration:none;">Home</a> / ' +
+          '<a href="' + BASE_PATH + '/catalog/" style="color:#a3a3a3;text-decoration:none;">Catalog</a> / ' +
+          '<span style="color:#fff;">' + escapeHtml(family.heading) + '</span>' +
+        '</nav>' +
+        '<section style="margin-bottom:2.5rem;">' +
+          '<p style="margin:0 0 .6rem;color:#fb923c;font-size:.75rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;">Gauge House · Lahore, Pakistan</p>' +
+          '<h1 style="font-size:clamp(2rem,5vw,2.7rem);font-weight:900;line-height:1.2;color:#fff;margin:0 0 1rem;">' + escapeHtml(family.heading) + '</h1>' +
+          '<p style="max-width:900px;color:#d4d4d4;font-size:1rem;line-height:1.85;margin:0;">' + escapeHtml(family.intro) + '</p>' +
+        '</section>' +
+        '<section style="margin-bottom:2.5rem;">' +
+          '<h2 style="font-size:1.5rem;font-weight:800;color:#fff;margin:0 0 1rem;">Currently Listed Products</h2>' +
+          '<p style="color:#a3a3a3;line-height:1.7;margin:0 0 1.25rem;">The products below are drawn from the live published catalogue. Please confirm current availability, the exact model and final specification with Gauge House before ordering.</p>' +
+          '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem;">' + familyProductCards + '</div>' +
+        '</section>' +
+        '<section style="max-width:900px;margin-bottom:2.5rem;">' +
+          '<h2 style="font-size:1.45rem;font-weight:800;color:#fff;margin:0 0 .75rem;">' + escapeHtml(family.selectionHeading) + '</h2>' +
+          '<p style="color:#d4d4d4;line-height:1.8;margin:0 0 .8rem;">' + escapeHtml(family.selectionText) + '</p>' +
+          '<ul style="color:#cbd5e1;line-height:1.9;padding-left:1.25rem;margin:0;">' +
+            family.selectionPoints.map((point: string) => '<li>' + escapeHtml(point) + '</li>').join('') +
+          '</ul>' +
+        '</section>' +
+        '<section style="max-width:900px;margin-bottom:2.5rem;">' +
+          '<h2 style="font-size:1.45rem;font-weight:800;color:#fff;margin:0 0 1rem;">Frequently Asked Questions</h2>' +
+          familyFaqHtml +
+        '</section>' +
+        '<section style="padding:1.5rem;border:1px solid #7c2d12;background:#21170f;border-radius:1rem;">' +
+          '<h2 style="font-size:1.25rem;font-weight:900;color:#fff;margin:0 0 .5rem;">Need help confirming the right instrument?</h2>' +
+          '<p style="color:#d4d4d4;line-height:1.7;margin:0 0 1rem;">Send the required range, application, connection, quantity and delivery city. Our team can review the listed model and prepare a quotation request.</p>' +
+          '<a href="https://wa.me/923354499186" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#ea580c;color:#fff;padding:.8rem 1.2rem;border-radius:.5rem;text-decoration:none;font-weight:800;margin-right:.5rem;">Ask Gauge House on WhatsApp</a>' +
+          '<a href="' + BASE_PATH + '/catalog/" style="display:inline-block;color:#fb923c;font-weight:800;text-decoration:none;padding:.8rem .5rem;">Browse full catalogue</a>' +
+        '</section>' +
+      '</main>' +
+      buildFooterHtml();
+
+    const familyHtml = generateHtmlPage({
+      title: family.title,
+      description: family.description,
+      canonicalUrl: familyCanonical,
+      schemas: [
+        organizationSchema,
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: family.heading,
+          description: family.description,
+          url: familyCanonical,
+          mainEntity: familyItemListSchema,
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: homeCanonical },
+            { '@type': 'ListItem', position: 2, name: 'Catalog', item: catalogCanonical },
+            { '@type': 'ListItem', position: 3, name: family.heading, item: familyCanonical },
+          ],
+        },
+        familyFaqSchema,
+      ],
+      bodyContent: familyBody,
+      assetTags,
+    });
+
+    const familyDir = path.join(distDir, family.slug);
+    ensureDir(familyDir);
+    fs.writeFileSync(path.join(familyDir, 'index.html'), familyHtml, 'utf-8');
+  }
+
+  // 6. PRODUCT PAGES
   for (const prod of SEO_PRODUCTS) {
     const productRouteKey = `${encodeURIComponent(prod.slug)}~${encodeURIComponent(String(prod.id))}`;
     const prodCanonical = `${BASE_URL}/product/${productRouteKey}/`;
@@ -779,7 +1084,7 @@ export async function generateAllStaticPages() {
           itemListElement: [
             { '@type': 'ListItem', position: 1, name: 'Home', item: homeCanonical },
             { '@type': 'ListItem', position: 2, name: 'Catalog', item: catalogCanonical },
-            { '@type': 'ListItem', position: 3, name: prod.category, item: `${BASE_URL}/category/${catSlug}` },
+            { '@type': 'ListItem', position: 3, name: prod.category, item: `${BASE_URL}/category/${catSlug}/` },
             { '@type': 'ListItem', position: 4, name: prod.title, item: prodCanonical },
           ],
         },
