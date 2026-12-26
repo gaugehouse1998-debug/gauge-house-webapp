@@ -67,7 +67,7 @@ export const AppDownloadPopup: React.FC<AppDownloadPopupProps> = ({ disabled = f
   const handleDismiss = () => {
     rememberDismissal();
     setIsOpen(false);
-    onVisibilityChange?.(false);
+    visibilityCallback.current?.(false);
   };
 
   if (!isOpen || disabled) return null;
