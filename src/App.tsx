@@ -511,6 +511,23 @@ function MainApp() {
       return <PrivacyPolicyPage navigate={navigate} />;
     }
 
+    // 12. SEO product-family landing URLs must also resolve inside the SPA.
+    // GitHub Pages serves their pre-rendered HTML, but the React app takes over
+    // after startup; map each public landing slug to the matching live catalogue search.
+    const familyLandingSearchQueries: Record<string, string> = {
+      '/pressure-gauge-supplier-pakistan': 'pressure gauge',
+      '/wika-pressure-gauges-pakistan': 'WIKA',
+      '/magnehelic-gauges-pakistan': 'magnehelic',
+      '/industrial-temperature-gauges-pakistan': 'temperature',
+      '/electrical-contact-pressure-gauges-pakistan': 'contact',
+      '/industrial-gauge-accessories-pakistan': 'access',
+    };
+    const normalizedFamilyRoute = currentRoute.replace(/\\/+$/, '') || '/';
+    const familySearchQuery = familyLandingSearchQueries[normalizedFamilyRoute];
+    if (familySearchQuery) {
+      return <CatalogPage navigate={navigate} initialSearchQuery={familySearchQuery} />;
+    }
+
     // 12. Clean Category alias (e.g. /pressure-gauges)
     const cleanSlug = currentRoute.replace(/^\/+/, '').split('?')[0].replace(/\/+$/, '');
     const matchedCategory = categories.find((c) => c.slug === cleanSlug);
