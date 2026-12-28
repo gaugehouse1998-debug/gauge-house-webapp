@@ -522,7 +522,10 @@ function MainApp() {
       '/electrical-contact-pressure-gauges-pakistan': 'contact',
       '/industrial-gauge-accessories-pakistan': 'access',
     };
-    const normalizedFamilyRoute = currentRoute.replace(/\\/+$/, '') || '/';
+    let normalizedFamilyRoute = currentRoute;
+    while (normalizedFamilyRoute.length > 1 && normalizedFamilyRoute.endsWith('/')) {
+      normalizedFamilyRoute = normalizedFamilyRoute.slice(0, -1);
+    }
     const familySearchQuery = familyLandingSearchQueries[normalizedFamilyRoute];
     if (familySearchQuery) {
       return <CatalogPage navigate={navigate} initialSearchQuery={familySearchQuery} />;
