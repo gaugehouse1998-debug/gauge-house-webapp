@@ -350,15 +350,16 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {searchLandingPages.map((page) => (
-                <a
+                <SEOLink
                   key={page.slug}
-                  href={`${BASE_URL}/${page.slug}/`}
+                  to={`/${page.slug}`}
+                  navigate={navigate}
                   className="block rounded-xl border border-neutral-700 bg-neutral-900 hover:border-orange-500 hover:bg-neutral-800 transition-colors p-5"
                 >
                   <h3 className="font-bold text-sm text-orange-300 mb-2">{page.title}</h3>
                   <p className="text-xs text-neutral-300 leading-relaxed">{page.description}</p>
                   <span className="inline-block mt-4 text-xs font-bold text-white">Explore listings →</span>
-                </a>
+                </SEOLink>
               ))}
             </div>
           </div>
