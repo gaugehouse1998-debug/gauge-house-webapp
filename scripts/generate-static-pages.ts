@@ -250,7 +250,7 @@ function buildHeaderHtml(activeTab = '') {
     </div>
     <nav style="display: flex; gap: 1rem; font-size: 0.875rem; flex-wrap: wrap;">
       <a href="${BASE_PATH}/catalog/" style="color: ${activeTab === 'catalog' ? '#f97316' : '#e5e5e5'}; text-decoration: none; font-weight: 700;">Catalog</a>
-      <a href="${BASE_PATH}/pressure-gauge-supplier-pakistan/" style="color: ${activeTab === 'pressure-gauges' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Pressure Gauges</a>
+      <a href="${BASE_PATH}/category/pressure-gauges/" style="color: ${activeTab === 'pressure-gauges' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Pressure Gauges</a>
       <a href="${BASE_PATH}/wika-pressure-gauges-pakistan/" style="color: ${activeTab === 'wika' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">WIKA</a>
       <a href="${BASE_PATH}/magnehelic-gauges-pakistan/" style="color: ${activeTab === 'magnehelic' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Magnehelic</a>
       <a href="${BASE_PATH}/blog/" style="color: ${activeTab === 'blog' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Blog</a>
@@ -874,6 +874,129 @@ export async function generateAllStaticPages() {
     fs.writeFileSync(path.join(directCatDirPath, 'index.html'), catHtml, 'utf-8');
   }
 
+
+
+  // 4b. Stable umbrella category for all listed industrial pressure gauges.
+  // Firestore uses commercial sub-category slugs (e.g. 2.5-inch SS brass BT),
+  // so the public pressure-gauges route is built as a real aggregated landing page.
+  const pressureGaugeProducts = SEO_PRODUCTS.filter((product: any) =>
+    /pressure\s*gau?ge/i.test(String(product.title || ''))
+  );
+  const pressureGaugeCanonical = BASE_URL + '/category/pressure-gauges/';
+  sitemapUrls.push({
+    loc: pressureGaugeCanonical,
+    lastmod: buildDate,
+    changefreq: 'weekly',
+    priority: '0.9',
+  });
+
+  const pressureGaugeCardsHtml = pressureGaugeProducts.length > 0
+    ? pressureGaugeProducts.map((prod: any) => {
+        const productRoute = BASE_PATH + '/product/' +
+          encodeURIComponent(prod.slug) + '~' +
+          encodeURIComponent(String(prod.id)) + '/';
+        const price = Number(prod.salePrice || prod.price || 0);
+        return '<article style="background:#171717;border:1px solid #333;border-radius:.9rem;padding:1.25rem;">' +
+          '<a href="' + productRoute + '" style="color:#fff;text-decoration:none;">' +
+            (prod.images[0]
+              ? '<img src="' + escapeHtml(prod.images[0]) + '" alt="' + escapeHtml(prod.title) + '" style="width:100%;height:190px;object-fit:contain;background:#fff;border-radius:.6rem;margin-bottom:.8rem;" loading="lazy" />'
+              : '') +
+            '<h2 style="margin:0 0 .5rem;font-size:1.05rem;font-weight:800;line-height:1.5;">' + escapeHtml(prod.title) + '</h2>' +
+          '</a>' +
+          '<p style="margin:0 0 .35rem;color:#a3a3a3;font-size:.82rem;">Brand: ' + escapeHtml(prod.brand || 'Gauge House') +
+            (prod.sku ? ' · SKU: ' + escapeHtml(prod.sku) : '') + '</p>' +
+          (price > 0
+            ? '<p style="margin:0 0 .8rem;color:#fb923c;font-weight:800;">Rs. ' + price.toLocaleString() + '</p>'
+            : '<p style="margin:0 0 .8rem;color:#fb923c;font-weight:800;">Request current price</p>') +
+          '<a href="' + productRoute + '" style="color:#fb923c;font-weight:800;text-decoration:none;font-size:.85rem;">View product listing</a>' +
+        '</article>';
+      }).join('\n')
+    : '<p style="color:#a3a3a3;line-height:1.8;">Contact Gauge House with your required pressure range, dial size, connection and quantity for current product availability and a quotation.</p>';
+
+  const pressureGaugeBody = [
+    buildHeaderHtml('pressure-gauges'),
+    '<main style="max-width:1200px;margin:0 auto;padding:2.5rem 1.25rem;">',
+    '<nav aria-label="Breadcrumb" style="font-size:.8125rem;color:#a3a3a3;margin-bottom:1.5rem;">' +
+      '<a href="' + BASE_PATH + '/" style="color:#a3a3a3;text-decoration:none;">Home</a> / ' +
+      '<a href="' + BASE_PATH + '/catalog/" style="color:#a3a3a3;text-decoration:none;">Catalog</a> / ' +
+      '<span style="color:#fff;">Pressure Gauges</span></nav>',
+    '<section style="margin-bottom:2rem;">' +
+      '<p style="margin:0 0 .6rem;color:#fb923c;font-size:.75rem;font-weight:900;letter-spacing:.12em;text-transform:uppercase;">Gauge House · Lahore, Pakistan</p>' +
+      '<h1 style="font-size:clamp(2rem,5vw,2.7rem);font-weight:900;line-height:1.2;color:#fff;margin:0 0 1rem;">Industrial Pressure Gauges in Pakistan</h1>' +
+      '<p style="max-width:900px;color:#d4d4d4;font-size:1rem;line-height:1.85;margin:0;">Browse pressure-gauge models currently listed by Gauge House, including WIKA models and different dial sizes, pressure ranges, connection styles and case constructions. Compare the listed product information and contact our Lahore team to confirm the exact model, current availability and delivered quotation for your application.</p>' +
+    '</section>',
+    '<section style="margin-bottom:2.5rem;">' +
+      '<h2 style="font-size:1.5rem;font-weight:800;color:#fff;margin:0 0 1rem;">Currently Listed Pressure Gauge Models</h2>' +
+      '<p style="color:#a3a3a3;line-height:1.7;margin:0 0 1.25rem;">The products shown below are drawn from the published Gauge House catalogue. Confirm the required range, dial, material, connection, quantity and delivery city before ordering.</p>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:1rem;">' +
+      pressureGaugeCardsHtml + '</div></section>',
+    '<section style="max-width:900px;margin-bottom:2.5rem;">' +
+      '<h2 style="font-size:1.4rem;font-weight:800;color:#fff;margin:0 0 .75rem;">How to Specify a Pressure Gauge</h2>' +
+      '<ul style="color:#cbd5e1;line-height:1.9;padding-left:1.25rem;margin:0;">' +
+      '<li>Normal operating pressure, maximum pressure and required measuring range.</li>' +
+      '<li>Dial diameter and scale unit, such as bar, psi or another specified unit.</li>' +
+      '<li>Case and process-wetted material requirements for the medium.</li>' +
+      '<li>Connection size, thread form, entry position and mounting arrangement.</li>' +
+      '<li>Process temperature, vibration, pulsation and required accuracy.</li>' +
+      '</ul></section>',
+    '<section style="max-width:900px;margin-bottom:2rem;">' +
+      '<h2 style="font-size:1.4rem;font-weight:800;color:#fff;margin:0 0 .75rem;">Pressure Gauge Price and Quotations</h2>' +
+      '<p style="color:#d4d4d4;line-height:1.8;margin:0 0 .75rem;">A pressure gauge price depends on its range, dial size, construction, connection, brand and quantity. Use the product listing as a reference and contact Gauge House to confirm current availability, taxes, freight and the final quotation.</p>' +
+      '<p style="color:#d4d4d4;line-height:1.8;margin:0;">For a quotation, share the product or model reference, range, dial size, connection, required quantity and delivery city.</p>' +
+    '</section>',
+    '<section style="padding:1.5rem;border:1px solid #7c2d12;background:#21170f;border-radius:1rem;">' +
+      '<h2 style="font-size:1.25rem;font-weight:900;color:#fff;margin:0 0 .5rem;">Need help selecting a pressure gauge?</h2>' +
+      '<p style="color:#d4d4d4;line-height:1.7;margin:0 0 1rem;">Send your application details and Gauge House can review the listed models with you.</p>' +
+      '<a href="https://wa.me/923354499186" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#ea580c;color:#fff;padding:.8rem 1.2rem;border-radius:.5rem;text-decoration:none;font-weight:800;margin-right:.5rem;">Request a WhatsApp quotation</a>' +
+      '<a href="' + BASE_PATH + '/catalog/" style="display:inline-block;color:#fb923c;font-weight:800;text-decoration:none;padding:.8rem .5rem;">Browse full catalogue</a>' +
+    '</section></main>',
+    buildFooterHtml(),
+  ].join('\n');
+
+  const pressureGaugeItemList = {
+    '@context': 'https://schema.org',
+    '@type': 'ItemList',
+    name: 'Industrial Pressure Gauges listed by Gauge House',
+    itemListElement: pressureGaugeProducts.slice(0, 50).map((prod: any, index: number) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: prod.title,
+      url: BASE_URL + '/product/' + encodeURIComponent(prod.slug) + '~' + encodeURIComponent(String(prod.id)) + '/',
+    })),
+  };
+
+  const pressureGaugePageHtml = generateHtmlPage({
+    title: 'Industrial Pressure Gauges in Pakistan | Gauge House',
+    description: 'Browse listed industrial pressure gauges from Gauge House, Lahore. Compare pressure ranges, dial sizes and models, then request a current quotation.',
+    canonicalUrl: pressureGaugeCanonical,
+    schemas: [
+      organizationSchema,
+      {
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: 'Industrial Pressure Gauges in Pakistan',
+        description: 'Pressure-gauge models currently listed by Gauge House in Lahore, Pakistan.',
+        url: pressureGaugeCanonical,
+        mainEntity: pressureGaugeItemList,
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: homeCanonical },
+          { '@type': 'ListItem', position: 2, name: 'Catalog', item: catalogCanonical },
+          { '@type': 'ListItem', position: 3, name: 'Pressure Gauges', item: pressureGaugeCanonical },
+        ],
+      },
+    ],
+    bodyContent: pressureGaugeBody,
+    assetTags,
+  });
+
+  const pressureGaugeDir = path.join(distDir, 'category', 'pressure-gauges');
+  ensureDir(pressureGaugeDir);
+  fs.writeFileSync(path.join(pressureGaugeDir, 'index.html'), pressureGaugePageHtml, 'utf-8');
+  console.log('Generated stable /category/pressure-gauges/ landing page with ' + pressureGaugeProducts.length + ' listed products.');
 
   // 5. SEARCH-FOCUSED PRODUCT FAMILY LANDING PAGES
   for (const family of familyLandingPages) {
