@@ -240,7 +240,7 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
   },
   {
     slug: 'pressure-gauge-supplier-pakistan',
-    title: 'Industrial Pressure Gauge Supplier in Pakistan | Gauge House Lahore',
+    title: 'Pressure Gauge Supplier in Pakistan',
     h1: 'Industrial Pressure Gauge & Instrumentation Supplier in Pakistan',
     category: 'Industrial Procurement',
     readTime: '5 min read',
@@ -398,7 +398,7 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
 
   {
     slug: 'how-to-use-read-industrial-pressure-gauge',
-    title: 'How to Use and Read an Industrial Pressure Gauge: Working Principle, Safety & Selection',
+    title: 'How to Read Industrial Pressure Gauges',
     h1: 'How to Use, Read and Understand an Industrial Pressure Gauge',
     category: 'Pressure Measurement Basics',
     readTime: '8 min read',
@@ -519,7 +519,7 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
   },
   {
     slug: 'how-to-test-check-pressure-gauge-accuracy',
-    title: 'How to Test a Pressure Gauge: Zero Checks, Accuracy & Calibration',
+    title: 'How to Test a Pressure Gauge',
     h1: 'How to Test and Check Pressure Gauge Accuracy',
     category: 'Inspection & Calibration',
     readTime: '7 min read',
@@ -604,7 +604,7 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
   },
   {
     slug: 'pressure-units-conversion-psi-bar-kpa',
-    title: 'Pressure Conversion Guide: PSI, Bar, kPa, MPa & kgf/cm²',
+    title: 'PSI, Bar & kPa Pressure Conversion',
     h1: 'Pressure Units Explained: PSI, Bar, kPa and Conversion Formulas',
     category: 'Pressure Units & Calculations',
     readTime: '6 min read',
