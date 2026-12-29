@@ -251,6 +251,13 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
               >
                 Business Customer Portal
               </SEOLink>
+              <SEOLink
+                to="/business-services"
+                navigate={handleNav}
+                className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-orange-700"
+              >
+                Industrial Procurement Hub
+              </SEOLink>
               {(!user || isAdmin) && (
                 <button
                   onClick={() => handleNav('/admin')}

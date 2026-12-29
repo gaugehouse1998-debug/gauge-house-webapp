@@ -416,6 +416,184 @@ service cloud.firestore {
       allow update, delete: if isAuthorizedAdmin();
     }
 
+
+    // Customer support and commercial requests are private to the submitting customer and administrators.
+    match /support_tickets/{ticketId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly(['uid', 'customerName', 'customerEmail', 'companyName', 'subject', 'category', 'description', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.subject is string && request.resource.data.subject.size() >= 2 && request.resource.data.subject.size() <= 140 &&
+        request.resource.data.description is string && request.resource.data.description.size() >= 2 && request.resource.data.description.size() <= 1500 &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.createdAt is string && request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAuthorizedAdmin();
+    }
+
+    match /product_sourcing_requests/{requestId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly(['uid', 'customerName', 'customerEmail', 'companyName', 'productName', 'brand', 'model', 'quantity', 'specifications', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.productName is string && request.resource.data.productName.size() >= 2 && request.resource.data.productName.size() <= 180 &&
+        request.resource.data.quantity is int && request.resource.data.quantity > 0 && request.resource.data.quantity <= 100000 &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.createdAt is string && request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAuthorizedAdmin();
+    }
+
+    match /callback_requests/{requestId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly(['uid', 'customerName', 'customerEmail', 'companyName', 'phone', 'preferredTime', 'reason', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.phone is string && request.resource.data.phone.size() >= 6 && request.resource.data.phone.size() <= 40 &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.createdAt is string && request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAuthorizedAdmin();
+    }
+
+    match /bulk_rfq_requests/{requestId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly(['uid', 'customerName', 'customerEmail', 'companyName', 'fileName', 'items', 'itemCount', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.fileName is string && request.resource.data.fileName.size() <= 180 &&
+        request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 100 &&
+        request.resource.data.itemCount == request.resource.data.items.size() &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.createdAt is string && request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAuthorizedAdmin();
+    }
+
+    match /custom_pricing_requests/{requestId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly(['uid', 'customerName', 'customerEmail', 'companyName', 'company', 'skus', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.skus is string && request.resource.data.skus.size() > 0 && request.resource.data.skus.size() <= 1000 &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.createdAt is string && request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAuthorizedAdmin();
+    }
+
+    match /calibration_reminders/{reminderId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly(['uid', 'customerName', 'customerEmail', 'companyName', 'instrument', 'serial', 'dueDate', 'notes', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.instrument is string && request.resource.data.instrument.size() >= 2 && request.resource.data.instrument.size() <= 180 &&
+        request.resource.data.dueDate is string && request.resource.data.dueDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}
+    match /blocked_customer_accounts/{emailHash} {
+      allow get: if isAuthorizedAdmin() || isSignedIn();
+      allow list: if isAuthorizedAdmin();
+      allow create, update, delete: if isAuthorizedAdmin();
+    }
+
+    match /blocked_customer_uids/{uid} {
+      allow get, list, create, update, delete: if isAuthorizedAdmin();
+    }
+
+    match /payment_accounts/{accountId} {
+      allow read: if isSignedIn() && isCustomerSessionAllowed();
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthorizedAdmin() ||
+        (isSignedIn() && request.auth.uid == userId && isCustomerSessionAllowed());
+      allow create: if isAuthorizedAdmin() || (
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        isCustomerSessionAllowed() &&
+        (!('role' in request.resource.data) || request.resource.data.role == 'customer')
+      );
+      allow update: if isAuthorizedAdmin() || (
+        isSignedIn() &&
+        request.auth.uid == userId &&
+        isCustomerSessionAllowed() &&
+        (!('role' in request.resource.data) || request.resource.data.role == 'customer')
+      );
+      allow delete: if isAuthorizedAdmin() ||
+        (isSignedIn() && request.auth.uid == userId && isCustomerSessionAllowed());
+    }
+
+    match /settings/{documentId} {
+      allow read: if true;
+      allow write: if isAuthorizedAdmin();
+    }
+
+    // Uploaded media metadata is managed by administrators only.
+    // Customer payment proof uploads are not used by the current checkout workflow.
+    match /uploaded_media/{mediaId} {
+      allow read: if isAuthorizedAdmin() || resource.data.folder != 'payment_proofs';
+      allow write: if isAuthorizedAdmin();
+    }
+
+    match /admin_users/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAuthorizedAdmin());
+      allow write: if isSignedIn() && (
+        (request.auth.uid == uid && ('email' in request.auth.token && request.auth.token.email.matches('(?i)gaugehouse1998@gmail\\.com'))) ||
+        isAuthorizedAdmin()
+      );
+    }
+
+    match /admins/{uid} {
+      allow read: if isSignedIn() && (request.auth.uid == uid || isAuthorizedAdmin());
+      allow write: if isSignedIn() && (
+        (request.auth.uid == uid && ('email' in request.auth.token && request.auth.token.email.matches('(?i)gaugehouse1998@gmail\\.com'))) ||
+        isAuthorizedAdmin()
+      );
+    }
+  }
+}) &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.createdAt is string && request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt']) && request.resource.data.status in ['active', 'completed', 'cancelled']);
+    }
+
+    match /product_reviews/{reviewId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly(['uid', 'customerName', 'orderId', 'orderNumber', 'productId', 'productTitle', 'rating', 'review', 'status', 'createdAt', 'updatedAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.orderId is string &&
+        exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
+        get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerUid == request.auth.uid &&
+        request.resource.data.productId is string && request.resource.data.productId.size() > 0 &&
+        request.resource.data.rating is int && request.resource.data.rating >= 1 && request.resource.data.rating <= 5 &&
+        request.resource.data.review is string && request.resource.data.review.size() >= 5 && request.resource.data.review.size() <= 1000 &&
+        request.resource.data.status == 'pending_review' &&
+        request.resource.data.createdAt is string && request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() || resource.data.status == 'approved' ||
+        (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAuthorizedAdmin();
+    }
+
+    // Cart follow-up is written only after the customer opts in from the procurement hub.
+    match /cart_recovery_leads/{uid} {
+      allow create, update: if isSignedIn() && isCustomerSessionAllowed() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['uid', 'customerName', 'customerEmail', 'items', 'total', 'status', 'updatedAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 50 &&
+        request.resource.data.total is number && request.resource.data.total >= 0 &&
+        request.resource.data.status == 'open' &&
+        request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && request.auth.uid == uid);
+      allow delete: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && request.auth.uid == uid);
+    }
+
+    // Customers may record a decision only on a quotation already sent by Gauge House.
+    match /quotation_requests/{quotationId} {
+      allow update: if isSignedIn() && isCustomerSessionAllowed() &&
+        resource.data.customerUid == request.auth.uid &&
+        resource.data.status in ['sent', 'follow_up', 'revise'] &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerDecision', 'customerDecisionAt', 'customerDecisionNotes']) &&
+        request.resource.data.customerDecision in ['accepted', 'rejected', 'revision_requested'] &&
+        request.resource.data.customerDecisionAt is string &&
+        request.resource.data.customerDecisionNotes is string &&
+        request.resource.data.customerDecisionNotes.size() <= 500;
+    }
+
     // Hashed email tombstones block new identities. A separate UID tombstone blocks existing sessions.
     match /blocked_customer_accounts/{emailHash} {
       allow get: if isAuthorizedAdmin() || isSignedIn();

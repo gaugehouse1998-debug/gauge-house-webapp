@@ -21,6 +21,7 @@ import { SocialLinksPage } from './components/SocialLinksPage';
 import { PrivacyPolicyPage } from './components/PrivacyPolicyPage';
 import { CustomerPortalPage } from './components/CustomerPortalPage';
 import { IndustrialToolsPage } from './components/IndustrialToolsPage';
+import { BusinessOperationsPage } from './components/BusinessOperationsPage';
 import { INDUSTRIAL_GUIDES } from './data/guidesData';
 import { BLOG_POSTS } from './data/blogData';
 import { SearchModal } from './components/SearchModal';
@@ -475,6 +476,12 @@ function MainApp() {
       return <CustomerPortalPage navigate={navigate} />;
     }
 
+    // Signed-in industrial procurement workspace.
+    if (currentRoute === '/business-services' || currentRoute === '/business-services/') {
+      if (!user) return <AccountPage navigate={navigate} returnTo="/business-services" initialAuthMode="signin" />;
+      return <BusinessOperationsPage navigate={navigate} />;
+    }
+
     // Free pressure conversion and catalogue-based instrument selection tools.
     if (currentRoute === '/industrial-tools' || currentRoute === '/industrial-tools/') {
       return <IndustrialToolsPage navigate={navigate} />;
@@ -595,11 +602,11 @@ function MainApp() {
   };
 
   const isAdminRoute = currentRoute === '/admin' || currentRoute.startsWith('/admin/');
-  const adFreeRoutePrefixes = ['/cart', '/checkout', '/account', '/portal', '/request-quotation', '/quotation-request', '/order-confirmation', '/privacy-policy', '/socials'];
+  const adFreeRoutePrefixes = ['/cart', '/checkout', '/account', '/portal', '/business-services', '/request-quotation', '/quotation-request', '/order-confirmation', '/privacy-policy', '/socials'];
   const isAdEligibleRoute = !isAdminRoute && !adFreeRoutePrefixes.some((route) => currentRoute === route || currentRoute.startsWith(`${route}/`));
   const isAppPopupDisabled =
     isAdminRoute ||
-    ['/cart', '/checkout', '/account', '/portal', '/request-quotation', '/quotation-request', '/order-confirmation', '/socials'].includes(currentRoute);
+    ['/cart', '/checkout', '/account', '/portal', '/business-services', '/request-quotation', '/quotation-request', '/order-confirmation', '/socials'].includes(currentRoute);
 
   return (
     <div className="min-h-screen flex flex-col bg-neutral-50 font-sans text-neutral-900 antialiased selection:bg-orange-500 selection:text-white">

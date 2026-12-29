@@ -74,6 +74,7 @@ import { AdminBusinessBillingView } from './AdminBusinessBillingView';
 import { AdminQuotationHouseView } from './AdminQuotationHouseView';
 import { AdminCrmView } from './AdminCrmView';
 import { AdminCustomerRequestsView } from './AdminCustomerRequestsView';
+import { AdminGrowthRequestsView } from './AdminGrowthRequestsView';
 import { SingleImageUploader } from './ImageUploader';
 import { deleteImageFromStorage } from '../../lib/storageService';
 import { getOrderConfirmationMailto, getCustomerWelcomeMailto } from '../../utils/emailComposer';
@@ -97,7 +98,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
   const { products, categories, banners, settings, formatPrice, paymentAccounts } = useStore();
 
   const [activeTab, setActiveTab] = useState<
-    'dashboard' | 'crm' | 'orders' | 'customers' | 'leads' | 'payments' | 'products' | 'categories' | 'banners' | 'settings' | 'tools' | 'billing' | 'quotations' | 'requests'
+    'dashboard' | 'crm' | 'orders' | 'customers' | 'leads' | 'payments' | 'products' | 'categories' | 'banners' | 'settings' | 'tools' | 'billing' | 'quotations' | 'requests' | 'growth'
   >('dashboard');
   const [orders, setOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -1244,6 +1245,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
               { id: 'billing', label: 'Invoice Identities', icon: FileSpreadsheet },
               { id: 'quotations', label: 'Quotation House', icon: FileText },
               { id: 'requests', label: 'Customer Requests', icon: ClipboardList },
+              { id: 'growth', label: 'Growth Desk', icon: ClipboardList },
               { id: 'products', label: `Products (${products.length})`, icon: Package },
               { id: 'categories', label: `Categories (${categories.length})`, icon: FolderTree },
               { id: 'banners', label: `Hero Banners (${banners.length})`, icon: Sliders },
@@ -1794,6 +1796,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         {/* CUSTOMER PURCHASE ORDERS, CALIBRATION, WARRANTY AND STOCK REQUESTS */}
         {activeTab === 'requests' && (
           <AdminCustomerRequestsView showNotification={showNotification} />
+        )}
+
+        {/* BUSINESS SUPPORT, SOURCING, BULK RFQ, REVIEWS AND CONSENTED CART LEADS */}
+        {activeTab === 'growth' && (
+          <AdminGrowthRequestsView showNotification={showNotification} formatPrice={formatPrice} />
         )}
 
         {/* ========================================================= */}

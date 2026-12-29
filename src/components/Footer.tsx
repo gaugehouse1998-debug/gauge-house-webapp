@@ -213,6 +213,11 @@ const handleWhatsApp = (phone?: string) => {
                 </SEOLink>
               </li>
               <li>
+                <SEOLink to="/business-services" navigate={navigate} className="hover:text-white transition-colors block">
+                  Industrial Procurement Hub
+                </SEOLink>
+              </li>
+              <li>
                 <SEOLink
                   to="/privacy-policy"
                   navigate={navigate}

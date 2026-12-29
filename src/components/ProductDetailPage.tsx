@@ -36,6 +36,7 @@ import {
   getProductRoute,
 } from '../utils/seo';
 import { AdsterraBanner } from './AdsterraBanner';
+import { ProductReviews } from './ProductReviews';
 
 interface StagedVariantLine {
   id: string; // local temporary id for the staged line
@@ -53,6 +54,19 @@ const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1581092160607-ee22621d
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, navigate }) => {
   const { formatPrice, publishedProducts, settings } = useStore();
   const { addItem, addMultipleItems } = useCart();
+
+  // Maintain a compact recently-viewed list locally for the signed-in procurement workspace.
+  useEffect(() => {
+    try {
+      const key = 'gh_recently_viewed_products';
+      const saved = JSON.parse(localStorage.getItem(key) || '[]');
+      const previous = Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
+      localStorage.setItem(key, JSON.stringify([product.id, ...previous.filter((id) => id !== product.id)].slice(0, 12)));
+    } catch {
+      // Product browsing must remain usable when browser storage is unavailable.
+    }
+  }, [product.id]);
+
   const [stockAlertSubmitting, setStockAlertSubmitting] = useState(false);
   const [stockAlertFeedback, setStockAlertFeedback] = useState('');
 
@@ -888,6 +902,8 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
             </div>
           </div>
         )}
+
+        <ProductReviews productId={product.id} />
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur sm:hidden pb-[env(safe-area-inset-bottom)]">

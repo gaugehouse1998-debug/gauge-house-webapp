@@ -1,4 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { useAuth } from './AuthContext';
+import { db } from '../lib/firebase';
 import { CartItem, Product, ProductVariant } from '../types';
 import { getItemPriceBreakdown, calculateLineSubtotal } from '../utils/pricing';
 import { isGlycerineShippingEligible } from '../utils/glycerineShipping';
@@ -25,6 +28,8 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 const CART_STORAGE_KEY = 'gauge_house_cart_v1';
 
 export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
+  const [cartFollowUpOptIn, setCartFollowUpOptIn] = useState(false);
   const [items, setItems] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem(CART_STORAGE_KEY);
@@ -52,6 +57,43 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
       console.warn('Failed to save cart to localStorage', e);
     }
   }, [items]);
+
+  // Cart recovery is opt-in only. The default is off and no cart contents leave the browser without consent.
+  useEffect(() => {
+    if (!user) { setCartFollowUpOptIn(false); return; }
+    return onSnapshot(doc(db, 'users', user.uid), (snapshot) => {
+      setCartFollowUpOptIn(Boolean(snapshot.exists() && snapshot.data().cartFollowUpOptIn === true));
+    }, (error) => console.warn('Cart follow-up preference could not be read:', error));
+  }, [user?.uid]);
+
+  useEffect(() => {
+    if (!user || !cartFollowUpOptIn) return;
+    const leadRef = doc(db, 'cart_recovery_leads', user.uid);
+    if (!items.length) {
+      deleteDoc(leadRef).catch((error) => console.warn('Cleared cart lead could not be removed:', error));
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      const total = items.reduce((sum, item) => sum + Number(item.subtotal || 0), 0);
+      setDoc(leadRef, {
+        uid: user.uid,
+        customerName: user.displayName || '',
+        customerEmail: user.email || '',
+        items: items.slice(0, 50).map((item) => ({
+          productId: item.productId,
+          productTitle: item.productTitle,
+          sku: item.sku || '',
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          subtotal: item.subtotal,
+        })),
+        total,
+        status: 'open',
+        updatedAt: new Date().toISOString(),
+      }, { merge: true }).catch((error) => console.warn('Consented cart snapshot could not be saved:', error));
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [user?.uid, user?.displayName, user?.email, cartFollowUpOptIn, items]);
 
   const generateCartItemId = (productId: string, attributes?: Record<string, string>): string => {
     if (!attributes || Object.keys(attributes).length === 0) {
