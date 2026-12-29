@@ -25,6 +25,8 @@ import { INDUSTRIAL_GUIDES } from '../data/guidesData';
 import { AdsterraBanner } from './AdsterraBanner';
 import { ScrollBased3DShowcase } from './ScrollBased3DShowcase';
 
+const SHOWROOM_DIRECTIONS_URL = 'https://www.google.com/maps/dir/?api=1&destination=Al-Makkah+Market-3+Dewan+Street+42%2C+Brandreth+Road%2C+Lahore%2C+Pakistan&destination_place_id=ChIJX2SIHgAbGTkRZL6wjHEqt1A';
+
 interface HomePageProps {
   navigate: (route: string) => void;
 }
@@ -670,6 +672,17 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
                 >
                   <Phone className="w-4 h-4 text-orange-400" />
                   <span>Call {settings.phones?.[0] || '0335-4499186'}</span>
+                </a>
+                <a
+                  href={SHOWROOM_DIRECTIONS_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs sm:text-sm font-bold flex items-center gap-2 shadow-lg transition-all"
+                  aria-label="Get Google Maps directions to the Gauge House Lahore showroom"
+                >
+                  <MapPin className="w-4 h-4" />
+                  <span>Get Directions</span>
+                  <ArrowRight className="w-4 h-4" />
                 </a>
               </div>
             </div>

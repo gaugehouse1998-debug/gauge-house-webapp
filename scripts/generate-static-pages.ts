@@ -44,6 +44,7 @@ const VERIFIED_ORG = {
 };
 
 const APP_DOWNLOAD_URL = 'https://play.google.com/store/apps/details?id=com.gaugehouse.industrial';
+const SHOWROOM_DIRECTIONS_URL = 'https://www.google.com/maps/dir/?api=1&destination=Al-Makkah+Market-3+Dewan+Street+42%2C+Brandreth+Road%2C+Lahore%2C+Pakistan&destination_place_id=ChIJX2SIHgAbGTkRZL6wjHEqt1A';
 const BUILD_VERSION = new Date().toISOString().replace(/[^0-9]/g, '');
 
 function ensureDir(dirPath: string) {
@@ -300,7 +301,8 @@ function buildFooterHtml() {
           <strong>Email:</strong> <a href="mailto:${VERIFIED_ORG.email}" style="color: #ea580c;">${VERIFIED_ORG.email}</a><br>
           <strong>Phone:</strong> <a href="tel:${VERIFIED_ORG.phone}" style="color: #ea580c;">${VERIFIED_ORG.phone}</a><br>
           <strong>Instagram:</strong> <a href="${VERIFIED_ORG.instagram}" target="_blank" rel="noopener noreferrer" style="color: #ea580c;">@gaugehouse</a><br>
-          <strong>Google Business:</strong> <a href="${VERIFIED_ORG.googleBusiness}" target="_blank" rel="noopener noreferrer" style="color: #ea580c;">Gauge House Profile</a>
+          <strong>Google Business:</strong> <a href="${VERIFIED_ORG.googleBusiness}" target="_blank" rel="noopener noreferrer" style="color: #ea580c;">Gauge House Profile</a><br>
+          <a href="${SHOWROOM_DIRECTIONS_URL}" target="_blank" rel="noopener noreferrer" style="display: inline-block; margin-top: 0.75rem; background-color: #ea580c; color: #ffffff; padding: 0.6rem 1rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Get Directions to Showroom ↗</a>
         </p>
       </div>
     </div>
@@ -756,6 +758,7 @@ export async function generateAllStaticPages() {
           <a href="${BASE_PATH}/catalog/" style="background-color: #ea580c; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Explore Industrial Catalog</a>
           <a href="${BASE_PATH}/guides/" style="background-color: #262626; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Technical Engineering Guides</a>
           <a href="${APP_DOWNLOAD_URL}" target="_blank" rel="noopener noreferrer" style="background-color: #172b46; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Get Android App</a>
+          <a href="${SHOWROOM_DIRECTIONS_URL}" target="_blank" rel="noopener noreferrer" style="background-color: #ea580c; color: #ffffff; padding: 0.875rem 1.75rem; border-radius: 0.5rem; text-decoration: none; font-weight: 700;">Get Directions</a>
         </div>
       </section>
 

@@ -24,7 +24,9 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
     setUpdatesEmail(user?.email || '');
   }, [user?.uid, user?.email]);
 
-  const handleWhatsApp = (phone?: string) => {
+  const SHOWROOM_DIRECTIONS_URL = 'https://www.google.com/maps/dir/?api=1&destination=Al-Makkah+Market-3+Dewan+Street+42%2C+Brandreth+Road%2C+Lahore%2C+Pakistan&destination_place_id=ChIJX2SIHgAbGTkRZL6wjHEqt1A';
+
+const handleWhatsApp = (phone?: string) => {
     const p = phone?.replace(/[^0-9]/g, '') || '923354499186';
     window.open(`https://wa.me/${p}`, '_blank');
   };
@@ -93,7 +95,7 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
             </div>
 
             {/* Official Social & Google Business Profiles */}
-            <div className="pt-3 flex items-center gap-3">
+            <div className="pt-3 flex flex-wrap items-center gap-2">
               <a
                 href="https://share.google/vF3mPKSlCp18rInyh"
                 target="_blank"
@@ -113,6 +115,17 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
               >
                 <span>Instagram</span>
                 <ExternalLink className="w-3 h-3 text-neutral-400" />
+              </a>
+              <a
+                href={SHOWROOM_DIRECTIONS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-orange-600 text-xs font-bold text-white hover:bg-orange-500 transition-colors"
+                title="Get driving directions to the Gauge House Lahore showroom"
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Get Directions</span>
+                <ExternalLink className="w-3 h-3" />
               </a>
             </div>
           </div>
