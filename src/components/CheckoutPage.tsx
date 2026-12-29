@@ -26,18 +26,27 @@ import { Order, CustomerInfo, PaymentMethod, DeliveryMethodType } from '../types
 import { calculateCartTotalWeight, calculateDeliveryFee, getAvailableDeliveryOptions } from '../utils/delivery';
 import { getBillableShippingWeight, isCartItemGlycerineShippingEligible, isGlycerineShippingEligible, isSinglePieceShipment } from '../utils/glycerineShipping';
 
-type GeoapifyAutocompleteResult = {
-  properties?: {
-    place_id?: string;
-    formatted?: string;
-    city?: string;
-    town?: string;
-    village?: string;
-    municipality?: string;
-    county?: string;
-    state?: string;
-  };
+type GeoapifyAddressDetails = {
+  place_id?: string;
+  formatted?: string;
+  address_line1?: string;
+  address_line2?: string;
+  name?: string;
+  city?: string;
+  town?: string;
+  village?: string;
+  municipality?: string;
+  county?: string;
+  state?: string;
 };
+
+type GeoapifyAutocompleteResult = GeoapifyAddressDetails & {
+  // GeoJSON responses use "properties"; format=json returns these fields at the root.
+  properties?: GeoapifyAddressDetails;
+};
+
+const getGeoapifyAddressDetails = (suggestion: GeoapifyAutocompleteResult): GeoapifyAddressDetails =>
+  suggestion.properties || suggestion;
 
 const GEOAPIFY_API_KEY = (
   import.meta as ImportMeta & { env?: Record<string, string | undefined> }
@@ -285,22 +294,27 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   };
 
   const handleSelectAddressSuggestion = (suggestion: GeoapifyAutocompleteResult) => {
-    const properties = suggestion.properties || {};
-    const selectedAddress = properties.formatted?.trim() || '';
+    const addressDetails = getGeoapifyAddressDetails(suggestion);
+    const selectedAddress =
+      addressDetails.formatted?.trim() ||
+      [addressDetails.address_line1, addressDetails.address_line2].filter(Boolean).join(', ').trim();
     const selectedCity =
-      properties.city ||
-      properties.town ||
-      properties.village ||
-      properties.municipality ||
-      properties.county ||
-      properties.state ||
+      addressDetails.city ||
+      addressDetails.town ||
+      addressDetails.village ||
+      addressDetails.municipality ||
+      addressDetails.county ||
+      addressDetails.state ||
       '';
 
-    setCustomer((previous) => ({
-      ...previous,
-      address: selectedAddress || previous.address,
-      city: selectedCity || previous.city,
-    }));
+    // Never replace the customer's typed address with a generic placeholder.
+    if (selectedAddress) {
+      setCustomer((previous) => ({
+        ...previous,
+        address: selectedAddress,
+        city: selectedCity || previous.city,
+      }));
+    }
     setAddressSearchQuery('');
     setAddressSuggestions([]);
     setShowAddressSuggestions(false);
@@ -744,11 +758,15 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                             <div className="px-3 py-2 text-xs text-neutral-500">Searching Pakistan addresses...</div>
                           )}
                           {addressSuggestions.map((suggestion, index) => {
-                            const properties = suggestion.properties || {};
-                            const formatted = properties.formatted || 'Suggested address';
+                            const addressDetails = getGeoapifyAddressDetails(suggestion);
+                            const formatted =
+                              addressDetails.formatted?.trim() ||
+                              [addressDetails.address_line1, addressDetails.address_line2].filter(Boolean).join(', ').trim() ||
+                              [addressDetails.name, addressDetails.city, addressDetails.state].filter(Boolean).join(', ').trim();
+                            if (!formatted) return null;
                             return (
                               <button
-                                key={properties.place_id || formatted || index}
+                                key={addressDetails.place_id || formatted || index}
                                 type="button"
                                 role="option"
                                 aria-selected="false"
