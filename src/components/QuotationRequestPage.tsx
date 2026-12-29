@@ -222,12 +222,12 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
                   <p className="mb-2 font-extrabold uppercase tracking-wider text-neutral-500">Prepared for</p>
                   <p className="font-bold text-neutral-900">{submittedQuote.customerName}</p>
                   {submittedQuote.customerBillingName && <p className="font-bold">{submittedQuote.customerBillingName}</p>}
-                  {submittedQuote.companyName && <p>{submittedQuote.companyName}</p>
+                  {submittedQuote.companyName && <p>{submittedQuote.companyName}</p>}
                   {submittedQuote.customerBillingAddress && <p className="whitespace-pre-line">{submittedQuote.customerBillingAddress}</p>}
                   {submittedQuote.customerNtn && <p>NTN: {submittedQuote.customerNtn}</p>}
                   {submittedQuote.customerStrn && <p>STRN: {submittedQuote.customerStrn}</p>}
                   {submittedQuote.customerBillingPhone && <p>Billing phone: {submittedQuote.customerBillingPhone}</p>}
-                  {submittedQuote.customerBillingEmail && <p>Billing email: {submittedQuote.customerBillingEmail}</p>}}
+                  {submittedQuote.customerBillingEmail && <p>Billing email: {submittedQuote.customerBillingEmail}</p>}
                   <p>{submittedQuote.customerPhone}</p><p>{submittedQuote.customerEmail}</p>
                 </div>
                 <div className="rounded-xl bg-neutral-50 p-4 text-xs leading-relaxed">
