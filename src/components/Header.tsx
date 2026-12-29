@@ -131,7 +131,7 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
             {/* User Account / Profile */}
             <button
               onClick={() => handleNav('/account')}
-              className="p-2.5 rounded-full text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
+              className="hidden rounded-full p-2.5 text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 sm:inline-flex cursor-pointer"
               title={user ? `Signed in as ${user.email}` : 'Customer Account'}
               aria-label="Account"
             >
