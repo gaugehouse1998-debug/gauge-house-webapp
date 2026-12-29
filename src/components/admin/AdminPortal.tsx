@@ -44,6 +44,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
+import { db } from '../../lib/firebase';
 import {
   saveProductInFirestore,
   subscribeToProductCosts,
@@ -206,6 +207,12 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
 
   // Selected Order for Modal/Inspection
   const [inspectingOrder, setInspectingOrder] = useState<Order | null>(null);
+  const [trackingNumberDraft, setTrackingNumberDraft] = useState('');
+  const [trackingSaving, setTrackingSaving] = useState(false);
+
+  useEffect(() => {
+    setTrackingNumberDraft(String((inspectingOrder as any)?.trackingNumber || ''));
+  }, [inspectingOrder?.id]);
 
   // Filter States
   const [productSearch, setProductSearch] = useState('');
@@ -1022,6 +1029,26 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
       setInspectingOrder((prev) => (prev ? { ...prev, status, orderStatus: status } : null));
     }
     showNotification('success', `Order status updated to ${status}.`);
+  };
+
+  const handleSaveTrackingNumber = async () => {
+    if (!inspectingOrder) return;
+    const trackingNumber = trackingNumberDraft.trim().slice(0, 120);
+    setTrackingSaving(true);
+    try {
+      await updateDoc(doc(db, 'orders', inspectingOrder.id), {
+        trackingNumber,
+        updatedAt: new Date().toISOString(),
+      });
+      setOrders((previous) => previous.map((order) => order.id === inspectingOrder.id ? { ...order, trackingNumber } as Order : order));
+      setInspectingOrder((previous) => previous ? { ...previous, trackingNumber } as Order : null);
+      showNotification('success', trackingNumber ? 'Courier tracking reference saved.' : 'Courier tracking reference removed.');
+    } catch (error) {
+      console.error('Tracking reference update failed:', error);
+      showNotification('error', 'Could not save the tracking reference. Please check the order and Firestore permissions.');
+    } finally {
+      setTrackingSaving(false);
+    }
   };
 
   // Payment Verification Handlers
@@ -3157,6 +3184,23 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                   </span>
                 </div>
               </div>
+            </div>
+
+            <div className="mt-3 grid gap-2 rounded-xl border border-neutral-200 bg-white p-3 sm:grid-cols-[1fr_auto] sm:items-end">
+              <label className="text-xs font-bold text-neutral-700">
+                Courier / Cargo Tracking Reference
+                <input
+                  value={trackingNumberDraft}
+                  onChange={(event) => setTrackingNumberDraft(event.target.value)}
+                  maxLength={120}
+                  placeholder="Enter TCS / courier tracking number"
+                  className="mt-1 w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-xs font-normal"
+                />
+              </label>
+              <button type="button" onClick={handleSaveTrackingNumber} disabled={trackingSaving} className="rounded-lg bg-neutral-900 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
+                {trackingSaving ? 'Saving…' : 'Save Tracking Reference'}
+              </button>
+              <p className="text-[10px] text-neutral-500 sm:col-span-2">The tracking reference appears in the customer's Industrial Procurement Hub. Carrier scan events are not synchronized automatically.</p>
             </div>
 
             {/* Items with Variants */}

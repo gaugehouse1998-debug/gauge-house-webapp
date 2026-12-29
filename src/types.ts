@@ -275,6 +275,7 @@ export interface Order {
   verifiedAt?: string;
   verifiedBy?: string;
   deliveryEtaAt?: string; // Estimated delivery / pickup-ready target set when admin verifies payment
+  trackingNumber?: string; // Courier / cargo tracking reference entered by Gauge House admin
   rejectionReason?: string;
   rejectedAt?: string;
   notes?: string;
