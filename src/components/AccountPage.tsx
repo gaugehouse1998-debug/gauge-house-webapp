@@ -155,7 +155,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         setAuthError('Too many failed attempts. Please wait a few minutes before trying again.');
       } else if (
         code === 'resource-exhausted' ||
-        /quota exceeded|free daily read units|quota metric|firestore\\.googleapis\\.com/i.test(msg)
+        /quota exceeded|free daily read units|quota metric|firestore\.googleapis\.com/i.test(msg)
       ) {
         setAuthError('Sign-in is temporarily unavailable. Please try again later. Your account details have not been changed.');
       } else if (/permanently blocked/i.test(msg)) {
@@ -213,7 +213,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         setAuthError('Password is too weak. Please use at least 6 characters.');
       } else if (
         code === 'resource-exhausted' ||
-        /quota exceeded|free daily read units|quota metric|firestore\\.googleapis\\.com/i.test(msg)
+        /quota exceeded|free daily read units|quota metric|firestore\.googleapis\.com/i.test(msg)
       ) {
         setAuthError('Account registration is temporarily unavailable. Please try again later. No account details were changed.');
       } else {
