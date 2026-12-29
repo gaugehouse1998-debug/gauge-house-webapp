@@ -79,7 +79,7 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
       },
       {
         question: 'Does Gauge House provide pressure gauges with calibration verification in Pakistan?',
-        answer: 'Yes, Gauge House supplies genuine factory-calibrated pressure gauges and can assist with industrial certification and test reports for quality assurance.',
+        answer: 'Yes, Check the product listing or contact Gauge House to confirm what manufacturer documents or optional certificates are available for the specific instrument. Do not assume every product includes a calibration certificate.',
       },
     ],
     relatedCategories: ['pressure-gauges', 'wika', 'industrial-accessories'],
@@ -167,7 +167,7 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
     readTime: '6 min read',
     publishedDate: '2026-02-01',
     metaDescription: 'Guide to industrial pressure transmitters: how piezoresistive sensors convert mechanical pressure into 4-20mA and 0-10V electrical signals for PLC, SCADA, and DCS systems.',
-    summary: 'A complete introduction to electronic pressure transducers and transmitters for process automation, continuous level monitoring, and remote industrial monitoring.',
+    summary: 'An educational introduction to electronic pressure transmitters and how they differ from mechanical dial pressure gauges. This article is informational only; pressure transmitters are not part of Gauge House’s currently confirmed online product catalogue.',
     sections: [
       {
         heading: 'Pressure Gauge vs. Pressure Transmitter: Key Differences',
@@ -184,10 +184,14 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
       },
       {
         heading: 'Selecting the Right Pressure Transmitter',
-        content: 'Key parameters when ordering pressure transmitters from Gauge House include: pressure range (gauge, absolute, or differential), output signal (2-wire 4-20mA), process connection (1/4" or 1/2" NPT), diaphragm material (SS 316L or Hastelloy), electrical connector (DIN 43650 Hirschmann plug or M12), and power supply (usually 12-36V DC).',
+        content: 'When specifying any industrial pressure transmitter, engineers normally verify pressure reference and range, output signal, supply voltage, process connection, wetted materials, electrical connector, environmental rating and hazardous-area requirements. These are general selection criteria; this guide does not indicate that pressure transmitters are currently listed for sale by Gauge House.',
       },
     ],
     faqs: [
+      {
+        question: 'Does Gauge House currently list pressure transmitters for sale?',
+        answer: 'Pressure transmitters are not part of Gauge House’s currently confirmed online product catalogue. This article is educational information about the instrument type, not a stock or supply claim.',
+      },
       {
         question: 'Can a pressure transmitter be mounted directly on steam lines?',
         answer: 'Steam lines should never come into direct thermal contact with electronic transmitter diaphragms. Always install a syphon tube (pigtail or coil) filled with condensate water to isolate the electronics from high steam temperatures.',
@@ -236,17 +240,17 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
   },
   {
     slug: 'pressure-gauge-supplier-pakistan',
-    title: 'Industrial Pressure Gauge Supplier Pakistan: Lahore, Karachi, Faisalabad & Nationwide',
+    title: 'Industrial Pressure Gauge Supplier in Pakistan | Gauge House Lahore',
     h1: 'Industrial Pressure Gauge & Instrumentation Supplier in Pakistan',
     category: 'Industrial Procurement',
     readTime: '5 min read',
     publishedDate: '2026-02-15',
-    metaDescription: 'Gauge House is Pakistan’s trusted importer and supplier of certified pressure gauges, transmitters, temperature gauges, and WIKA instruments with dispatch to Lahore, Karachi, Multan, and Faisalabad.',
+    metaDescription: 'Gauge House, based in Lahore since 1998, supplies listed industrial pressure gauges, WIKA models, Magnehelic differential-pressure gauges, temperature gauges, electric-contact gauges and accessories across Pakistan. Confirm current stock, specifications and dispatch estimates before ordering.',
     summary: 'An overview of Gauge House’s industrial instrumentation supply capabilities across Pakistan’s key industrial manufacturing hubs, government tenders, and process plants.',
     sections: [
       {
         heading: 'Industrial Instrumentation Supply Network in Pakistan',
-        content: 'Gauge House has been operating from Brandreth Road, Lahore since 1998, serving heavy manufacturing, textile processing, chemical and fertilizer manufacturing, sugar mills, power plants, and oil & gas facilities across Pakistan. We maintain an extensive inventory of analog pressure gauges, digital gauges, diaphragm seal systems, bimetallic thermometers, and 4-20mA pressure transmitters ready for direct dispatch.',
+        content: 'Gauge House has been operating from Brandreth Road, Lahore since 1998. The current online catalogue focuses on industrial pressure gauges, WIKA pressure-gauge models, Magnehelic and differential-pressure gauges, industrial temperature gauges, electric-contact gauges and related accessories. Check the live catalogue or contact Gauge House to confirm the exact model, range, material, quantity and availability before ordering.',
       },
       {
         heading: 'Supported Industrial Sectors',
@@ -254,8 +258,8 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
         keyPoints: [
           'Textile & Processing Mills (Lahore, Faisalabad, Karachi): Steam headers, dyeing vats, pneumatic spinning frames',
           'Sugar Mills & Distilleries (Punjab, Sindh): Vacuum pans, juice heaters, boiler steam drums',
-          'Chemical & Fertilizer Plants: Acid resistance, chlorine service, hazardous area instruments',
-          'Food & Beverage / Pharmaceutical: Sanitary tri-clamp diaphragm seals and cleanable SS316 gauges',
+          'Chemical and fertilizer plants: confirm the process medium, pressure, temperature and required wetted material for each gauge before selection.',
+          'Food and beverage / pharmaceutical facilities: confirm the required gauge construction, process connection and material compatibility for the specific application.',
           'Power Generation & HVAC: Chilled water lines, cooling towers, laminar cleanroom differential pressure',
         ],
       },
@@ -267,14 +271,14 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
     faqs: [
       {
         question: 'How fast can Gauge House ship stock orders across Pakistan?',
-        answer: 'Ex-stock instruments are dispatched same-day or next business day via TCS Courier (2–3 days delivery) or local cargo (2–5 days delivery).',
+        answer: 'Dispatch method and estimated delivery time depend on stock status, destination and shipment type. Confirm the current dispatch estimate with Gauge House when requesting a quotation.',
       },
       {
         question: 'Can I visit the Gauge House showroom in Lahore?',
-        answer: 'Yes! Our showroom is open Monday through Saturday from 9:00 AM to 7:00 PM at Al-Makkah Market-3, Dewan Street #42, Brandreth Road, Lahore.',
+        answer: 'Gauge House is based at Brandreth Road, Lahore. Please contact the team before visiting to confirm the current showroom address and opening hours.',
       },
     ],
-    relatedCategories: ['pressure-gauges', 'pressure-transmitters', 'wika', 'industrial-accessories'],
+    relatedCategories: ['pressure-gauges', 'wika', 'industrial-accessories'],
   },
 
   {
