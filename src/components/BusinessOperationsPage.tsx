@@ -66,11 +66,18 @@ const parseCsv = (source: string): RfqLine[] => {
   })).filter((item) => item.productName || item.sku).slice(0, 100);
 };
 
-export const BusinessOperationsPage: React.FC<{ navigate: (route: string) => void }> = ({ navigate }) => {
+export const BusinessOperationsPage: React.FC<{
+  navigate: (route: string) => void;
+  initialTab?: HubTab;
+}> = ({ navigate, initialTab = 'orders' }) => {
   const { user, customerProfile } = useAuth();
   const { publishedProducts, formatPrice } = useStore();
   const { addItem } = useCart();
-  const [tab, setTab] = useState<HubTab>('orders');
+  const [tab, setTab] = useState<HubTab>(initialTab);
+
+  useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [quotes, setQuotes] = useState<RequestRow[]>([]);
   const [tickets, setTickets] = useState<RequestRow[]>([]);
