@@ -153,8 +153,16 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         setAuthError('Invalid email or password. Please verify your credentials or create a new account.');
       } else if (code === 'auth/too-many-requests') {
         setAuthError('Too many failed attempts. Please wait a few minutes before trying again.');
+      } else if (
+        code === 'resource-exhausted' ||
+        /quota exceeded|free daily read units|quota metric|firestore\\.googleapis\\.com/i.test(msg)
+      ) {
+        setAuthError('Sign-in is temporarily unavailable. Please try again later. Your account details have not been changed.');
+      } else if (/permanently blocked/i.test(msg)) {
+        setAuthError(msg);
       } else {
-        setAuthError(msg || 'Sign in failed. Please verify your details.');
+        // Never expose raw Firebase / Firestore infrastructure errors to customers.
+        setAuthError('We could not complete sign-in right now. Please check your details and try again shortly.');
       }
     } finally {
       setSubmittingAuth(false);
@@ -203,8 +211,14 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         setAuthError('An account with this email address already exists. Please sign in instead.');
       } else if (code === 'auth/weak-password') {
         setAuthError('Password is too weak. Please use at least 6 characters.');
+      } else if (
+        code === 'resource-exhausted' ||
+        /quota exceeded|free daily read units|quota metric|firestore\\.googleapis\\.com/i.test(msg)
+      ) {
+        setAuthError('Account registration is temporarily unavailable. Please try again later. No account details were changed.');
       } else {
-        setAuthError(msg || 'Registration failed. Please try again.');
+        // Keep technical database and infrastructure details private from customers.
+        setAuthError('We could not complete registration right now. Please try again shortly.');
       }
     } finally {
       setSubmittingAuth(false);
