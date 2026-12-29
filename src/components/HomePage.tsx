@@ -186,7 +186,7 @@ export const HomePage: React.FC<HomePageProps> = ({ navigate }) => {
     },
     {
       question: 'What types of pressure and temperature gauges do you supply?',
-      answer: 'We supply Bourdon tube pressure gauges (dry & glycerin filled, 2.5", 4", 6" dials, ranges from -1 bar vacuum to 1000 bar), bimetallic temperature gauges, differential pressure gauges, electrical contact gauges, industrial accessories and WIKA instruments.',
+      answer: 'The live catalogue includes industrial pressure gauges, WIKA models, Magnehelic and differential-pressure gauges, bimetallic temperature gauges, electric-contact gauges and related accessories. Check each product listing for its current range, dial size, connection and material.',
     },
     {
       question: 'Can corporate clients get NTN tax invoices and calibration support?',
