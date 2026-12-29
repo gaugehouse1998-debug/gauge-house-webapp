@@ -3,7 +3,7 @@ import {
   addDoc, collection, doc, onSnapshot, query, setDoc, updateDoc, where,
 } from 'firebase/firestore';
 import {
-  Building2, CalendarClock, CheckCircle2, ClipboardList, FileSpreadsheet, Headphones,
+  Building2, CalendarClock, CheckCircle2, ClipboardList, Copy, ExternalLink, FileSpreadsheet, Headphones,
   MapPin, Package, PhoneCall, Repeat2, Send, ShieldCheck, Star, Truck, Wrench,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
@@ -21,6 +21,7 @@ const inputClass = 'mt-1 w-full rounded-xl border border-neutral-300 bg-white px
 const labelClass = 'block text-xs font-bold text-neutral-700';
 const cardClass = 'rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6';
 const emptyRows = (name: string) => 'No ' + name + ' submitted yet.';
+const GOOGLE_REVIEW_URL = 'https://www.google.com/maps/search/?api=1&query=Gauge%20House%2C%20Lahore&query_place_id=ChIJX2SIHgAbGTkRZL6wjHEqt1A';
 const dateLabel = (value?: string) => {
   const date = new Date(value || '');
   return Number.isNaN(date.getTime()) ? 'Date pending' : date.toLocaleDateString();
@@ -99,6 +100,8 @@ export const BusinessOperationsPage: React.FC<{
   const [reviewChoice, setReviewChoice] = useState('');
   const [reviewRating, setReviewRating] = useState('5');
   const [reviewText, setReviewText] = useState('');
+  const [lastSubmittedReview, setLastSubmittedReview] = useState('');
+  const [googleReviewCopied, setGoogleReviewCopied] = useState(false);
 
   const [supportForm, setSupportForm] = useState({ subject: '', category: 'Order / Delivery', description: '' });
   const [sourceForm, setSourceForm] = useState({ productName: '', brand: '', model: '', quantity: '1', specifications: '' });
@@ -245,15 +248,17 @@ export const BusinessOperationsPage: React.FC<{
     setBusy(true); setError(''); setNotice('');
     try {
       const now = new Date().toISOString();
+      const submittedText = reviewText.trim().slice(0, 1000);
       await addDoc(collection(db, 'product_reviews'), {
         uid: user.uid, customerName: customerProfile?.name || user.displayName || 'Verified customer',
         orderId: selectedReviewOption.orderId, orderNumber: selectedReviewOption.orderNumber,
         productId: selectedReviewOption.productId, productTitle: selectedReviewOption.productTitle,
-        rating: Number(reviewRating), review: reviewText.trim().slice(0, 1000),
+        rating: Number(reviewRating), review: submittedText,
         status: 'pending_review', createdAt: now, updatedAt: now,
       });
-      setReviewText('');
-      setNotice('Review submitted for moderation. It will appear publicly after approval.');
+      setLastSubmittedReview(submittedText);
+      setGoogleReviewCopied(false);
+      setNotice('Your verified-purchase review has been submitted to Gauge House. To also publish it on Google Maps, open the Google listing below and submit the review yourself while signed into your Google account.');
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not submit review.'); }
     finally { setBusy(false); }
   };
@@ -374,7 +379,49 @@ export const BusinessOperationsPage: React.FC<{
         </div>}
 
         {tab === 'reviews' && <div className="grid gap-5 lg:grid-cols-2">
-          <form onSubmit={submitReview} className={cardClass}><h2 className="text-lg font-extrabold">Verified Purchase Review</h2><p className="mt-1 text-sm text-neutral-500">Only items found in your own order history can be reviewed. Reviews are checked before they become public.</p><label className={labelClass + ' mt-4'}>Purchased Product<select required value={reviewChoice} onChange={(e) => setReviewChoice(e.target.value)} className={inputClass}><option value="">Select an order item</option>{reviewOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label><label className={labelClass + ' mt-3'}>Rating<select value={reviewRating} onChange={(e) => setReviewRating(e.target.value)} className={inputClass}><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Average</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label><label className={labelClass + ' mt-3'}>Your Review<textarea required maxLength={1000} rows={4} value={reviewText} onChange={(e) => setReviewText(e.target.value)} className={inputClass} /></label><button disabled={busy} className="mt-4 w-full rounded-xl bg-orange-600 px-4 py-3 text-sm font-bold text-white">Submit for Review</button></form>
+          <div className="space-y-4">
+            <form onSubmit={submitReview} className={cardClass}>
+              <h2 className="text-lg font-extrabold">Verified Purchase Review</h2>
+              <p className="mt-1 text-sm text-neutral-500">Only items found in your own order history can be reviewed. This sends feedback to Gauge House for moderation on our website.</p>
+              <label className={labelClass + ' mt-4'}>Purchased Product<select required value={reviewChoice} onChange={(e) => setReviewChoice(e.target.value)} className={inputClass}><option value="">Select an order item</option>{reviewOptions.map((item) => <option key={item.value} value={item.value}>{item.label}</option>)}</select></label>
+              <label className={labelClass + ' mt-3'}>Rating<select value={reviewRating} onChange={(e) => setReviewRating(e.target.value)} className={inputClass}><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Average</option><option value="2">2 — Poor</option><option value="1">1 — Very poor</option></select></label>
+              <label className={labelClass + ' mt-3'}>Your Review<textarea required maxLength={1000} rows={4} value={reviewText} onChange={(e) => setReviewText(e.target.value)} className={inputClass} /></label>
+              <button disabled={busy} className="mt-4 w-full rounded-xl bg-orange-600 px-4 py-3 text-sm font-bold text-white">Submit Website Review</button>
+            </form>
+            {lastSubmittedReview && <section className={cardClass}>
+              <h2 className="text-lg font-extrabold">Also Review Gauge House on Google Maps</h2>
+              <p className="mt-1 text-sm text-neutral-600">Your website review has been saved. Google requires customers to submit Google Maps reviews themselves from their own Google account; this website cannot post as your Gmail account.</p>
+              <label className={labelClass + ' mt-4'}>Copy your review for Google<textarea readOnly rows={4} value={lastSubmittedReview} className={inputClass + ' bg-neutral-50'} /></label>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <button type="button" onClick={async () => {
+                  try {
+                    if (navigator.clipboard?.writeText) {
+                      await navigator.clipboard.writeText(lastSubmittedReview);
+                    } else {
+                      const field = document.createElement('textarea');
+                      field.value = lastSubmittedReview;
+                      field.style.position = 'fixed';
+                      field.style.opacity = '0';
+                      document.body.appendChild(field);
+                      field.select();
+                      const copied = document.execCommand('copy');
+                      document.body.removeChild(field);
+                      if (!copied) throw new Error('Copy was not available in this browser.');
+                    }
+                    setGoogleReviewCopied(true);
+                  } catch {
+                    setError('Could not copy automatically. Please select the review text and copy it manually.');
+                  }
+                }} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-neutral-300 px-4 py-3 text-sm font-bold text-neutral-800 hover:bg-neutral-50">
+                  <Copy className="h-4 w-4" />{googleReviewCopied ? 'Copied' : 'Copy Review Text'}
+                </button>
+                <a href={GOOGLE_REVIEW_URL} target="_blank" rel="noopener noreferrer" className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-3 text-sm font-bold text-white hover:bg-orange-700">
+                  <ExternalLink className="h-4 w-4" />Open Google Maps
+                </a>
+              </div>
+              <p className="mt-3 text-xs leading-relaxed text-neutral-500">On Google Maps, choose “Write a review”, paste your text, select your honest rating and press Post. You can use any Google account you choose. No reward or discount is offered for reviews.</p>
+            </section>}
+          </div>
           <section className={cardClass}><h2 className="mb-4 text-lg font-extrabold">Your Submitted Reviews</h2><div className="space-y-3">{reviews.map((item) => <article key={item.id} className="rounded-xl border border-neutral-200 p-3"><div className="flex items-center justify-between gap-2"><strong className="text-sm">{String(item.productTitle || 'Product review')}</strong><span className="rounded-full bg-neutral-100 px-2 py-1 text-[10px] font-bold">{safeStatus(item.status)}</span></div><p className="mt-1 text-xs text-neutral-500">{'★'.repeat(Math.max(1, Math.min(5, Number(item.rating) || 1)))} · Order {String(item.orderNumber || '')}</p><p className="mt-2 text-xs text-neutral-700">{String(item.review || '')}</p></article>)}{!reviews.length && <p className="text-sm text-neutral-500">{emptyRows('reviews')}</p>}</div></section>
         </div>}
 
