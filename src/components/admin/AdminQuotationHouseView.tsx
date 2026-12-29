@@ -355,6 +355,7 @@ export const AdminQuotationHouseView: React.FC<AdminQuotationHouseViewProps> = (
                 </div>
                 {(row.paymentBankName || row.paymentAccountNumber) && <p className="rounded-lg bg-blue-50 p-3 text-xs text-blue-950"><strong>Payment account:</strong> {row.paymentAccountTitle || 'Account'} · {row.paymentBankName || ''}{row.paymentAccountNumber ? ' · ' + row.paymentAccountNumber : ''}</p>}
                 {row.notes && <p className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-700"><strong>Customer notes:</strong> {row.notes}</p>}
+                {(row as any).customerDecision && <p className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-xs text-orange-950"><strong>Customer decision:</strong> {String((row as any).customerDecision).replace(/_/g, ' ')}{(row as any).customerDecisionNotes ? <span className="mt-1 block"><strong>Customer note:</strong> {String((row as any).customerDecisionNotes)}</span> : null}</p>}
                 <div className="grid grid-cols-1 gap-3 border-t border-neutral-100 pt-4 md:grid-cols-2">
                   {renderStatusSelector(row, draft)}
                   <label className="text-xs font-bold text-neutral-700">Admin notes
