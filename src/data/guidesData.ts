@@ -197,7 +197,7 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
         answer: 'Steam lines should never come into direct thermal contact with electronic transmitter diaphragms. Always install a syphon tube (pigtail or coil) filled with condensate water to isolate the electronics from high steam temperatures.',
       },
     ],
-    relatedCategories: ['pressure-transmitters', 'industrial-accessories'],
+    relatedCategories: ['pressure-gauges', 'industrial-accessories'],
   },
   {
     slug: 'glycerin-filled-pressure-gauge-guide',
