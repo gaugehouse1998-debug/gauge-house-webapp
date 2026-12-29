@@ -40,6 +40,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, navigat
       name: 'Gauge House',
       url: `${BASE_URL}/`,
     },
+    citation: guide.sources?.map((source) => source.url),
     mainEntityOfPage: {
       '@type': 'WebPage',
       '@id': `${BASE_URL}/guides/${guide.slug}`,
@@ -159,6 +160,21 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, navigat
             </div>
           )}
 
+          {guide.sources && guide.sources.length > 0 && (
+            <section className="mt-10 pt-8 border-t border-neutral-200">
+              <h2 className="text-lg font-extrabold text-neutral-900 mb-3">Technical Sources & Further Reading</h2>
+              <ul className="list-disc pl-5 space-y-2 text-sm text-neutral-700">
+                {guide.sources.map((source, index) => (
+                  <li key={index}>
+                    <a href={source.url} target="_blank" rel="noopener noreferrer" className="text-orange-700 underline underline-offset-2 hover:text-orange-800">
+                      {source.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {/* Author / Source Box */}
           <div className="mt-10 p-5 rounded-xl bg-neutral-100/70 border border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-xs text-neutral-600">
@@ -180,7 +196,7 @@ export const GuideDetailPage: React.FC<GuideDetailPageProps> = ({ guide, navigat
           <div>
             <h3 className="text-lg font-bold text-neutral-900">Explore Instruments Covered in this Guide</h3>
             <p className="text-xs sm:text-sm text-neutral-500 mt-1">
-              Browse certified pressure gauges, transmitters, and fittings in our live stock catalog.
+              Browse currently listed pressure, temperature, differential-pressure and electrical-contact gauges, plus related accessories.
             </p>
           </div>
           <SEOLink
