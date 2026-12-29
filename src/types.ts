@@ -24,6 +24,9 @@ export interface Product {
   sku: string;
   description: string;
   images: string[];
+  datasheetUrl?: string;
+  technicalDrawingUrl?: string;
+  certificateUrl?: string;
   price: number;
   salePrice?: number;
   stock: number;
