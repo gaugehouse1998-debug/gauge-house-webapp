@@ -307,7 +307,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
   const combinedSchemas = useMemo(() => [productSchema, breadcrumbSchema, faqSchema], [productSchema, breadcrumbSchema, faqSchema]);
 
   return (
-    <div className="bg-neutral-50 min-h-screen py-8">
+    <div className="bg-neutral-50 min-h-screen py-8 pb-24 sm:pb-8">
       <SEOHead
         title={seoMeta.title}
         description={seoMeta.description}
@@ -467,7 +467,7 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
                 {/* ========================================================= */}
                 {/* MULTI-VARIANT SELECTION BUILDER */}
                 {/* ========================================================= */}
-                <div className="border-t border-neutral-200 pt-6">
+                <div id="product-purchase-options" className="scroll-mt-24 border-t border-neutral-200 pt-6">
                   {hasVariants ? (
                     <div className="space-y-4">
                       <div className="flex items-center justify-between flex-wrap gap-2">
@@ -844,6 +844,22 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
             </div>
           </div>
         )}
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur sm:hidden pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-3 py-3">
+          <div className="min-w-0 flex-1">
+            <span className="block text-[10px] font-semibold text-neutral-500">{product.stock > 0 ? `${product.stock} units available` : 'Availability on request'}</span>
+            <strong className="block truncate text-base font-extrabold text-neutral-900">{formatPrice(hasDiscount ? product.salePrice : product.price)}</strong>
+          </div>
+          <button
+            type="button"
+            onClick={() => document.getElementById('product-purchase-options')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-orange-600 px-3 text-xs font-extrabold text-white shadow-sm hover:bg-orange-700"
+          >
+            View options &amp; order <ArrowLeft className="h-4 w-4 rotate-180" />
+          </button>
+        </div>
       </div>
     </div>
   );

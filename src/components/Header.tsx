@@ -46,7 +46,7 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-neutral-200 shadow-xs">
       {/* Top Announcement Bar */}
-      <div className="bg-neutral-900 text-neutral-300 text-xs py-2 px-4">
+      <div className="hidden bg-neutral-900 text-neutral-300 text-xs py-2 px-4 sm:block">
         <div className="max-w-7xl mx-auto flex flex-wrap justify-between items-center gap-2">
           <div className="flex items-center gap-4 flex-wrap">
             <span className="flex items-center gap-1 font-medium text-orange-400">
@@ -94,34 +94,34 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
 
       {/* Main Header */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-20">
+        <div className="flex h-16 items-center justify-between sm:h-20">
           {/* Brand Logo */}
           <SEOLink
             to="/"
             navigate={handleNav}
             className="flex items-center gap-3 cursor-pointer group select-none"
           >
-            <div className="w-11 h-11 rounded-lg bg-orange-600 text-white flex items-center justify-center shadow-md shadow-orange-600/20 group-hover:bg-orange-700 transition-colors">
-              <Gauge className="w-6 h-6 stroke-[2.2]" />
+            <div className="h-9 w-9 rounded-lg bg-orange-600 sm:h-11 sm:w-11 text-white flex items-center justify-center shadow-md shadow-orange-600/20 group-hover:bg-orange-700 transition-colors">
+              <Gauge className="h-5 w-5 stroke-[2.2] sm:h-6 sm:w-6" />
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-2xl tracking-tight text-neutral-900 uppercase">
+                <span className="text-lg font-extrabold tracking-tight text-neutral-900 uppercase sm:text-2xl">
                   Gauge<span className="text-orange-600">House</span>
                 </span>
               </div>
-              <p className="text-[11px] font-medium tracking-wide uppercase text-neutral-500 -mt-1">
+              <p className="mt-0.5 hidden text-[11px] font-medium uppercase tracking-wide text-neutral-500 sm:block">
                 {settings.tagline || 'Precision You Can Trust'}
               </p>
             </div>
           </SEOLink>
 
           {/* Right Action Icons */}
-          <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex items-center gap-1 sm:gap-4">
             {/* Search Button */}
             <button
               onClick={onOpenSearch}
-              className="p-2.5 rounded-full text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors cursor-pointer"
+              className="rounded-full p-2 text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-900 sm:p-2.5 cursor-pointer"
               title="Search catalog"
               aria-label="Search"
             >
@@ -141,7 +141,7 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
             {/* Cart Button */}
             <button
               onClick={() => handleNav('/cart')}
-              className="relative flex items-center gap-2 px-3.5 py-2 rounded-full bg-neutral-900 text-white hover:bg-neutral-800 transition-all cursor-pointer shadow-xs"
+              className="relative flex items-center gap-1.5 rounded-full bg-neutral-900 px-2.5 py-2 sm:gap-2 sm:px-3.5 text-white hover:bg-neutral-800 transition-all cursor-pointer shadow-xs"
               aria-label="Shopping Cart"
             >
               <ShoppingCart className="w-5 h-5 text-orange-400" />
@@ -156,7 +156,7 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
             {/* Full navigation menu is available on desktop and mobile. */}
             <button
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 px-3 py-2.5 text-neutral-700 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-xl border border-neutral-200 px-2.5 py-2.5 text-neutral-700 sm:px-3 hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 transition-colors cursor-pointer"
               aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
               aria-expanded={mobileMenuOpen}
               aria-controls="gauge-house-navigation-menu"
@@ -172,7 +172,7 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
       {mobileMenuOpen && (
         <div
           id="gauge-house-navigation-menu"
-          className="absolute left-0 right-0 top-full z-50 border-t border-neutral-200 bg-white shadow-xl"
+          className="absolute left-0 right-0 top-full z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-neutral-200 bg-white shadow-xl"
         >
           <div className="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-5 sm:px-6 md:grid-cols-2 lg:grid-cols-3 lg:px-8">
             <section className="space-y-2">

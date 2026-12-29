@@ -436,7 +436,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   };
 
   return (
-    <div className="bg-neutral-50 min-h-screen py-8">
+    <div className="bg-neutral-50 min-h-screen py-5 pb-28 sm:py-8 sm:pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-6 flex items-center justify-between">
           <button
@@ -615,11 +615,11 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
           </div>
         )}
 
-        <form onSubmit={handleSubmitOrder}>
+        <form id="gauge-house-checkout-form" onSubmit={handleSubmitOrder}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
             {/* Left: Customer & Delivery Details (7 cols) */}
             <div className="lg:col-span-7 space-y-6">
-              <div className="bg-white rounded-2xl border border-neutral-200/90 p-6 sm:p-8 shadow-xs space-y-6">
+              <div className="bg-white rounded-2xl border border-neutral-200/90 p-4 shadow-xs space-y-5 sm:p-6 lg:p-8 sm:space-y-6">
                 <div>
                   <h1 className="text-2xl font-extrabold text-neutral-900 tracking-tight">
                     Order Delivery & Contact Details
@@ -662,7 +662,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                         value={customer.fullName}
                         onChange={(e) => setCustomer({ ...customer, fullName: e.target.value })}
                         placeholder="e.g. Muhammad Farooq"
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
+                        className="w-full pl-9 pr-3 py-2 text-base sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white min-h-11 focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
                       />
                     </div>
                   </div>
@@ -681,7 +681,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                         value={user?.email || customer.email}
                         placeholder="Your account email"
                         aria-label="Account email address"
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-100 border border-neutral-300 rounded-xl text-neutral-600 cursor-not-allowed"
+                        className="w-full pl-9 pr-3 py-2 text-base sm:text-sm bg-neutral-100 border border-neutral-300 rounded-xl min-h-11 text-neutral-600 cursor-not-allowed"
                       />
                     </div>
                   </div>
@@ -699,7 +699,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                         value={customer.phone}
                         onChange={(e) => setCustomer({ ...customer, phone: e.target.value })}
                         placeholder="0300-1234567"
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
+                        className="w-full pl-9 pr-3 py-2 text-base sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white min-h-11 focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
                       />
                     </div>
                   </div>
@@ -716,7 +716,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                         value={customer.companyName || ''}
                         onChange={(e) => setCustomer({ ...customer, companyName: e.target.value })}
                         placeholder="e.g. Packages Ltd, Maple Leaf Cement, Fauji Fertilizer"
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
+                        className="w-full pl-9 pr-3 py-2 text-base sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white min-h-11 focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
                       />
                     </div>
                   </div>
@@ -746,7 +746,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                         }}
                         placeholder="Start typing your street, area or delivery address"
                         autoComplete="street-address"
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
+                        className="w-full pl-9 pr-3 py-2 text-base sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white min-h-11 focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
                       />
                       {GEOAPIFY_API_KEY && showAddressSuggestions && (addressSearchLoading || addressSuggestions.length > 0) && (
                         <div
@@ -805,7 +805,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                       value={customer.city}
                       onChange={(e) => setCustomer({ ...customer, city: e.target.value })}
                       placeholder="e.g. Lahore, Karachi, Islamabad, Faisalabad"
-                      className="w-full px-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
+                      className="w-full px-3 py-2 text-base sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white min-h-11 focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
                     />
                   </div>
 
@@ -929,7 +929,7 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                         value={customer.notes || ''}
                         onChange={(e) => setCustomer({ ...customer, notes: e.target.value })}
                         placeholder="Specific calibration certificate needed, gate pass requirements, or preferred cargo service (Daewoo / TCS / Leopard / Bilal Cargo)..."
-                        className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
+                        className="w-full pl-9 pr-3 py-2 text-base sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white min-h-11 focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
                       />
                     </div>
                   </div>
@@ -1201,6 +1201,35 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
             </div>
           </div>
         </form>
+      </div>
+
+      <div className="fixed inset-x-0 bottom-0 z-50 border-t border-neutral-200 bg-white/95 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur sm:hidden pb-[env(safe-area-inset-bottom)]">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-3 py-3">
+          <div className="min-w-0 flex-1">
+            <span className="block text-[10px] font-semibold text-neutral-500">Estimated order total</span>
+            <strong className="block truncate text-base font-extrabold text-neutral-900">{formatPrice(visibleGrandTotal)}</strong>
+          </div>
+          {user ? (
+            <button
+              type="submit"
+              form="gauge-house-checkout-form"
+              disabled={isSubmitting}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-orange-600 px-3 text-xs font-extrabold text-white shadow-sm disabled:bg-neutral-400"
+            >
+              {isSubmitting ? 'Placing order…' : 'Place order & pay'}
+              {!isSubmitting && <CheckCircle2 className="h-4 w-4" />}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-amber-600 px-3 text-xs font-extrabold text-white shadow-sm"
+            >
+              <LogIn className="h-4 w-4" />
+              Sign in to continue
+            </button>
+          )}
+        </div>
       </div>
 
       {showPurchaseChoice && (

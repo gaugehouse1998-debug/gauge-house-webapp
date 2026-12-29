@@ -70,7 +70,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
   const grandTotal = subtotal + shippingFee + guestGstEstimate;
 
   return (
-    <div className="bg-neutral-50 min-h-screen py-8">
+    <div className="bg-neutral-50 min-h-screen py-8 pb-28 sm:pb-8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
   
         <div className="flex items-center justify-between mb-8">
@@ -361,7 +361,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                 {/* Checkout CTA */}
                 <button
                   onClick={() => navigate('/checkout')}
-                  className="w-full py-3.5 px-6 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
+                  className="hidden w-full py-3.5 px-6 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm sm:flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer"
                 >
                   <span>Proceed to Checkout</span>
                   <ArrowRight className="w-4 h-4" />
@@ -408,6 +408,33 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
           </div>
         )}
       </div>
+
+      {items.length > 0 && (
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neutral-200 bg-white/95 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur sm:hidden pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto flex max-w-7xl items-center gap-3 px-3 py-3">
+            <div className="min-w-0 flex-1">
+              <span className="block text-[10px] font-semibold text-neutral-500">{itemCount} item{itemCount !== 1 ? 's' : ''} · estimated total</span>
+              <strong className="block truncate text-base font-extrabold text-neutral-900">{formatPrice(grandTotal)}</strong>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/request-quotation')}
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-neutral-300 bg-white px-3 text-[11px] font-bold text-neutral-700"
+              aria-label="Request quotation"
+            >
+              <FileText className="h-4 w-4 text-orange-600" />
+              Quote
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/checkout')}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-orange-600 px-3 text-xs font-extrabold text-white shadow-sm hover:bg-orange-700"
+            >
+              Checkout <ArrowRight className="h-4 w-4" />
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
