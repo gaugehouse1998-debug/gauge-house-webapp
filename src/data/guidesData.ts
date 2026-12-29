@@ -17,6 +17,7 @@ export interface IndustrialGuide {
     answer: string;
   }[];
   relatedCategories: string[];
+  sources?: { label: string; url: string }[];
 }
 
 export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
@@ -390,4 +391,301 @@ export const INDUSTRIAL_GUIDES: IndustrialGuide[] = [
     ],
     relatedCategories: ['pressure-gauges', 'industrial-accessories'],
   },
+
+  {
+    slug: 'how-to-use-read-industrial-pressure-gauge',
+    title: 'How to Use and Read an Industrial Pressure Gauge: Working Principle, Safety & Selection',
+    h1: 'How to Use, Read and Understand an Industrial Pressure Gauge',
+    category: 'Pressure Measurement Basics',
+    readTime: '8 min read',
+    publishedDate: '2026-12-29',
+    metaDescription: 'Learn how industrial pressure gauges work, how to read bar and PSI scales, choose a range, check zero and use a gauge safely in plant applications.',
+    summary: 'An industrial pressure gauge indicates process pressure at a measurement point. This guide explains the Bourdon-tube principle, dial reading, range selection, safe installation checks and the difference between a routine zero check and formal calibration.',
+    sections: [
+      {
+        heading: '1. What does an industrial pressure gauge measure?',
+        content: 'A pressure gauge indicates pressure relative to a reference. Most ordinary process dial gauges are gauge-pressure instruments: with the connection open to the surrounding atmosphere, the pointer should indicate approximately zero, subject to the instrument specification and local conditions. The dial may show bar, psi, kPa, MPa, kgf/cm², inches of water column or another unit. Always identify the unit before recording or comparing a reading. Gauge pressure is not the same as absolute pressure, which uses a perfect vacuum as its reference.',
+        keyPoints: [
+          'Gauge pressure is measured relative to the surrounding atmospheric pressure.',
+          'Absolute pressure includes atmospheric pressure in the reference.',
+          'A pressure value is incomplete unless its unit and reference are understood.'
+        ],
+      },
+      {
+        heading: '2. How does a Bourdon-tube pressure gauge work?',
+        content: 'In a common mechanical Bourdon-tube gauge, process pressure enters a curved, hollow elastic tube with an oval cross-section. As pressure increases, the tube cross-section tends toward a more circular shape and the curved tube changes its radius slightly. The free end moves; a mechanical linkage and gear movement transfer that small displacement to the pointer on the dial. Other pressure gauges use different sensing elements, including diaphragms or capsules, so the Bourdon-tube explanation does not describe every instrument.',
+        keyPoints: [
+          'The sensing element deforms elastically within its designed operating limits.',
+          'A mechanical movement converts sensing-element motion into pointer rotation.',
+          'The range, material and construction must suit the actual process conditions.'
+        ],
+      },
+      {
+        heading: '3. How to read a pressure gauge correctly',
+        content: 'First read the unit printed on the dial. Identify the full-scale range and the major and minor divisions; do not assume two dials use the same scale. View the pointer straight-on at approximately eye level to reduce parallax error, then estimate the value between the printed graduations. Allow the process reading to stabilise where the operating procedure permits. Record the value with its unit and, when required, whether it is gauge or absolute pressure. A dual-scale dial may show two units, so read the correct scale rather than converting by eye.',
+        keyPoints: [
+          'Check the unit and full-scale range first.',
+          'Read the pointer straight-on and use the correct scale.',
+          'Write down the number together with bar, psi, kPa or the displayed unit.'
+        ],
+      },
+      {
+        heading: '4. How to use a pressure gauge on industrial equipment',
+        content: 'Only trained personnel should install or operate a gauge on a pressurised process. Before installation, verify the measuring range, process medium, wetted-part material, temperature limits, pressure connection, mounting orientation and environmental conditions against the manufacturer information and site procedure. Confirm that the correct isolation arrangement is available. Use the wrench flats on the process connection rather than twisting the gauge case, and use a compatible sealing method for the exact thread. After installation, follow the approved site procedure to introduce pressure gradually and check for leakage. Never loosen or remove a gauge while the connection is pressurised; isolate, depressurise and verify the line is safe first.',
+        keyPoints: [
+          'Confirm range, process compatibility, thread and mounting before fitting.',
+          'Use an appropriate isolation arrangement and follow the site operating procedure.',
+          'Do not apply wrench force to the gauge case or remove a pressurised instrument.'
+        ],
+      },
+      {
+        heading: '5. How to select the correct pressure range',
+        content: 'There is no single correct pressure range for every application. A common selection aim is to place normal steady operating pressure around the middle portion of the dial rather than close to either end. Manufacturer guidance commonly uses approximately 25% to 75% of full scale for steady service; pulsating or cycling pressure may require a wider range or a suitable dampening arrangement. Confirm the applicable instrument standard, manufacturer limits, maximum design pressure, transient pressure, accuracy class and process conditions before choosing the final range. A gauge that has a range too high may be difficult to read; one that is too low may be exposed to excessive stress or overpressure.',
+        keyPoints: [
+          'Base the range on normal, maximum and transient pressure, not normal pressure alone.',
+          'Keep normal steady readings in a useful central portion of the scale where practicable.',
+          'For pulsation, consider the specified range and suitable dampening accessories.'
+        ],
+      },
+      {
+        heading: '6. Common pressure-gauge types and where they differ',
+        content: 'Bourdon-tube gauges are widely used for general industrial pressure indication over many ranges. Diaphragm and capsule instruments use flexible elements and are selected for particular low-pressure, differential-pressure or process-isolation duties. Differential-pressure gauges compare pressure at two ports rather than measuring a single process pressure against atmosphere. Electrical-contact pressure gauges combine a dial indication with switching contacts; the contact arrangement and electrical rating must match the control circuit. Digital gauges display a measured value electronically. These are design families, not an assertion that every type is currently listed in the Gauge House catalogue.',
+      },
+      {
+        heading: '7. Why does a pressure-gauge pointer fluctuate?',
+        content: 'Pointer movement may reflect actual process pulsation, pump or compressor cycling, vibration transmitted through the mounting, or an instrument fault. First follow the plant procedure to determine whether the process itself is fluctuating. Where the application permits, an appropriately specified liquid-filled gauge, pressure snubber or pulsation dampener may improve readability and protect the movement. The accessory must be compatible with the medium, pressure, temperature and required response; it should not be added without checking the instrument and process design.',
+      },
+      {
+        heading: '8. How to check whether a pressure gauge is working',
+        content: 'A routine visual check can identify obvious issues: a pointer that does not return to its specified zero position after the system is safely depressurised, a damaged lens or case, leakage, corrosion, a blocked connection, unreadable markings or erratic movement. These checks do not establish measurement accuracy. To verify accuracy, a qualified technician compares the gauge with a suitable reference pressure standard using an approved test procedure, records readings at specified test points and checks the instrument against its stated accuracy tolerance. Do not test a gauge by exposing it to an unknown or excessive pressure.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'How do you work a pressure gauge?',
+        answer: 'A process gauge senses pressure through an element such as a Bourdon tube, diaphragm or capsule. In a Bourdon-tube gauge, the element changes shape slightly and a mechanical movement turns the pointer. The instrument must be selected and installed for the correct range, medium and connection.',
+      },
+      {
+        question: 'How do I read a pressure gauge?',
+        answer: 'Read the unit and full-scale range printed on the dial, view the pointer straight-on, identify the correct graduations and estimate between divisions. Record the reading with its unit, such as bar or psi.',
+      },
+      {
+        question: 'How does a Bourdon-tube pressure gauge work?',
+        answer: 'Pressure enters a curved hollow tube with an oval cross-section. The tube deforms elastically as pressure changes; its free-end motion is transferred through a linkage and gear movement to the dial pointer.',
+      },
+      {
+        question: 'What should a pressure gauge read when there is no pressure?',
+        answer: 'A gauge-pressure instrument should normally return to its specified zero position when its process connection is safely at atmospheric pressure. Any zero offset should be assessed against the instrument specification and the site procedure.',
+      },
+      {
+        question: 'How do I check if a pressure gauge is working?',
+        answer: 'Start with a safe visual inspection and a zero check after the gauge has been isolated and depressurised. To establish accuracy, a qualified technician must compare it with a suitable calibrated reference using an approved test procedure.',
+      },
+      {
+        question: 'What is the normal range of a pressure gauge?',
+        answer: 'There is no universal normal range. The correct scale depends on the system’s normal, maximum and transient pressures, process medium, temperature, pulsation and the gauge manufacturer’s limits.',
+      },
+      {
+        question: 'What pressure units are used on industrial gauges?',
+        answer: 'Common units include bar, psi, kPa, MPa, kgf/cm² and inches of water column for some low differential-pressure applications. Always identify the exact unit shown on the dial.',
+      },
+      {
+        question: 'What are the main types of pressure gauges?',
+        answer: 'Common families include Bourdon-tube, diaphragm, capsule, differential-pressure, electrical-contact and digital gauges. Their suitable ranges and applications differ, so select by the instrument datasheet rather than appearance alone.',
+      },
+      {
+        question: 'Why does a pressure gauge pointer keep moving?',
+        answer: 'The process pressure may be pulsating or cycling, or vibration may be reaching the instrument. A suitable dampening solution may help, but the cause and the correct accessory should be confirmed for the application.',
+      },
+      {
+        question: 'Can one pressure gauge be used for every liquid or gas?',
+        answer: 'No. The process-wetted materials, pressure range, temperature rating, connection and construction must be compatible with the actual medium and operating conditions.',
+      },
+      {
+        question: 'Is a pressure gauge the same as a pressure transmitter?',
+        answer: 'No. A dial pressure gauge provides local indication. A pressure transmitter converts the measured pressure into an electrical output for a controller or monitoring system.',
+      },
+    ],
+    relatedCategories: ['pressure-gauges', 'wika', 'magnehelic', 'electrical-contact-gauges'],
+    sources: [
+      { label: 'WIKA: Bourdon-tube pressure gauge functional principle', url: 'https://blog.wika.com/en/knowhow/bourdon-tube-pressure-gauge-functional-principle/' },
+      { label: 'Ashcroft: Selecting the right pressure gauge range', url: 'https://blog.ashcroft.com/select-pressure-gauge-range' },
+      { label: 'WIKA: Elastic-element pressure gauge technical information', url: 'https://www.wika.com/media/Technical-information/English/ds_in0001_en_co.pdf' },
+    ],
+  },
+  {
+    slug: 'how-to-test-check-pressure-gauge-accuracy',
+    title: 'How to Test a Pressure Gauge: Zero Checks, Accuracy & Calibration',
+    h1: 'How to Test and Check Pressure Gauge Accuracy',
+    category: 'Inspection & Calibration',
+    readTime: '7 min read',
+    publishedDate: '2026-12-29',
+    metaDescription: 'Understand pressure gauge zero checks, accuracy verification, calibration references, test points, hysteresis and safe inspection for industrial instruments.',
+    summary: 'A visual check can identify damage or a zero problem, but only a controlled comparison with a suitable pressure reference can verify measurement accuracy. This guide explains the difference and the records a plant should retain.',
+    sections: [
+      {
+        heading: '1. Inspection, zero check and calibration are different',
+        content: 'A visual inspection looks for physical damage, leakage, corrosion, a blocked connection, unreadable markings or pointer movement that appears abnormal. A zero check looks at the pointer position after the instrument has been safely isolated and depressurised as required by the manufacturer. Calibration is a documented comparison of instrument indications with a suitable reference under defined conditions. Passing a zero check does not prove that the gauge is accurate across its full range.',
+      },
+      {
+        heading: '2. Safety before any pressure-gauge test',
+        content: 'Pressure testing and calibration must be performed by trained personnel using the site safety procedure and suitable equipment. Confirm the gauge is removed from service or properly isolated, that trapped pressure is safely released and that the test medium, fittings and pressure source are compatible. Check the maximum pressure limits of the gauge and reference device. Do not use compressed gas or liquid test equipment without the required safeguards, and never exceed the instrument’s rated limits.',
+      },
+      {
+        heading: '3. What equipment is required?',
+        content: 'A proper verification setup normally uses a pressure source suitable for the required range, a reference standard with appropriate accuracy and calibration status, compatible adapters and fittings, and a method of recording results. The reference instrument should have sufficient accuracy for the intended test and a current calibration record. The chosen test medium and mounting orientation should follow the gauge manufacturer’s instructions and the approved test procedure.',
+      },
+      {
+        heading: '4. How accuracy is checked',
+        content: 'The technician records the gauge identity, range, units, accuracy class and as-found condition. The gauge is compared against the reference at test points specified by the applicable procedure, often distributed across the scale. Readings may be taken on increasing and decreasing pressure to assess repeatability and hysteresis. The difference between the gauge indication and reference is evaluated against the stated tolerance. Adjustments, where permitted, are made only by qualified personnel and the as-left results are documented separately from the as-found results.',
+        keyPoints: [
+          'Use a traceable, suitable reference standard and compatible pressure source.',
+          'Use test points and acceptance tolerances from the applicable procedure and instrument specification.',
+          'Record as-found and as-left readings, adjustments and equipment identification.'
+        ],
+      },
+      {
+        heading: '5. When should a pressure gauge be recalibrated?',
+        content: 'There is no one calendar interval that is correct for every gauge. The interval should reflect the gauge’s role, process risk, operating conditions, history of drift, manufacturer guidance, site quality system and applicable regulations or contracts. A gauge in a critical service may need a different verification plan from a non-critical local indicator. A damaged, overloaded, drifting or suspect gauge should be assessed before it is relied on again.',
+      },
+      {
+        heading: '6. What should a calibration record contain?',
+        content: 'A useful record identifies the gauge and its range, units, accuracy class, reference standard and its calibration status, test medium, mounting orientation, environmental conditions where relevant, test points, as-found readings, any adjustments, as-left readings, acceptance criteria, date and technician or laboratory details. Keep the record with the plant instrument history so future checks can be compared.',
+      },
+      {
+        heading: '7. Common signs that a gauge needs attention',
+        content: 'A pointer that does not return to the expected zero after safe depressurisation, a cracked lens, a bent pointer, corrosion, visible leakage, a damaged connection, a blocked pressure port or repeated disagreement with a suitable reference are reasons for assessment. Do not compensate for a suspected fault by casually bending the pointer or opening the gauge case while it is installed. Follow the repair, replacement and calibration process set by the manufacturer and the plant.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'How do I test whether a pressure gauge is accurate?',
+        answer: 'A qualified technician compares the gauge with a suitable, calibrated pressure reference at test points specified by an approved procedure, then evaluates the differences against the gauge’s stated tolerance.',
+      },
+      {
+        question: 'Does a gauge reading zero mean it is calibrated?',
+        answer: 'No. A zero check only assesses the zero condition in the specified unpressurised state. Accuracy across the range requires comparison with a suitable pressure reference.',
+      },
+      {
+        question: 'How is a pressure gauge calibrated?',
+        answer: 'Calibration compares the gauge indication with a suitable reference at defined pressure points under controlled conditions. The test procedure specifies the medium, mounting, points, acceptance tolerance and records.',
+      },
+      {
+        question: 'How often should an industrial pressure gauge be calibrated?',
+        answer: 'The interval depends on process criticality, operating conditions, instrument history, manufacturer recommendations and the site quality system. There is no universal interval for every gauge.',
+      },
+      {
+        question: 'What is zero error in a pressure gauge?',
+        answer: 'Zero error is the difference between the gauge’s indicated zero and its specified zero condition when no process pressure is applied and the instrument is in its required reference position.',
+      },
+      {
+        question: 'Can I test a pressure gauge while it is connected to a live pipeline?',
+        answer: 'Do not loosen, remove or connect test equipment to a live pressurised line unless a specifically engineered and approved in-service test arrangement and site procedure allow it. Isolation and depressurisation are normally required for bench verification.',
+      },
+      {
+        question: 'What does hysteresis mean in pressure-gauge testing?',
+        answer: 'Hysteresis is the difference in indication at the same reference pressure depending on whether the pressure is approached from an increasing or decreasing direction.',
+      },
+      {
+        question: 'Should I replace a gauge that does not return to zero?',
+        answer: 'A zero offset should be assessed against the manufacturer’s instructions and the instrument’s adjustment design. A damaged or out-of-tolerance gauge should not be relied on until it has been evaluated, repaired or replaced by qualified personnel.',
+      },
+    ],
+    relatedCategories: ['pressure-gauges', 'wika'],
+    sources: [
+      { label: 'MSA Test Method 2: Calibration of Pressure Gauges', url: 'https://metrology.asn.au/wp-content/uploads/2024/10/MSA-Test-Method-2-v2.1.pdf' },
+      { label: 'Budenberg: Pressure gauge calibration and inspection FAQs', url: 'https://www.budenberg-me.org/faq/' },
+      { label: 'Perma-Cal: Calibration verification procedures', url: 'https://perma-cal.net/pdfs/calibration_verification_procedures.pdf' },
+    ],
+  },
+  {
+    slug: 'pressure-units-conversion-psi-bar-kpa',
+    title: 'Pressure Conversion Guide: PSI, Bar, kPa, MPa & kgf/cm²',
+    h1: 'Pressure Units Explained: PSI, Bar, kPa and Conversion Formulas',
+    category: 'Pressure Units & Calculations',
+    readTime: '6 min read',
+    publishedDate: '2026-12-29',
+    metaDescription: 'Convert PSI to bar, bar to PSI, kPa to PSI and MPa to bar. Includes common pressure values, formulas and gauge-versus-absolute pressure explained.',
+    summary: 'Industrial pressure gauges may use bar, psi, kPa, MPa or kgf/cm². Use the correct conversion factor and keep the pressure reference—gauge or absolute—consistent when comparing readings and specifications.',
+    sections: [
+      {
+        heading: '1. The most useful pressure conversion factors',
+        content: 'The following factors are suitable for normal instrument selection and reading comparisons. For calibration, contractual acceptance or engineering calculations that require a stated uncertainty, use the exact reference standard and the precision required by the procedure. One bar equals 100 kilopascals. One psi equals 6.894757 kilopascals. Therefore, one bar is approximately 14.5038 psi, and one psi is approximately 0.0689476 bar.',
+        keyPoints: [
+          '1 bar = 100 kPa ≈ 14.5038 psi',
+          '1 psi = 6.894757 kPa ≈ 0.0689476 bar',
+          '1 MPa = 10 bar ≈ 145.0377 psi',
+          '1 kgf/cm² = 98.0665 kPa ≈ 0.980665 bar'
+        ],
+      },
+      {
+        heading: '2. How to convert PSI to bar and bar to PSI',
+        content: 'To convert psi to bar, divide the psi value by 14.5038. To convert bar to psi, multiply the bar value by 14.5038. For example, 100 psi is approximately 6.8948 bar. A reading of 240 psi is approximately 16.547 bar. Keep enough decimal places for the task, then round according to the gauge resolution and the engineering procedure.',
+      },
+      {
+        heading: '3. How to convert kPa and MPa',
+        content: 'To convert kPa to psi, multiply by approximately 0.1450377. To convert psi to kPa, multiply by 6.894757. Since 1 MPa equals 1,000 kPa and 10 bar, 2 MPa equals 20 bar or approximately 290.075 psi. Always check whether the instrument scale is marked in kPa, MPa or another unit before recording the result.',
+      },
+      {
+        heading: '4. Common pressure reference values',
+        content: 'Common quick-reference values are: 1 bar ≈ 14.5038 psi; 2 bar ≈ 29.0075 psi; 4 bar ≈ 58.0151 psi; 6 bar ≈ 87.0226 psi; 10 bar ≈ 145.0377 psi; and 16 bar ≈ 232.0604 psi. These are unit conversions only. They do not state what pressure is normal or safe for a particular pump, compressor, boiler, pipe or process.',
+      },
+      {
+        heading: '5. Gauge pressure versus absolute pressure',
+        content: 'Gauge pressure (often written barg or psig) is measured relative to the local atmosphere. Absolute pressure (bara or psia) is measured relative to a perfect vacuum. The relationship is absolute pressure = gauge pressure + local atmospheric pressure. Standard atmospheric pressure is approximately 1.01325 bar absolute, but actual local atmospheric pressure varies with weather and elevation. Do not add a fixed 1.01325 bar when the calculation requires the actual site atmospheric pressure.',
+      },
+      {
+        heading: '6. Choosing and recording the right unit',
+        content: 'When requesting an industrial gauge, state the required range and the exact scale unit, for example 0–10 bar, 0–160 psi or 0–1,000 kPa. Do not convert a range and then forget to identify whether it is gauge or absolute pressure. For low differential-pressure instruments, confirm whether the scale is Pa, kPa, mmH₂O or inches of water column, and check the reference temperature for water-column units in precision applications.',
+      },
+    ],
+    faqs: [
+      {
+        question: 'How many PSI is 1 bar?',
+        answer: '1 bar is approximately 14.5038 psi. The conversion is based on 1 bar = 100 kPa and 1 psi = 6.894757 kPa.',
+      },
+      {
+        question: 'How do I convert PSI to bar?',
+        answer: 'Divide the pressure in psi by 14.5038. For example, 100 psi ÷ 14.5038 is approximately 6.8948 bar.',
+      },
+      {
+        question: 'How many kPa is 1 psi?',
+        answer: '1 psi is approximately 6.894757 kPa.',
+      },
+      {
+        question: 'How many PSI is 1 kPa?',
+        answer: '1 kPa is approximately 0.1450377 psi.',
+      },
+      {
+        question: 'How much is 240 PSI in bar?',
+        answer: '240 psi is approximately 16.547 bar. This is a mathematical conversion, not a recommendation that a system should operate at that pressure.',
+      },
+      {
+        question: 'How many bar is 1 MPa?',
+        answer: '1 MPa equals 10 bar.',
+      },
+      {
+        question: 'Is 1 bar the same as 1 atmosphere?',
+        answer: 'No. 1 bar equals 100 kPa, while standard atmospheric pressure is 1.01325 bar. They are close but not identical.',
+      },
+      {
+        question: 'What is the difference between bar and barg?',
+        answer: 'Bar is a pressure unit. Barg means bar gauge pressure, referenced to the surrounding atmosphere. Bara means bar absolute, referenced to a vacuum.',
+      },
+      {
+        question: 'What does PSI mean on a pressure gauge?',
+        answer: 'PSI means pounds-force per square inch. It is a unit of pressure. Check whether the instrument or specification states psig (gauge) or psia (absolute).',
+      },
+      {
+        question: 'Which pressure unit should I use for an industrial gauge quotation?',
+        answer: 'Use the unit required by the plant specification and state it clearly with the range, such as 0–16 bar or 0–250 psi. Do not assume the supplier will infer the intended unit.',
+      },
+    ],
+    relatedCategories: ['pressure-gauges', 'magnehelic'],
+    sources: [
+      { label: 'NIST Handbook 44, Appendix C: Units of Pressure', url: 'https://www.nist.gov/system/files/documents/2024/01/14/NIST%20HB%2044%202024%20Appendix%20C%20General%20Tables%20of%20Units%20of%20Measurement.pdf' },
+      { label: 'NIST Guide to the SI: Pressure conversion factors', url: 'https://www.nist.gov/pml/special-publication-811/nist-guide-si-appendix-b-conversion-factors/nist-guide-si-appendix-b9' },
+    ],
+  },
+
 ];
