@@ -579,6 +579,7 @@ service cloud.firestore {
         request.resource.data.status == 'open' &&
         request.resource.data.updatedAt is string;
       allow read: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && request.auth.uid == uid);
+      allow update: if isAuthorizedAdmin();
       allow delete: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && request.auth.uid == uid);
     }
 

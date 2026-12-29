@@ -7,12 +7,12 @@ interface GrowthRequest { id: string; uid: string; status: string; createdAt: st
 const dateLabel = (value?: string) => { const date = new Date(value || ''); return Number.isNaN(date.getTime()) ? 'Unknown date' : date.toLocaleString(); };
 const card = 'rounded-2xl border border-neutral-200 bg-white p-4';
 const statusOptions: Record<string, string[]> = {
-  support_tickets: ['open', 'in_review', 'waiting_for_customer', 'resolved', 'closed'],
+  support_tickets: ['new', 'open', 'in_review', 'waiting_for_customer', 'resolved', 'closed'],
   product_sourcing_requests: ['new', 'sourcing', 'quoted', 'unavailable', 'closed'],
   callback_requests: ['new', 'scheduled', 'contacted', 'completed', 'closed'],
   bulk_rfq_requests: ['new', 'reviewing', 'quoted', 'converted_to_order', 'closed'],
   custom_pricing_requests: ['new', 'reviewing', 'offer_sent', 'approved', 'declined', 'closed'],
-  calibration_reminders: ['active', 'completed', 'cancelled'],
+  calibration_reminders: ['new', 'active', 'completed', 'cancelled'],
   product_reviews: ['pending_review', 'approved', 'rejected'],
   cart_recovery_leads: ['open', 'contacted', 'converted', 'closed'],
 };
