@@ -1136,7 +1136,7 @@ export async function generateAllStaticPages() {
         Process Instrumentation & Pressure Engineering Guides
       </h1>
       <p style="font-size: 1rem; color: #a3a3a3; margin-bottom: 2rem; max-width: 800px; line-height: 1.6;">
-        Authored by Gauge House technical specialists for process engineers, plant maintenance superintendents, and procurement managers across Pakistan.
+        Practical explainers for plant engineers, maintenance teams and industrial procurement professionals. Learn how to select, read and check gauges, understand pressure units and specify suitable instruments for your process.
       </p>
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem;">
         ${guidesListHtml}
@@ -1147,7 +1147,7 @@ export async function generateAllStaticPages() {
   const guidesHtml = generateHtmlPage({
     title: 'Industrial Pressure Gauge Guides | Gauge House',
     description:
-      'Practical engineering guides for pressure gauge selection, stainless-steel materials, dial sizes and glycerin-filled gauges in Pakistan.',
+      'Industrial pressure gauge guides covering how gauges work, how to read and test them, range selection, pressure-unit conversion and instrument maintenance in Pakistan.',
     canonicalUrl: guidesCanonical,
     schemas: [
       organizationSchema,
@@ -1203,6 +1203,16 @@ export async function generateAllStaticPages() {
       )
       .join('\n');
 
+    const guideSourcesHtml = guide.sources?.length
+      ? `
+        <section style="margin-bottom:3rem;padding-top:1.5rem;border-top:1px solid #404040;">
+          <h2 style="font-size:1.25rem;font-weight:800;color:#fff;margin:0 0 1rem;">Technical Sources &amp; Further Reading</h2>
+          <ul style="color:#d4d4d4;font-size:.9rem;line-height:1.9;padding-left:1.25rem;">
+            ${guide.sources.map((source) => `<li><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer" style="color:#fb923c;text-decoration:underline;text-underline-offset:3px;">${escapeHtml(source.label)}</a></li>`).join('')}
+          </ul>
+        </section>`
+      : '';
+
     const guideFaqSchema = {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
@@ -1247,10 +1257,12 @@ export async function generateAllStaticPages() {
           ${guideFaqsHtml}
         </section>
 
+        ${guideSourcesHtml}
+
         <div style="background-color: #171717; padding: 2rem; border-radius: 0.75rem; border: 1px solid #262626; text-align: center;">
           <h3 style="color: #ffffff; font-size: 1.25rem; font-weight: 700; margin-bottom: 0.5rem;">Need Technical Instrumentation Assistance?</h3>
           <p style="color: #a3a3a3; font-size: 0.875rem; margin-bottom: 1rem;">
-            Our instrumentation specialists can assist with dial range matching, thermowell selection, and 4-20mA transmitter calibration.
+            We can help review your application against currently listed pressure, temperature, differential-pressure and electrical-contact gauges and related accessories.
           </p>
           <a href="${BASE_PATH}/catalog/" style="background-color: #ea580c; color: #ffffff; padding: 0.75rem 1.5rem; border-radius: 0.375rem; text-decoration: none; font-weight: 700; font-size: 0.875rem;">Explore Matching Products</a>
         </div>
@@ -1278,6 +1290,7 @@ export async function generateAllStaticPages() {
             '@type': 'Organization',
             name: VERIFIED_ORG.name,
           },
+          citation: guide.sources?.map((source) => source.url),
         },
         guideFaqSchema,
       ],
