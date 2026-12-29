@@ -476,10 +476,22 @@ function MainApp() {
       return <CustomerPortalPage navigate={navigate} />;
     }
 
-    // Signed-in industrial procurement workspace.
-    if (currentRoute === '/business-services' || currentRoute === '/business-services/') {
-      if (!user) return <AccountPage navigate={navigate} returnTo="/business-services" initialAuthMode="signin" />;
-      return <BusinessOperationsPage navigate={navigate} />;
+    // Signed-in industrial procurement workspace and direct customer-service tabs.
+    if (currentRoute === '/business-services' || currentRoute.startsWith('/business-services/')) {
+      if (!user) return <AccountPage navigate={navigate} returnTo={currentRoute} initialAuthMode="signin" />;
+      const requestedTab = currentRoute.split('/')[2] || 'orders';
+      const tabByRoute: Record<string, 'orders' | 'bulk' | 'support' | 'source' | 'callback' | 'addresses' | 'reminders' | 'reviews' | 'pricing'> = {
+        orders: 'orders',
+        bulk: 'bulk',
+        support: 'support',
+        source: 'source',
+        callback: 'callback',
+        addresses: 'addresses',
+        reminders: 'reminders',
+        reviews: 'reviews',
+        pricing: 'pricing',
+      };
+      return <BusinessOperationsPage navigate={navigate} initialTab={tabByRoute[requestedTab] || 'orders'} />;
     }
 
     // Free pressure conversion and catalogue-based instrument selection tools.
