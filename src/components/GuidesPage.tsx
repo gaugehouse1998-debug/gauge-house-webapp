@@ -20,7 +20,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
     <div className="bg-neutral-50 min-h-screen py-10">
       <SEOHead
         title="Industrial Pressure & Temperature Guides | Gauge House Pakistan"
-        description="Comprehensive technical guides on industrial pressure gauge selection, dial sizes, SS304 vs SS316 materials, pressure transmitters, and plant maintenance in Pakistan."
+        description="Practical industrial pressure gauge guides: how gauges work, how to read and test them, range selection, PSI-bar-kPa conversion, material compatibility and maintenance."
         canonicalPath="/guides"
         jsonLd={breadcrumbSchema}
       />
@@ -50,7 +50,7 @@ export const GuidesPage: React.FC<GuidesPageProps> = ({ navigate }) => {
           </h1>
 
           <p className="text-sm sm:text-base text-neutral-600 max-w-3xl leading-relaxed">
-            Written for plant engineers, instrument technicians, and industrial procurement professionals in Pakistan. Explore engineering standards for dial size selection, corrosive media compatibility, transmitter signal integration, and gauge maintenance.
+            Practical explainers for plant engineers, instrument technicians and industrial procurement teams in Pakistan. Learn how pressure gauges work, how to read and check them, select a suitable range, convert pressure units and compare instrument materials.
           </p>
         </div>
 
