@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShoppingCart, Eye, Check, Layers, AlertCircle } from 'lucide-react';
+import { ShoppingCart, Eye, Check, Layers, GitCompare } from 'lucide-react';
 import { Product } from '../types';
 import { useStore } from '../context/StoreContext';
 import { useCart } from '../context/CartContext';
@@ -11,11 +11,14 @@ interface ProductCardProps {
   product: Product;
   onNavigate: (route: string) => void;
   onQuickView?: (product: Product) => void;
+  onCompareToggle?: (product: Product) => void;
+  isCompared?: boolean;
+  compareDisabled?: boolean;
 }
 
 const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80';
 
-export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate, onQuickView }) => {
+export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate, onQuickView, onCompareToggle, isCompared = false, compareDisabled = false }) => {
   const { formatPrice } = useStore();
   const { user, loading: authLoading } = useAuth();
   const showGuestGstEstimate = !authLoading && !user;
@@ -206,6 +209,26 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product, onNavigate, o
             )}
           </button>
         </div>
+        {onCompareToggle && (
+          <button
+            type="button"
+            disabled={compareDisabled && !isCompared}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onCompareToggle(product);
+            }}
+            className={`mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
+              isCompared
+                ? 'border-orange-300 bg-orange-50 text-orange-700'
+                : 'border-neutral-200 text-neutral-600 hover:border-orange-300 hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-40'
+            }`}
+            aria-pressed={isCompared}
+          >
+            <GitCompare className="h-3.5 w-3.5" />
+            {isCompared ? 'Added to compare' : 'Compare'}
+          </button>
+        )}
       </div>
     </div>
   );

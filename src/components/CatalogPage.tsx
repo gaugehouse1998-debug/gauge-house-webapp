@@ -14,7 +14,9 @@ import {
   ArrowRight,
   HelpCircle,
   ShieldCheck,
-  Truck
+  Truck,
+  GitCompare,
+  WandSparkles
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { ProductCard } from './ProductCard';
@@ -22,6 +24,9 @@ import { SEOHead } from './SEOHead';
 import { SEOLink } from './SEOLink';
 import { generateBreadcrumbSchema, generateFAQSchema, getStorefrontCategories, productBelongsToCategory, slugify, BASE_URL } from '../utils/seo';
 import { AdsterraBanner } from './AdsterraBanner';
+import { useCart } from '../context/CartContext';
+import { Product } from '../types';
+import { getProductRoute } from '../utils/seo';
 
 interface CatalogPageProps {
   navigate: (route: string) => void;
@@ -35,6 +40,7 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   initialSearchQuery = '',
 }) => {
   const { publishedProducts, activeCategories, formatPrice } = useStore();
+  const { addMultipleItems } = useCart();
   const storefrontCategories = useMemo(() => getStorefrontCategories(activeCategories, publishedProducts), [activeCategories, publishedProducts]);
 
   const [searchQuery, setSearchQuery] = useState(initialSearchQuery);
@@ -49,6 +55,13 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<'newest' | 'price-asc' | 'price-desc' | 'name-asc'>('newest');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [selectedSpecFilters, setSelectedSpecFilters] = useState<Record<string, string>>({});
+  const [finderOpen, setFinderOpen] = useState(false);
+  const [finderCategory, setFinderCategory] = useState('all');
+  const [finderSelections, setFinderSelections] = useState<Record<string, string>>({});
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [comparisonIds, setComparisonIds] = useState<string[]>([]);
+  const [comparisonOpen, setComparisonOpen] = useState(false);
 
   // Synchronize category selection when URL route or storefrontCategories load
   useEffect(() => {
@@ -88,6 +101,63 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     return Array.from(set).sort();
   }, [publishedProducts]);
 
+  // Build filters from the current published catalogue and configured variant values.
+  const availableSpecFilters = useMemo(() => {
+    const preferredKeys = [
+      'Dial Size', 'Pressure Range', 'Connection', 'Connection Size',
+      'Case Material', 'Wetted Parts', 'Accuracy', 'Mounting', 'Filling',
+    ];
+    const keys = new Set<string>();
+    publishedProducts.forEach((product) => {
+      Object.keys(product.specifications || {}).forEach((key) => keys.add(key));
+      (product.variantDimensions || []).forEach((dimension) => keys.add(dimension.name));
+      (product.variants || []).forEach((variant) => Object.keys(variant.attributes || {}).forEach((key) => keys.add(key)));
+    });
+
+    return Array.from(keys)
+      .map((key) => {
+        const values = new Set<string>();
+        publishedProducts.forEach((product) => {
+          const specValue = product.specifications?.[key];
+          if (specValue && String(specValue).trim()) values.add(String(specValue).trim());
+          (product.variants || []).forEach((variant) => {
+            const value = variant.attributes?.[key];
+            if (value && String(value).trim()) values.add(String(value).trim());
+          });
+          (product.variantDimensions || []).forEach((dimension) => {
+            if (dimension.name === key) (dimension.options || []).forEach((value) => {
+              if (value && String(value).trim()) values.add(String(value).trim());
+            });
+          });
+        });
+        return { key, values: Array.from(values).sort((a, b) => a.localeCompare(b)) };
+      })
+      .filter((filter) => filter.values.length > 1)
+      .sort((a, b) => {
+        const aRank = preferredKeys.indexOf(a.key);
+        const bRank = preferredKeys.indexOf(b.key);
+        if (aRank === -1 && bRank === -1) return a.key.localeCompare(b.key);
+        if (aRank === -1) return 1;
+        if (bRank === -1) return -1;
+        return aRank - bRank;
+      })
+      .slice(0, 5);
+  }, [publishedProducts]);
+
+  const searchSuggestions = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    if (query.length < 2) return [];
+    return publishedProducts.filter((product) => {
+      const searchable = [
+        product.title, product.sku, product.brand, product.category,
+        ...(product.tags || []),
+        ...Object.entries(product.specifications || {}).flatMap(([key, value]) => [key, String(value)]),
+        ...(product.variants || []).flatMap((variant) => [variant.sku, ...Object.values(variant.attributes || {})]),
+      ].join(' ').toLowerCase();
+      return searchable.includes(query);
+    }).slice(0, 6);
+  }, [publishedProducts, searchQuery]);
+
   // Filter and sort products
   const filteredProducts = useMemo(() => {
     return publishedProducts.filter((p) => {
@@ -107,6 +177,16 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       // In-stock filter
       if (inStockOnly && p.stock <= 0) {
         return false;
+      }
+
+      for (const [specKey, selectedValue] of Object.entries(selectedSpecFilters)) {
+        if (!selectedValue) continue;
+        const productValues = [
+          p.specifications?.[specKey],
+          ...(p.variants || []).map((variant) => variant.attributes?.[specKey]),
+          ...(p.variantDimensions || []).filter((dimension) => dimension.name === specKey).flatMap((dimension) => dimension.options || []),
+        ].filter((value): value is string => typeof value === 'string' && value.trim().length > 0);
+        if (!productValues.some((value) => value.toLowerCase() === selectedValue.toLowerCase())) return false;
       }
 
       // Search query filter (search across title, sku, brand, category, tags, specs)
@@ -144,13 +224,15 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
       // default newest
       return new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime();
     });
-  }, [publishedProducts, storefrontCategories, selectedCategory, selectedBrand, inStockOnly, searchQuery, sortBy]);
+  }, [publishedProducts, storefrontCategories, selectedCategory, selectedBrand, inStockOnly, selectedSpecFilters, searchQuery, sortBy]);
 
   const resetFilters = () => {
     setSearchQuery('');
     setSelectedCategory('all');
     setSelectedBrand('all');
     setInStockOnly(false);
+    setSelectedSpecFilters({});
+    setFinderSelections({});
     setSortBy('newest');
   };
 
@@ -158,7 +240,8 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
     searchQuery !== '' ||
     selectedCategory !== 'all' ||
     selectedBrand !== 'all' ||
-    inStockOnly;
+    inStockOnly ||
+    Object.values(selectedSpecFilters).some(Boolean);
 
   // Active category object and SEO data
   const currentCategoryObj = useMemo(() => {
@@ -167,6 +250,70 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   }, [selectedCategory, storefrontCategories]);
 
   const activeCategorySlug = currentCategoryObj?.slug || slugify(selectedCategory);
+
+  const comparisonProducts = useMemo(
+    () => comparisonIds.map((id) => publishedProducts.find((product) => product.id === id)).filter((product): product is Product => Boolean(product)),
+    [comparisonIds, publishedProducts]
+  );
+
+  const comparisonFields = useMemo(() => {
+    const specificationKeys = new Set<string>();
+    comparisonProducts.forEach((product) => Object.keys(product.specifications || {}).forEach((key) => specificationKeys.add(key)));
+    return ['Category', 'Brand', 'SKU', 'Price', 'Availability', ...Array.from(specificationKeys).sort().slice(0, 12)];
+  }, [comparisonProducts]);
+
+  const getComparisonValue = (product: Product, field: string): string => {
+    if (field === 'Category') return product.category || '—';
+    if (field === 'Brand') return product.brand || '—';
+    if (field === 'SKU') return product.sku || '—';
+    if (field === 'Price') return formatPrice(product.salePrice && product.salePrice > 0 ? product.salePrice : product.price);
+    if (field === 'Availability') return product.stock > 0 ? `In stock (${product.stock})` : 'Out of stock';
+    const direct = product.specifications?.[field];
+    if (direct) return String(direct);
+    const variantValues = Array.from(new Set((product.variants || []).map((variant) => variant.attributes?.[field]).filter(Boolean)));
+    if (variantValues.length > 0) return variantValues.join(', ');
+    const dimension = product.variantDimensions?.find((item) => item.name === field);
+    return dimension?.options?.join(', ') || '—';
+  };
+
+  const toggleComparison = (product: Product) => {
+    setComparisonIds((current) => {
+      if (current.includes(product.id)) return current.filter((id) => id !== product.id);
+      if (current.length >= 3) return current;
+      return [...current, product.id];
+    });
+  };
+
+  const handleApplyFinder = () => {
+    setSelectedSpecFilters(Object.fromEntries(Object.entries(finderSelections).filter(([, value]) => Boolean(value))));
+    if (finderCategory === 'all') {
+      setSelectedCategory('all');
+      navigate('/catalog');
+    } else {
+      handleSelectCategory(finderCategory);
+    }
+    setFinderOpen(false);
+  };
+
+  const handleCreateBulkQuotation = () => {
+    const selections = comparisonProducts
+      .filter((product) => product.stock > 0 && !(product.variantDimensions?.length && !product.variants?.length))
+      .map((product) => ({
+        product,
+        quantity: 1,
+        variant: product.variants?.find((variant) => variant.enabled !== false && variant.stock > 0),
+      }));
+    if (selections.length === 0) {
+      window.alert('The selected products require variant selection first. Open each product, choose its options, and add it to your cart before requesting a quotation.');
+      return;
+    }
+    if (selections.length < comparisonProducts.length) {
+      window.alert('Some selected products are out of stock or require variant selection and were not added. Available products have been added to your quotation cart.');
+    }
+    addMultipleItems(selections);
+    setComparisonOpen(false);
+    navigate('/request-quotation');
+  };
 
   const categorySEO = useMemo(() => {
     if (selectedCategory !== 'all') {
@@ -422,8 +569,34 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search by title, SKU, brand, range..."
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => window.setTimeout(() => setSearchFocused(false), 160)}
+              autoComplete="off"
               className="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-200 rounded-lg focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
             />
+            {searchFocused && searchSuggestions.length > 0 && (
+              <div className="absolute left-0 right-0 top-full z-40 mt-1 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xl">
+                {searchSuggestions.map((product) => (
+                  <button
+                    type="button"
+                    key={product.id}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => {
+                      setSearchFocused(false);
+                      navigate(getProductRoute(product));
+                    }}
+                    className="flex w-full items-center gap-3 border-b border-neutral-100 px-3 py-2.5 text-left last:border-b-0 hover:bg-orange-50"
+                  >
+                    <img src={product.images?.[0] || ''} alt="" className="h-9 w-9 rounded-md bg-neutral-100 object-cover" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-bold text-neutral-900">{product.title}</span>
+                      <span className="block truncate text-[10px] text-neutral-500">{product.sku} · {product.brand || product.category}</span>
+                    </span>
+                    <span className="shrink-0 text-[10px] font-bold text-orange-700">{formatPrice(product.salePrice || product.price)}</span>
+                  </button>
+                ))}
+              </div>
+            )}
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
@@ -461,6 +634,91 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
             </div>
           </div>
         </div>
+
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-extrabold text-neutral-900">Need help choosing an instrument?</p>
+            <p className="text-[11px] text-neutral-500">Use the product finder to narrow the live catalogue by product family and technical requirements.</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setFinderCategory(selectedCategory);
+              setFinderSelections(selectedSpecFilters);
+              setFinderOpen((open) => !open);
+            }}
+            className="inline-flex items-center gap-2 rounded-xl border border-orange-200 bg-orange-50 px-3.5 py-2.5 text-xs font-extrabold text-orange-800 hover:bg-orange-100"
+          >
+            <WandSparkles className="h-4 w-4" />
+            {finderOpen ? 'Close Product Finder' : 'Find My Right Gauge'}
+          </button>
+        </div>
+
+        {finderOpen && (
+          <section className="mb-5 rounded-2xl border border-orange-200 bg-white p-4 sm:p-5 shadow-2xs">
+            <div className="mb-3 flex items-start gap-2">
+              <WandSparkles className="mt-0.5 h-4 w-4 text-orange-600" />
+              <div>
+                <h2 className="text-sm font-extrabold text-neutral-900">Find My Right Gauge</h2>
+                <p className="mt-0.5 text-[11px] text-neutral-500">Choose only specifications you know. Results match published product and variant data.</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="text-[11px] font-bold text-neutral-700">
+                Product family
+                <select value={finderCategory} onChange={(event) => setFinderCategory(event.target.value)} className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs font-medium">
+                  <option value="all">All product families</option>
+                  {storefrontCategories.map((category) => <option key={category.id} value={category.name}>{category.name}</option>)}
+                </select>
+              </label>
+              {availableSpecFilters.slice(0, 3).map((filter) => (
+                <label key={filter.key} className="text-[11px] font-bold text-neutral-700">
+                  {filter.key}
+                  <select
+                    value={finderSelections[filter.key] || ''}
+                    onChange={(event) => setFinderSelections((previous) => ({ ...previous, [filter.key]: event.target.value }))}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs font-medium"
+                  >
+                    <option value="">Any {filter.key.toLowerCase()}</option>
+                    {filter.values.map((value) => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <button type="button" onClick={handleApplyFinder} className="rounded-lg bg-orange-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-orange-700">Show matching products</button>
+              <button type="button" onClick={() => { setFinderSelections({}); setFinderCategory('all'); setSelectedSpecFilters({}); handleSelectCategory('all'); }} className="rounded-lg border border-neutral-300 px-4 py-2.5 text-xs font-bold text-neutral-700">Clear finder</button>
+            </div>
+          </section>
+        )}
+
+        {availableSpecFilters.length > 0 && (
+          <section className="mb-6 rounded-xl border border-neutral-200 bg-white p-3 sm:p-4">
+            <div className="mb-3 flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4 text-orange-600" />
+              <h2 className="text-xs font-extrabold uppercase tracking-wide text-neutral-800">Technical specification filters</h2>
+              <span className="text-[10px] text-neutral-400">From live catalogue data</span>
+            </div>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              {availableSpecFilters.map((filter) => (
+                <label key={filter.key} className="text-[10px] font-bold text-neutral-600">
+                  {filter.key}
+                  <select
+                    value={selectedSpecFilters[filter.key] || ''}
+                    onChange={(event) => setSelectedSpecFilters((previous) => ({ ...previous, [filter.key]: event.target.value }))}
+                    className="mt-1 w-full rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-2 text-xs font-medium text-neutral-800"
+                  >
+                    <option value="">Any {filter.key.toLowerCase()}</option>
+                    {filter.values.map((value) => <option key={value} value={value}>{value}</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+            {Object.values(selectedSpecFilters).some(Boolean) && (
+              <button type="button" onClick={() => setSelectedSpecFilters({})} className="mt-2 text-[10px] font-bold text-orange-700 hover:underline">Clear technical filters</button>
+            )}
+          </section>
+        )}
 
         {/* Main Grid with Sidebar Filter Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
@@ -579,7 +837,13 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
               <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6">
                 {filteredProducts.map((product, index) => (
                   <React.Fragment key={product.id}>
-                    <ProductCard product={product} onNavigate={navigate} />
+                    <ProductCard
+                      product={product}
+                      onNavigate={navigate}
+                      onCompareToggle={toggleComparison}
+                      isCompared={comparisonIds.includes(product.id)}
+                      compareDisabled={comparisonIds.length >= 3}
+                    />
                     {index === 5 && (
                       <AdsterraBanner className="col-span-2 md:col-span-3 my-2" />
                     )}
@@ -682,6 +946,65 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
           </div>
         </div>
       </div>
+
+      {comparisonIds.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-3xl -translate-x-1/2 flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-2xl">
+          <div className="flex items-center gap-2 text-xs font-bold text-neutral-800">
+            <GitCompare className="h-4 w-4 text-orange-600" />
+            {comparisonIds.length} of 3 products selected
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setComparisonOpen(true)} disabled={comparisonIds.length < 2} className="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-40">Compare products</button>
+            <button type="button" onClick={handleCreateBulkQuotation} className="rounded-lg bg-orange-600 px-3 py-2 text-xs font-bold text-white hover:bg-orange-700">Create bulk quotation</button>
+            <button type="button" onClick={() => { setComparisonIds([]); setComparisonOpen(false); }} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-bold text-neutral-600">Clear</button>
+          </div>
+        </div>
+      )}
+
+      {comparisonOpen && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-neutral-950/70 p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="compare-products-title">
+          <div className="max-h-[90vh] w-full max-w-6xl overflow-hidden rounded-2xl bg-white shadow-2xl">
+            <div className="flex items-center justify-between border-b border-neutral-200 p-4 sm:p-5">
+              <div>
+                <h2 id="compare-products-title" className="text-base font-extrabold text-neutral-900">Compare industrial instruments</h2>
+                <p className="text-[11px] text-neutral-500">Compare published specifications, live price and stock information.</p>
+              </div>
+              <button type="button" onClick={() => setComparisonOpen(false)} className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100" aria-label="Close comparison"><X className="h-5 w-5" /></button>
+            </div>
+            <div className="max-h-[72vh] overflow-auto p-3 sm:p-5">
+              <table className="min-w-[680px] w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr>
+                    <th className="sticky left-0 bg-neutral-100 p-3 font-bold text-neutral-700">Specification</th>
+                    {comparisonProducts.map((product) => (
+                      <th key={product.id} className="min-w-48 border-l border-neutral-200 bg-neutral-50 p-3 align-top">
+                        <img src={product.images?.[0] || ''} alt={product.title} className="mb-2 h-20 w-20 rounded-lg bg-neutral-100 object-cover" />
+                        <span className="block font-extrabold text-neutral-900">{product.title}</span>
+                        <button type="button" onClick={() => toggleComparison(product)} className="mt-2 text-[10px] font-bold text-red-600 hover:underline">Remove</button>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {comparisonFields.map((field) => (
+                    <tr key={field} className="border-t border-neutral-200">
+                      <th className="sticky left-0 bg-white p-3 font-bold text-neutral-700">{field}</th>
+                      {comparisonProducts.map((product) => (
+                        <td key={product.id} className="border-l border-neutral-200 p-3 text-neutral-700">{getComparisonValue(product, field)}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <p className="mt-3 text-[10px] text-neutral-500">Only specifications saved in the current catalogue are shown. Confirm critical process requirements with Gauge House before ordering.</p>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-neutral-200 p-4">
+              <button type="button" onClick={handleCreateBulkQuotation} className="rounded-lg bg-orange-600 px-4 py-2.5 text-xs font-extrabold text-white">Create bulk quotation from selected products</button>
+              <button type="button" onClick={() => setComparisonOpen(false)} className="rounded-lg border border-neutral-300 px-4 py-2.5 text-xs font-bold text-neutral-700">Done</button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Mobile Filters Slide-over Modal */}
       {mobileFiltersOpen && (

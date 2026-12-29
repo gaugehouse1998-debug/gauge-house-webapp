@@ -18,13 +18,15 @@ import {
   ExternalLink,
   Lock,
   Eye,
-  EyeOff
+  EyeOff,
+  ShoppingCart
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
 import { subscribeToOrders, subscribeToUserOrders } from '../services/firestoreService';
-import { Order, CustomerUser } from '../types';
+import { Order, CustomerUser, ProductVariant } from '../types';
 import { AdBanner } from './AdBanner';
+import { useCart } from '../context/CartContext';
 
 interface AccountPageProps {
   navigate: (route: string) => void;
@@ -53,7 +55,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({
     loading: authLoading
   } = useAuth();
 
-  const { formatPrice } = useStore();
+  const { formatPrice, publishedProducts } = useStore();
+  const { addItem } = useCart();
 
   // Auth Mode: 'signin' or 'register'
   const [authMode, setAuthMode] = useState<'signin' | 'register'>(initialAuthMode);
@@ -90,6 +93,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   // Delete Account Modal State
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [reorderFeedback, setReorderFeedback] = useState('');
 
   useEffect(() => {
     if (user && returnTo) {
@@ -234,6 +238,52 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       console.error('Failed to update profile:', err);
     } finally {
       setIsSavingProfile(false);
+    }
+  };
+
+  const handleQuickReorder = (order: Order) => {
+    let addedCount = 0;
+    let skippedCount = 0;
+
+    (order.items || []).forEach((orderedItem) => {
+      const product = publishedProducts.find((item) => item.id === orderedItem.productId && item.published !== false);
+      if (!product || product.stock <= 0) {
+        skippedCount += 1;
+        return;
+      }
+
+      let selectedVariant: ProductVariant | undefined;
+      if (orderedItem.selectedVariant?.attributes && Object.keys(orderedItem.selectedVariant.attributes).length > 0) {
+        selectedVariant = product.variants?.find((variant) =>
+          variant.enabled !== false &&
+          Object.entries(orderedItem.selectedVariant!.attributes).every(([key, value]) => variant.attributes?.[key] === value)
+        );
+        if (!selectedVariant) {
+          skippedCount += 1;
+          return;
+        }
+      } else if (product.variants?.length) {
+        selectedVariant = product.variants.find((variant) => variant.enabled !== false && variant.stock > 0);
+        if (!selectedVariant) {
+          skippedCount += 1;
+          return;
+        }
+      } else if (product.variantDimensions?.length) {
+        skippedCount += 1;
+        return;
+      }
+
+      addItem(product, Math.max(1, orderedItem.quantity || 1), selectedVariant);
+      addedCount += 1;
+    });
+
+    if (addedCount > 0) {
+      if (skippedCount > 0) {
+        window.alert(`${addedCount} available order line(s) added to your cart. ${skippedCount} line(s) were skipped because the product or saved option is no longer available. Please review the cart before submitting.`);
+      }
+      navigate('/cart');
+    } else {
+      setReorderFeedback('None of the products or saved variants from this order are currently available. Please contact Gauge House for assistance.');
     }
   };
 
@@ -678,6 +728,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             </button>
           </div>
 
+          {reorderFeedback && <p className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{reorderFeedback}</p>}
           {loadingOrders ? (
             <div className="p-12 text-center bg-white rounded-3xl border border-neutral-200">
               <div className="w-6 h-6 border-2 border-orange-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
@@ -739,8 +790,8 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                     ))}
                   </div>
 
-                  {onSelectOrder && (
-                    <div className="pt-2 flex justify-end">
+                  <div className="pt-2 flex flex-wrap items-center justify-between gap-2">
+                    {onSelectOrder ? (
                       <button
                         onClick={() => onSelectOrder(order)}
                         className="text-xs font-bold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer"
@@ -748,8 +799,16 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                         <span>View Invoice Summary</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
-                    </div>
-                  )}
+                    ) : <span />}
+                    <button
+                      type="button"
+                      onClick={() => handleQuickReorder(order)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-extrabold text-orange-800 hover:bg-orange-100"
+                    >
+                      <ShoppingCart className="h-3.5 w-3.5" />
+                      Reorder these items
+                    </button>
+                  </div>
                 </div>
               ))}
             </div>

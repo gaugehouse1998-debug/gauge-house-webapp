@@ -16,7 +16,8 @@ import {
 import { useCart } from '../context/CartContext';
 import { useStore } from '../context/StoreContext';
 import { useAuth } from '../context/AuthContext';
-import { calculateCartTotalWeight, getAvailableDeliveryOptions } from '../utils/delivery';
+import { calculateCartTotalWeight, calculateDeliveryFee, getAvailableDeliveryOptions } from '../utils/delivery';
+import { getBillableShippingWeight, isSinglePieceShipment } from '../utils/glycerineShipping';
 import { DeliveryMethodType } from '../types';
 import { getProductRoute } from '../utils/seo';
 
@@ -34,7 +35,14 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
     ? contextTotalWeight
     : calculateCartTotalWeight(items);
 
-  const deliveryOptions = getAvailableDeliveryOptions(settings, totalWeight);
+  const deliveryOptions = getAvailableDeliveryOptions(settings, totalWeight).map((option) => {
+    const billableWeight = getBillableShippingWeight(items, true, option.method);
+    return {
+      ...option,
+      fee: option.method === 'self_pickup' ? 0 : calculateDeliveryFee(billableWeight, option.ratePerKg),
+      billableWeightKg: billableWeight,
+    };
+  });
 
   const [selectedMethod, setSelectedMethod] = useState<DeliveryMethodType>(() => {
     try {
@@ -55,7 +63,7 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
     } catch {}
   };
 
-  const isFreeShipping = subtotal >= settings.freeShippingThreshold && settings.freeShippingThreshold > 0;
+  const isFreeShipping = !isSinglePieceShipment(items) && subtotal >= settings.freeShippingThreshold && settings.freeShippingThreshold > 0;
   const isPickupSelected = activeOption?.method === 'self_pickup';
   const shippingFee = items.length === 0 ? 0 : isPickupSelected ? 0 : isFreeShipping ? 0 : (activeOption?.fee ?? 0);
   const guestGstEstimate = showGuestGstEstimate ? Math.round(subtotal * 0.18) : 0;
@@ -311,8 +319,15 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                     </div>
                   </div>
 
+                  {activeOption?.method !== 'self_pickup' && (
+                    <div className="flex justify-between text-[11px] text-neutral-500">
+                      <span>Estimated billable parcel weight</span>
+                      <strong className="font-mono text-neutral-700">{(activeOption as any)?.billableWeightKg?.toFixed(2) || totalWeight.toFixed(2)} KG</strong>
+                    </div>
+                  )}
+
                   <div className="flex justify-between items-center pt-2">
-                    <span>Shipping Fee</span>
+                    <span>Estimated delivery charge</span>
                     <span className="font-bold text-neutral-900">
                       {isFreeShipping ? (
                         <span className="text-emerald-600 font-extrabold">FREE Delivery</span>
@@ -321,6 +336,10 @@ export const CartPage: React.FC<CartPageProps> = ({ navigate }) => {
                       )}
                     </span>
                   </div>
+
+                  <p className="rounded-lg border border-neutral-200 bg-neutral-50 p-2.5 text-[10px] leading-relaxed text-neutral-500">
+                    Freight is an estimate based on the selected delivery method and current parcel weight. Checkout recalculates the final billable weight after the glycerine preference and delivery details are confirmed.
+                  </p>
 
                   {settings.freeShippingThreshold > 0 && !isFreeShipping && (
                     <p className="text-[11px] text-neutral-500 bg-orange-50/70 p-2.5 rounded-lg border border-orange-100">

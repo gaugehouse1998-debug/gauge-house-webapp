@@ -249,8 +249,19 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
   };
 
   const handleWhatsAppShare = () => {
-    const text = `Take a look at this industrial product from Gauge House: ${product.title}\n${window.location.href}`;
-    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+    const text = [
+      'Hello Gauge House, I would like to enquire about this product:',
+      `Product: ${product.title}`,
+      `SKU: ${product.sku || 'Not listed'}`,
+      `Listed price: ${formatPrice(product.salePrice && product.salePrice > 0 ? product.salePrice : product.price)}`,
+      `Product link: ${window.location.href}`,
+      'Please confirm current availability, exact specifications and delivery options.',
+    ].join('\n');
+    let phone = String(settings.whatsappNumber || '').replace(/\D/g, '');
+    if (phone.startsWith('0')) phone = `92${phone.slice(1)}`;
+    if (phone.length === 10 && phone.startsWith('3')) phone = `92${phone}`;
+    const target = phone.length >= 11 ? `https://wa.me/${phone}` : 'https://wa.me/';
+    window.open(`${target}?text=${encodeURIComponent(text)}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleEmailShare = () => {
@@ -706,10 +717,10 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
                   <button
                     onClick={handleWhatsAppShare}
                     className="p-1.5 rounded-md hover:bg-emerald-50 text-emerald-600 transition-colors cursor-pointer font-medium flex items-center gap-1"
-                    title="Share via WhatsApp"
+                    title="Ask Gauge House about price, stock, specifications and delivery"
                   >
                     <MessageSquare className="w-3.5 h-3.5" />
-                    <span>WhatsApp</span>
+                    <span>Ask on WhatsApp</span>
                   </button>
                   <button
                     onClick={handleCopyLink}
