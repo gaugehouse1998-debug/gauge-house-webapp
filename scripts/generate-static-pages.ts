@@ -257,6 +257,7 @@ function buildHeaderHtml(activeTab = '') {
       <a href="${BASE_PATH}/magnehelic-gauges-pakistan/" style="color: ${activeTab === 'magnehelic' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Magnehelic</a>
       <a href="${BASE_PATH}/blog/" style="color: ${activeTab === 'blog' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Blog</a>
       <a href="${BASE_PATH}/guides/" style="color: ${activeTab === 'guides' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Guides</a>
+      <a href="${BASE_PATH}/industrial-tools/" style="color: ${activeTab === 'tools' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Instrument Tools</a>
       <a href="${BASE_PATH}/android-app/" style="color: ${activeTab === 'app' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Android App</a>
       <a href="${BASE_PATH}/socials/" style="color: ${activeTab === 'socials' ? '#f97316' : '#e5e5e5'}; text-decoration: none;">Connect</a>
     </nav>
@@ -289,6 +290,7 @@ function buildFooterHtml() {
         <h2 style="color: #ffffff; font-weight: 700; margin-bottom: 0.75rem;">Engineering Guides</h2>
         <ul style="list-style: none; padding: 0; margin: 0; line-height: 2; font-size: 0.8125rem;">
           <li><a href="${BASE_PATH}/guides/" style="color: #a3a3a3; text-decoration: none;">Technical Knowledge Base</a></li>
+          <li><a href="${BASE_PATH}/industrial-tools/" style="color: #a3a3a3; text-decoration: none;">Industrial Instrument Tools</a></li>
           <li><a href="${BASE_PATH}/guides/how-to-select-a-pressure-gauge" style="color: #a3a3a3; text-decoration: none;">Pressure Gauge Selection</a></li>
           <li><a href="${BASE_PATH}/blog/" style="color: #a3a3a3; text-decoration: none;">Industry Blog</a></li>
           <li><a href="${BASE_PATH}/android-app/" style="color: #a3a3a3; text-decoration: none;">Official Android App</a></li>
@@ -1859,6 +1861,61 @@ export async function generateAllStaticPages() {
   fs.writeFileSync(path.join(socialsDir, 'index.html'), socialsHtml, 'utf-8');
 
 
+  // 9a. INDUSTRIAL INSTRUMENT TOOLS LANDING PAGE
+  const toolsCanonical = `${BASE_URL}/industrial-tools/`;
+  sitemapUrls.push({
+    loc: toolsCanonical,
+    lastmod: buildDate,
+    changefreq: 'monthly',
+    priority: '0.8',
+  });
+  const toolsDescription = 'Free pressure unit converter, catalogue instrument finder and preliminary specification matching tools from Gauge House Pakistan.';
+  const toolsBody = `
+    ${buildHeaderHtml('tools')}
+    <main style="max-width: 1100px; margin: 0 auto; padding: 2.5rem 1.25rem;">
+      <nav aria-label="Breadcrumb" style="font-size: 0.8125rem; color: #a3a3a3; margin-bottom: 1.5rem;">
+        <a href="${BASE_PATH}/" style="color: #a3a3a3; text-decoration: none;">Home</a> /
+        <span style="color: #ffffff;">Industrial Instrument Tools</span>
+      </nav>
+      <section style="padding: clamp(1.5rem, 5vw, 3rem); border-radius: 1.25rem; background: linear-gradient(135deg, #172b46, #0a0a0a); border: 1px solid #34445b;">
+        <p style="color: #fdba74; font-size: 0.75rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase;">Engineering Toolkit</p>
+        <h1 style="font-size: clamp(2rem, 5vw, 3rem); font-weight: 900; color: #fff; margin: 0.75rem 0 1rem;">Industrial Instrument Tools</h1>
+        <p style="max-width: 800px; color: #e5e7eb; line-height: 1.8;">Use our pressure unit converter, explore published instruments by their listed range and dial size, and create a preliminary shortlist using catalogue description terms.</p>
+        <a href="#root" style="display: inline-block; margin-top: 1.25rem; padding: 0.85rem 1.2rem; border-radius: 0.65rem; background: #f28c28; color: #172b46; text-decoration: none; font-weight: 900;">Open interactive tools</a>
+      </section>
+      <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-top: 1.5rem;">
+        <article style="padding: 1.25rem; border: 1px solid #404040; border-radius: 1rem; background: #171717;">
+          <h2 style="color: #fff; font-size: 1.15rem; font-weight: 800;">Pressure Unit Converter</h2>
+          <p style="color: #a3a3a3; line-height: 1.7;">Convert between bar, PSI, kPa, MPa, kg/cm² and inches of water column using reference conversion factors.</p>
+        </article>
+        <article style="padding: 1.25rem; border: 1px solid #404040; border-radius: 1rem; background: #171717;">
+          <h2 style="color: #fff; font-size: 1.15rem; font-weight: 800;">Instrument Selection Assistant</h2>
+          <p style="color: #a3a3a3; line-height: 1.7;">Filter the current published Gauge House catalogue by instrument family, pressure range and dial size.</p>
+        </article>
+        <article style="padding: 1.25rem; border: 1px solid #404040; border-radius: 1rem; background: #171717;">
+          <h2 style="color: #fff; font-size: 1.15rem; font-weight: 800;">Preliminary Specification Matching</h2>
+          <p style="color: #a3a3a3; line-height: 1.7;">Search catalogue descriptions by process medium, application and material keywords, then request engineering confirmation.</p>
+        </article>
+      </section>
+      <p style="margin-top: 1.5rem; padding: 1rem; border: 1px solid #92400e; border-radius: 0.75rem; background: #451a03; color: #fed7aa; font-size: 0.85rem; line-height: 1.7;"><strong>Engineering notice:</strong> Catalogue keyword matches are not a certified compatibility assessment or engineering approval. Confirm operating pressure, temperature, process medium, wetted materials and applicable standards with Gauge House before selecting an instrument.</p>
+      <p style="margin-top: 1.25rem; color: #a3a3a3; line-height: 1.7;">Need assistance? <a href="https://wa.me/923354499186" style="color: #fb923c;">Contact Gauge House on WhatsApp</a> or <a href="mailto:${VERIFIED_ORG.email}" style="color: #fb923c;">email our team</a>.</p>
+    </main>
+    ${buildFooterHtml()}`;
+  const toolsHtml = generateHtmlPage({
+    title: 'Industrial Instrument Tools & Pressure Converter | Gauge House',
+    description: toolsDescription,
+    canonicalUrl: toolsCanonical,
+    schemas: [
+      organizationSchema,
+      { '@context': 'https://schema.org', '@type': 'WebPage', name: 'Industrial Instrument Tools', url: toolsCanonical, description: toolsDescription },
+    ],
+    bodyContent: toolsBody,
+    assetTags,
+  });
+  const toolsDir = path.join(distDir, 'industrial-tools');
+  ensureDir(toolsDir);
+  fs.writeFileSync(path.join(toolsDir, 'index.html'), toolsHtml, 'utf-8');
+
   // 9b. OFFICIAL ANDROID APP LANDING PAGE
   const appCanonical = `${BASE_URL}/android-app/`;
   sitemapUrls.push({
@@ -1986,6 +2043,7 @@ Allow: /catalog
 Allow: /category/
 Allow: /product/
 Allow: /guides/
+Allow: /industrial-tools/
 Allow: /blog/
 Allow: /socials/
 Allow: /assets/
@@ -1994,6 +2052,7 @@ Allow: /gauge-house-webapp/catalog
 Allow: /gauge-house-webapp/category/
 Allow: /gauge-house-webapp/product/
 Allow: /gauge-house-webapp/guides/
+Allow: /gauge-house-webapp/industrial-tools/
 Allow: /gauge-house-webapp/blog/
 Allow: /gauge-house-webapp/socials/
 Allow: /gauge-house-webapp/assets/
@@ -2001,11 +2060,13 @@ Disallow: /admin/
 Disallow: /checkout
 Disallow: /cart
 Disallow: /account
+Disallow: /portal
 Disallow: /order-confirmation
 Disallow: /gauge-house-webapp/admin/
 Disallow: /gauge-house-webapp/checkout
 Disallow: /gauge-house-webapp/cart
 Disallow: /gauge-house-webapp/account
+Disallow: /gauge-house-webapp/portal
 Disallow: /gauge-house-webapp/order-confirmation
 
 # Googlebot specific rules

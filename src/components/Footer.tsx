@@ -164,6 +164,15 @@ const handleWhatsApp = (phone?: string) => {
               </li>
               <li>
                 <SEOLink
+                  to="/industrial-tools"
+                  navigate={navigate}
+                  className="hover:text-white transition-colors block"
+                >
+                  Industrial Tools & Converter
+                </SEOLink>
+              </li>
+              <li>
+                <SEOLink
                   to="/socials"
                   navigate={navigate}
                   className="hover:text-white transition-colors block"
@@ -196,6 +205,11 @@ const handleWhatsApp = (phone?: string) => {
                   className="hover:text-white transition-colors block"
                 >
                   Customer Account
+                </SEOLink>
+              </li>
+              <li>
+                <SEOLink to="/portal" navigate={navigate} className="hover:text-white transition-colors block">
+                  Business Customer Portal
                 </SEOLink>
               </li>
               <li>

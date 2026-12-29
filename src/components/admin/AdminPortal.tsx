@@ -27,6 +27,7 @@ import {
   Layers,
   FileSpreadsheet,
   FileText,
+  ClipboardList,
   Lock,
   Mail,
   EyeOff,
@@ -72,6 +73,7 @@ import { AdminBankAccountsView } from './AdminBankAccountsView';
 import { AdminBusinessBillingView } from './AdminBusinessBillingView';
 import { AdminQuotationHouseView } from './AdminQuotationHouseView';
 import { AdminCrmView } from './AdminCrmView';
+import { AdminCustomerRequestsView } from './AdminCustomerRequestsView';
 import { SingleImageUploader } from './ImageUploader';
 import { deleteImageFromStorage } from '../../lib/storageService';
 import { getOrderConfirmationMailto, getCustomerWelcomeMailto } from '../../utils/emailComposer';
@@ -95,7 +97,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
   const { products, categories, banners, settings, formatPrice, paymentAccounts } = useStore();
 
   const [activeTab, setActiveTab] = useState<
-    'dashboard' | 'crm' | 'orders' | 'customers' | 'leads' | 'payments' | 'products' | 'categories' | 'banners' | 'settings' | 'tools' | 'billing' | 'quotations'
+    'dashboard' | 'crm' | 'orders' | 'customers' | 'leads' | 'payments' | 'products' | 'categories' | 'banners' | 'settings' | 'tools' | 'billing' | 'quotations' | 'requests'
   >('dashboard');
   const [orders, setOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -1241,6 +1243,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
               { id: 'payments', label: `Payment Accounts (${paymentAccounts.length})`, icon: CreditCard },
               { id: 'billing', label: 'Invoice Identities', icon: FileSpreadsheet },
               { id: 'quotations', label: 'Quotation House', icon: FileText },
+              { id: 'requests', label: 'Customer Requests', icon: ClipboardList },
               { id: 'products', label: `Products (${products.length})`, icon: Package },
               { id: 'categories', label: `Categories (${categories.length})`, icon: FolderTree },
               { id: 'banners', label: `Hero Banners (${banners.length})`, icon: Sliders },
@@ -1786,6 +1789,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         {/* QUOTATION REQUESTS */}
         {activeTab === 'quotations' && (
           <AdminQuotationHouseView formatPrice={formatPrice} showNotification={showNotification} />
+        )}
+
+        {/* CUSTOMER PURCHASE ORDERS, CALIBRATION, WARRANTY AND STOCK REQUESTS */}
+        {activeTab === 'requests' && (
+          <AdminCustomerRequestsView showNotification={showNotification} />
         )}
 
         {/* ========================================================= */}

@@ -1,4 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { addDoc, collection } from 'firebase/firestore';
+import { auth, db } from '../lib/firebase';
 import {
   ShoppingCart,
   Plus,
@@ -51,6 +53,8 @@ const FALLBACK_IMAGE = 'https://images.unsplash.com/photo-1581092160607-ee22621d
 export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, navigate }) => {
   const { formatPrice, publishedProducts, settings } = useStore();
   const { addItem, addMultipleItems } = useCart();
+  const [stockAlertSubmitting, setStockAlertSubmitting] = useState(false);
+  const [stockAlertFeedback, setStockAlertFeedback] = useState('');
 
   // Gallery state
   const images = product.images && product.images.length > 0 ? product.images : [FALLBACK_IMAGE];
@@ -246,6 +250,31 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
     navigator.clipboard.writeText(window.location.href);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
+  };
+
+  const handleStockAlert = async () => {
+    const customer = auth.currentUser;
+    if (!customer) { navigate('/account'); return; }
+    setStockAlertSubmitting(true);
+    setStockAlertFeedback('');
+    try {
+      const now = new Date().toISOString();
+      await addDoc(collection(db, 'stock_alerts'), {
+        uid: customer.uid,
+        customerEmail: customer.email || '',
+        productId: product.id,
+        productTitle: product.title,
+        status: 'watching',
+        createdAt: now,
+        updatedAt: now,
+      });
+      setStockAlertFeedback('Stock watch request saved in your Customer Portal.');
+    } catch (error) {
+      console.error('Stock watch request failed:', error);
+      setStockAlertFeedback('Could not save your request. Please try again.');
+    } finally {
+      setStockAlertSubmitting(false);
+    }
   };
 
   const handleWhatsAppShare = () => {
@@ -461,6 +490,21 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({ product, n
                 {product.description && (
                   <div className="text-sm text-neutral-700 leading-relaxed mb-6 whitespace-pre-line">
                     {product.description}
+                  </div>
+                )}
+                {(product.datasheetUrl || product.technicalDrawingUrl || product.certificateUrl) && (
+                  <div className="mb-6 flex flex-wrap gap-2">
+                    {product.datasheetUrl && <a href={product.datasheetUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs font-bold text-orange-800"><FileText className="h-4 w-4" />Download Datasheet</a>}
+                    {product.technicalDrawingUrl && <a href={product.technicalDrawingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-bold text-neutral-700"><FileText className="h-4 w-4" />Technical Drawing</a>}
+                    {product.certificateUrl && <a href={product.certificateUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-bold text-neutral-700"><FileText className="h-4 w-4" />Certificate / Manual</a>}
+                  </div>
+                )}
+                {product.stock <= 0 && (
+                  <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4">
+                    <p className="text-sm font-bold text-amber-900">Currently out of stock</p>
+                    <p className="mt-1 text-xs text-amber-800">Save a stock watch request and check its live catalogue status from your Customer Portal.</p>
+                    <button type="button" disabled={stockAlertSubmitting} onClick={handleStockAlert} className="mt-3 rounded-lg bg-orange-600 px-4 py-2 text-xs font-bold text-white disabled:opacity-50">{stockAlertSubmitting ? 'Saving…' : 'Notify Me When Available'}</button>
+                    {stockAlertFeedback && <p role="status" className="mt-2 text-xs font-semibold text-amber-900">{stockAlertFeedback}</p>}
                   </div>
                 )}
 

@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { doc, getDoc } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 import { ArrowLeft, CheckCircle2, FileText, Printer, Send, ShoppingBag } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
@@ -16,6 +18,11 @@ interface QuotationRequestPageProps {
 
 const APP_URL = 'https://play.google.com/store/apps/details?id=com.gaugehouse.industrial&pcampaignid=web_share';
 
+interface SavedCustomerBillingProfile {
+  id: string; legalName: string; companyName: string; address: string;
+  ntn: string; strn: string; phone: string; email: string;
+}
+
 export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navigate }) => {
   const { items, subtotal, catalogSubtotal, bulkDiscountAmount, bulkDiscountRate, bulkDiscountLabel } = useCart();
   const { user, customerProfile, loading: authLoading } = useAuth();
@@ -24,6 +31,9 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
   const [customerEmail, setCustomerEmail] = useState(customerProfile?.email || user?.email || '');
   const [customerPhone, setCustomerPhone] = useState(customerProfile?.phone || '');
   const [companyName, setCompanyName] = useState(customerProfile?.companyName || '');
+  const [savedCustomerProfiles, setSavedCustomerProfiles] = useState<SavedCustomerBillingProfile[]>([]);
+  const [selectedCustomerProfileId, setSelectedCustomerProfileId] = useState('');
+  const selectedCustomerProfile = savedCustomerProfiles.find((profile) => profile.id === selectedCustomerProfileId);
   const [notes, setNotes] = useState('');
   const [gstSelected, setGstSelected] = useState(false);
   const [glycerineRequired, setGlycerineRequired] = useState(true);
@@ -35,6 +45,22 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
   useEffect(() => {
     if (!authLoading && !user) setGstSelected(true);
   }, [authLoading, user]);
+
+  // Read saved company billing identities only when the quotation page is opened.
+  useEffect(() => {
+    let active = true;
+    if (!user) {
+      setSavedCustomerProfiles([]);
+      setSelectedCustomerProfileId('');
+      return () => { active = false; };
+    }
+    getDoc(doc(db, 'users', user.uid)).then((snapshot) => {
+      if (!active || !snapshot.exists()) return;
+      const profiles = snapshot.data().savedBillingProfiles;
+      setSavedCustomerProfiles(Array.isArray(profiles) ? profiles as SavedCustomerBillingProfile[] : []);
+    }).catch((error) => console.warn('Saved company billing profiles could not be loaded:', error));
+    return () => { active = false; };
+  }, [user?.uid]);
 
   const billingEntity = gstSelected ? 'parus_enterprises' : 'gauge_house';
   const defaultProfiles = DEFAULT_STORE_SETTINGS.billingProfiles!;
@@ -80,7 +106,13 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
         customerName: customerName.trim(),
         customerEmail: customerEmail.trim().toLowerCase(),
         customerPhone: customerPhone.trim(),
-        companyName: companyName.trim(),
+        companyName: selectedCustomerProfile?.companyName?.trim() || companyName.trim(),
+        customerBillingName: selectedCustomerProfile?.legalName || '',
+        customerBillingAddress: selectedCustomerProfile?.address || '',
+        customerNtn: selectedCustomerProfile?.ntn || '',
+        customerStrn: selectedCustomerProfile?.strn || '',
+        customerBillingPhone: selectedCustomerProfile?.phone || '',
+        customerBillingEmail: selectedCustomerProfile?.email || '',
         customerUid: user?.uid || '',
         items: quoteItemsWithEligibility,
         subtotal,
@@ -189,7 +221,13 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
                 <div className="rounded-xl bg-neutral-50 p-4 text-xs leading-relaxed">
                   <p className="mb-2 font-extrabold uppercase tracking-wider text-neutral-500">Prepared for</p>
                   <p className="font-bold text-neutral-900">{submittedQuote.customerName}</p>
-                  {submittedQuote.companyName && <p>{submittedQuote.companyName}</p>}
+                  {submittedQuote.customerBillingName && <p className="font-bold">{submittedQuote.customerBillingName}</p>}
+                  {submittedQuote.companyName && <p>{submittedQuote.companyName}</p>
+                  {submittedQuote.customerBillingAddress && <p className="whitespace-pre-line">{submittedQuote.customerBillingAddress}</p>}
+                  {submittedQuote.customerNtn && <p>NTN: {submittedQuote.customerNtn}</p>}
+                  {submittedQuote.customerStrn && <p>STRN: {submittedQuote.customerStrn}</p>}
+                  {submittedQuote.customerBillingPhone && <p>Billing phone: {submittedQuote.customerBillingPhone}</p>}
+                  {submittedQuote.customerBillingEmail && <p>Billing email: {submittedQuote.customerBillingEmail}</p>}}
                   <p>{submittedQuote.customerPhone}</p><p>{submittedQuote.customerEmail}</p>
                 </div>
                 <div className="rounded-xl bg-neutral-50 p-4 text-xs leading-relaxed">
@@ -254,6 +292,25 @@ export const QuotationRequestPage: React.FC<QuotationRequestPageProps> = ({ navi
                 </div>
               </section>
 
+              {user && (
+                <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div><h2 className="text-sm font-extrabold text-neutral-900">Company Billing Profile</h2><p className="mt-1 text-[11px] text-neutral-500">Select a saved customer billing identity to add its NTN/STRN and invoice details to this quotation.</p></div>
+                    <button type="button" onClick={() => navigate('/portal')} className="text-[11px] font-bold text-orange-700 hover:underline">Manage profiles</button>
+                  </div>
+                  <select value={selectedCustomerProfileId} onChange={(event) => {
+                    const id = event.target.value;
+                    setSelectedCustomerProfileId(id);
+                    const profile = savedCustomerProfiles.find((item) => item.id === id);
+                    if (profile?.companyName) setCompanyName(profile.companyName);
+                  }} className="mt-3 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2.5 text-xs">
+                    <option value="">Use company details entered above / no saved profile</option>
+                    {savedCustomerProfiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.legalName}{profile.companyName ? ' — ' + profile.companyName : ''}</option>)}
+                  </select>
+                  {selectedCustomerProfile && <div className="mt-3 rounded-xl bg-neutral-50 p-3 text-xs text-neutral-700"><p className="font-bold">{selectedCustomerProfile.legalName}</p><p>{selectedCustomerProfile.address}</p>{selectedCustomerProfile.ntn && <p className="mt-1">NTN: {selectedCustomerProfile.ntn}</p>}{selectedCustomerProfile.strn && <p>STRN: {selectedCustomerProfile.strn}</p>}</div>}
+                  {savedCustomerProfiles.length === 0 && <p className="mt-2 text-[11px] text-neutral-500">No saved billing profiles. Add one in the Business Customer Portal.</p>}
+                </section>
+              )}
               <section className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
                 <h2 className="text-sm font-extrabold text-neutral-900">{user ? 'Invoice / Quotation Type' : 'Guest GST Estimate'}</h2>
                 {user ? (

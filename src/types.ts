@@ -179,6 +179,12 @@ export interface QuotationRequest {
   customerEmail: string;
   customerPhone: string;
   companyName?: string;
+  customerBillingName?: string;
+  customerBillingAddress?: string;
+  customerNtn?: string;
+  customerStrn?: string;
+  customerBillingPhone?: string;
+  customerBillingEmail?: string;
   customerUid?: string;
   items: CartItem[];
   subtotal: number;

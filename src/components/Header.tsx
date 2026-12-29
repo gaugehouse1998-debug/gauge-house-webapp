@@ -199,6 +199,14 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
                 <BookOpen className="h-4 w-4 text-orange-600" />
                 Technical Guides
               </SEOLink>
+              <SEOLink
+                to="/industrial-tools"
+                navigate={handleNav}
+                className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-orange-700"
+              >
+                <Gauge className="h-4 w-4 text-orange-600" />
+                Industrial Tools & Converter
+              </SEOLink>
             </section>
 
             <section className="space-y-2">
@@ -235,6 +243,13 @@ export const Header: React.FC<HeaderProps> = ({ currentRoute, navigate, onOpenSe
                 className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-orange-700"
               >
                 Customer Account / Login
+              </SEOLink>
+              <SEOLink
+                to="/portal"
+                navigate={handleNav}
+                className="block rounded-xl px-3 py-2.5 text-sm font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-orange-700"
+              >
+                Business Customer Portal
               </SEOLink>
               {(!user || isAdmin) && (
                 <button

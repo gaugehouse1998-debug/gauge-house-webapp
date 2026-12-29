@@ -44,6 +44,9 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
   const [unit, setUnit] = useState(product?.unit || 'Piece');
   const [weightKg, setWeightKg] = useState<number>(product?.weightKg ?? 0);
   const [description, setDescription] = useState(product?.description || '');
+  const [datasheetUrl, setDatasheetUrl] = useState(product?.datasheetUrl || '');
+  const [technicalDrawingUrl, setTechnicalDrawingUrl] = useState(product?.technicalDrawingUrl || '');
+  const [certificateUrl, setCertificateUrl] = useState(product?.certificateUrl || '');
   const [published, setPublished] = useState(product?.published ?? true);
   const [featured, setFeatured] = useState(product?.featured ?? false);
 
@@ -93,6 +96,9 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
     setUnit(product?.unit || 'Piece');
     setWeightKg(product?.weightKg ?? 0);
     setDescription(product?.description || '');
+    setDatasheetUrl(product?.datasheetUrl || '');
+    setTechnicalDrawingUrl(product?.technicalDrawingUrl || '');
+    setCertificateUrl(product?.certificateUrl || '');
     setPublished(product?.published ?? true);
     setFeatured(product?.featured ?? false);
     setImages(product?.images && product.images.length > 0
@@ -308,6 +314,11 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         return cleanV;
       });
 
+      const documentUrls = [datasheetUrl, technicalDrawingUrl, certificateUrl].map((value) => value.trim()).filter(Boolean);
+      if (documentUrls.some((value) => !/^https?:\/\//i.test(value))) {
+        throw new Error('Datasheet, drawing and certificate links must use a valid HTTP or HTTPS URL.');
+      }
+
       const payload: Partial<Product> = {
         title: title.trim(),
         slug: slug.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
@@ -319,6 +330,9 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
         unit: unit.trim(),
         weightKg: typeof weightKg === 'number' && !isNaN(weightKg) && weightKg > 0 ? Math.round(weightKg * 100) / 100 : 0,
         description: description.trim(),
+        datasheetUrl: datasheetUrl.trim(),
+        technicalDrawingUrl: technicalDrawingUrl.trim(),
+        certificateUrl: certificateUrl.trim(),
         published,
         featured,
         images: images.length > 0 ? images : ['https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80'],
@@ -563,6 +577,17 @@ export const AdminProductModal: React.FC<AdminProductModalProps> = ({
                 placeholder="Comprehensive technical details, manufacturing standards, warranty, application guide..."
                 className="w-full px-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-lg focus:bg-white focus:outline-hidden"
               />
+            </div>
+            <div className="sm:col-span-2 grid grid-cols-1 md:grid-cols-3 gap-3">
+              <label className="block text-xs font-bold text-neutral-700">Datasheet PDF URL
+                <input type="url" value={datasheetUrl} onChange={(e) => setDatasheetUrl(e.target.value)} placeholder="https://..." className="mt-1 w-full px-3 py-2 text-xs bg-neutral-50 border border-neutral-300 rounded-lg" />
+              </label>
+              <label className="block text-xs font-bold text-neutral-700">Technical Drawing URL
+                <input type="url" value={technicalDrawingUrl} onChange={(e) => setTechnicalDrawingUrl(e.target.value)} placeholder="https://..." className="mt-1 w-full px-3 py-2 text-xs bg-neutral-50 border border-neutral-300 rounded-lg" />
+              </label>
+              <label className="block text-xs font-bold text-neutral-700">Certificate / Manual URL
+                <input type="url" value={certificateUrl} onChange={(e) => setCertificateUrl(e.target.value)} placeholder="https://..." className="mt-1 w-full px-3 py-2 text-xs bg-neutral-50 border border-neutral-300 rounded-lg" />
+              </label>
             </div>
           </div>
 

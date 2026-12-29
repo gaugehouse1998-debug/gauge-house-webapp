@@ -63,7 +63,8 @@ service cloud.firestore {
       allow create: if isCustomerSessionAllowed() &&
         request.resource.data.keys().hasOnly([
           'id', 'quotationNumber', 'customerName', 'customerEmail', 'customerPhone',
-          'companyName', 'customerUid', 'items', 'subtotal', 'catalogSubtotal',
+          'companyName', 'customerBillingName', 'customerBillingAddress', 'customerNtn', 'customerStrn',
+          'customerBillingPhone', 'customerBillingEmail', 'customerUid', 'items', 'subtotal', 'catalogSubtotal',
           'bulkDiscountAmount', 'bulkDiscountRate', 'bulkDiscountLabel', 'gstIncluded',
           'gstRate', 'gstAmount', 'total', 'billingEntity', 'glycerineRequired',
           'billingBusinessName', 'billingAddress', 'billingNtn', 'billingPhones',
@@ -86,6 +87,12 @@ service cloud.firestore {
         request.resource.data.customerPhone is string &&
         request.resource.data.customerPhone.size() >= 6 &&
         request.resource.data.customerPhone.size() <= 40 &&
+        (!('customerBillingName' in request.resource.data) || (request.resource.data.customerBillingName is string && request.resource.data.customerBillingName.size() <= 160)) &&
+        (!('customerBillingAddress' in request.resource.data) || (request.resource.data.customerBillingAddress is string && request.resource.data.customerBillingAddress.size() <= 500)) &&
+        (!('customerNtn' in request.resource.data) || (request.resource.data.customerNtn is string && request.resource.data.customerNtn.size() <= 80)) &&
+        (!('customerStrn' in request.resource.data) || (request.resource.data.customerStrn is string && request.resource.data.customerStrn.size() <= 80)) &&
+        (!('customerBillingPhone' in request.resource.data) || (request.resource.data.customerBillingPhone is string && request.resource.data.customerBillingPhone.size() <= 80)) &&
+        (!('customerBillingEmail' in request.resource.data) || (request.resource.data.customerBillingEmail is string && request.resource.data.customerBillingEmail.size() <= 160)) &&
         request.resource.data.customerUid is string &&
         (
           request.resource.data.customerUid == '' ||
@@ -125,7 +132,8 @@ service cloud.firestore {
           )
         );
 
-      allow read, update, delete: if isAuthorizedAdmin();
+      allow read: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && resource.data.customerUid == request.auth.uid);
+      allow update, delete: if isAuthorizedAdmin();
     }
 
     match /orders/{orderId} {
@@ -298,6 +306,114 @@ service cloud.firestore {
         request.resource.data.status == 'subscribed' &&
         request.resource.data.createdAt == request.time;
       allow read, update, delete: if isAuthorizedAdmin();
+    }
+
+    // Customer-request records are isolated by UID. The admin console can review and update them.
+    match /purchase_order_requests/{requestId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly([
+          'uid', 'customerName', 'customerEmail', 'companyName', 'poNumber', 'notes',
+          'fileName', 'fileType', 'fileSize', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasAll([
+          'uid', 'customerName', 'customerEmail', 'companyName', 'poNumber', 'notes',
+          'fileName', 'fileType', 'fileSize', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.fileName is string && request.resource.data.fileName.size() <= 180 &&
+        request.resource.data.fileType in ['application/pdf', 'image/png', 'image/jpeg'] &&
+        request.resource.data.fileSize is int && request.resource.data.fileSize > 0 &&
+        request.resource.data.fileSize <= 460800 &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.companyName is string && request.resource.data.companyName.size() <= 160 &&
+        request.resource.data.poNumber is string && request.resource.data.poNumber.size() <= 100 &&
+        request.resource.data.notes is string && request.resource.data.notes.size() <= 1000 &&
+        request.resource.data.createdAt is string && request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() ||
+        (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow update: if isAuthorizedAdmin();
+      allow delete: if isAuthorizedAdmin() || (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid && resource.data.status == 'new');
+    }
+
+    match /purchase_order_files/{requestId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        exists(/databases/$(database)/documents/purchase_order_requests/$(requestId)) &&
+        get(/databases/$(database)/documents/purchase_order_requests/$(requestId)).data.uid == request.auth.uid &&
+        request.resource.data.keys().hasOnly(['uid', 'fileName', 'fileType', 'fileSize', 'fileData', 'createdAt']) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.fileName is string &&
+        request.resource.data.fileType in ['application/pdf', 'image/png', 'image/jpeg'] &&
+        request.resource.data.fileSize is int && request.resource.data.fileSize > 0 &&
+        request.resource.data.fileSize <= 460800 &&
+        request.resource.data.fileData is string && request.resource.data.fileData.size() <= 700000 &&
+        request.resource.data.createdAt is string;
+      allow get: if isAuthorizedAdmin() ||
+        (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow list: if isAuthorizedAdmin();
+      allow update, delete: if isAuthorizedAdmin();
+    }
+
+    match /calibration_requests/{requestId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly([
+          'uid', 'customerName', 'customerEmail', 'companyName', 'productName', 'serialNumber',
+          'pressureRange', 'serviceType', 'location', 'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasAll([
+          'uid', 'customerName', 'customerEmail', 'companyName', 'productName', 'serialNumber',
+          'pressureRange', 'serviceType', 'location', 'notes', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.productName is string && request.resource.data.productName.size() >= 2 &&
+        request.resource.data.productName.size() <= 160 &&
+        request.resource.data.notes is string && request.resource.data.notes.size() <= 1000 &&
+        request.resource.data.serviceType in ['Calibration', 'Inspection', 'Repair Assessment', 'Technical Consultation'] &&
+        request.resource.data.status == 'new' &&
+        request.resource.data.createdAt is string && request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() ||
+        (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAuthorizedAdmin();
+    }
+
+    match /warranty_registrations/{registrationId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly([
+          'uid', 'orderId', 'orderNumber', 'productId', 'productTitle', 'sku',
+          'serialNumber', 'purchaseDate', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasAll([
+          'uid', 'orderId', 'orderNumber', 'productId', 'productTitle', 'sku',
+          'serialNumber', 'purchaseDate', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.serialNumber is string && request.resource.data.serialNumber.size() > 0 &&
+        request.resource.data.serialNumber.size() <= 120 &&
+        request.resource.data.orderId is string &&
+        exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId)) &&
+        get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.customerUid == request.auth.uid &&
+        request.resource.data.status == 'submitted' &&
+        request.resource.data.createdAt is string && request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() ||
+        (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAuthorizedAdmin();
+    }
+
+    match /stock_alerts/{alertId} {
+      allow create: if isSignedIn() && isCustomerSessionAllowed() &&
+        request.resource.data.keys().hasOnly([
+          'uid', 'customerEmail', 'productId', 'productTitle', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasAll([
+          'uid', 'customerEmail', 'productId', 'productTitle', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.uid == request.auth.uid &&
+        request.resource.data.productId is string && request.resource.data.productId.size() > 0 &&
+        request.resource.data.productTitle is string && request.resource.data.productTitle.size() <= 180 &&
+        request.resource.data.status == 'watching' &&
+        request.resource.data.createdAt is string && request.resource.data.updatedAt is string;
+      allow read: if isAuthorizedAdmin() ||
+        (isSignedIn() && isCustomerSessionAllowed() && resource.data.uid == request.auth.uid);
+      allow update, delete: if isAuthorizedAdmin();
     }
 
     // Hashed email tombstones block new identities. A separate UID tombstone blocks existing sessions.
