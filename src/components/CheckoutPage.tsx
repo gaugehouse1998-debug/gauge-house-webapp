@@ -26,6 +26,23 @@ import { Order, CustomerInfo, PaymentMethod, DeliveryMethodType } from '../types
 import { calculateCartTotalWeight, calculateDeliveryFee, getAvailableDeliveryOptions } from '../utils/delivery';
 import { getBillableShippingWeight, isCartItemGlycerineShippingEligible, isGlycerineShippingEligible, isSinglePieceShipment } from '../utils/glycerineShipping';
 
+type GeoapifyAutocompleteResult = {
+  properties?: {
+    place_id?: string;
+    formatted?: string;
+    city?: string;
+    town?: string;
+    village?: string;
+    municipality?: string;
+    county?: string;
+    state?: string;
+  };
+};
+
+const GEOAPIFY_API_KEY = (
+  import.meta as ImportMeta & { env?: Record<string, string | undefined> }
+).env?.VITE_GEOAPIFY_API_KEY?.trim() || '';
+
 interface CheckoutPageProps {
   navigate: (route: string) => void;
   onOrderSuccess: (order: Order) => void;
@@ -67,6 +84,10 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   const [authPhone, setAuthPhone] = useState('');
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [addressSearchQuery, setAddressSearchQuery] = useState('');
+  const [addressSuggestions, setAddressSuggestions] = useState<GeoapifyAutocompleteResult[]>([]);
+  const [addressSearchLoading, setAddressSearchLoading] = useState(false);
+  const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
 
   useEffect(() => {
     if (user || customerProfile) {
@@ -84,6 +105,48 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
       }));
     }
   }, [user, customerProfile]);
+
+  // Address autocomplete is limited to Pakistan and debounced to avoid unnecessary API requests.
+  useEffect(() => {
+    const query = addressSearchQuery.trim();
+    if (!GEOAPIFY_API_KEY || query.length < 3) {
+      setAddressSuggestions([]);
+      setAddressSearchLoading(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(async () => {
+      setAddressSearchLoading(true);
+      try {
+        const params = new URLSearchParams({
+          text: query,
+          filter: 'countrycode:pk',
+          lang: 'en',
+          limit: '5',
+          format: 'json',
+          apiKey: GEOAPIFY_API_KEY,
+        });
+        const response = await fetch(
+          `https://api.geoapify.com/v1/geocode/autocomplete?${params.toString()}`,
+          { signal: controller.signal }
+        );
+        if (!response.ok) throw new Error(`Geoapify request failed: ${response.status}`);
+        const data = await response.json();
+        setAddressSuggestions(Array.isArray(data.results) ? data.results : []);
+        setShowAddressSuggestions(true);
+      } catch {
+        if (!controller.signal.aborted) setAddressSuggestions([]);
+      } finally {
+        if (!controller.signal.aborted) setAddressSearchLoading(false);
+      }
+    }, 350);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      controller.abort();
+    };
+  }, [addressSearchQuery]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -219,6 +282,28 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
     } finally {
       setIsAuthenticating(false);
     }
+  };
+
+  const handleSelectAddressSuggestion = (suggestion: GeoapifyAutocompleteResult) => {
+    const properties = suggestion.properties || {};
+    const selectedAddress = properties.formatted?.trim() || '';
+    const selectedCity =
+      properties.city ||
+      properties.town ||
+      properties.village ||
+      properties.municipality ||
+      properties.county ||
+      properties.state ||
+      '';
+
+    setCustomer((previous) => ({
+      ...previous,
+      address: selectedAddress || previous.address,
+      city: selectedCity || previous.city,
+    }));
+    setAddressSearchQuery('');
+    setAddressSuggestions([]);
+    setShowAddressSuggestions(false);
   };
 
   const handleSubmitOrder = async (e: React.FormEvent) => {
@@ -633,11 +718,62 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
                         required
                         rows={2}
                         value={customer.address}
-                        onChange={(e) => setCustomer({ ...customer, address: e.target.value })}
-                        placeholder="Plot / Street / Area / Industrial Estate"
+                        onChange={(e) => {
+                          setCustomer({ ...customer, address: e.target.value });
+                          setAddressSearchQuery(e.target.value);
+                          setAddressSuggestions([]);
+                          setAddressSearchLoading(false);
+                          setShowAddressSuggestions(e.target.value.trim().length >= 3);
+                        }}
+                        onFocus={() => {
+                          if (addressSearchQuery.trim().length >= 3 && addressSuggestions.length > 0) {
+                            setShowAddressSuggestions(true);
+                          }
+                        }}
+                        placeholder="Start typing your street, area or delivery address"
+                        autoComplete="street-address"
                         className="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-neutral-50 border border-neutral-300 rounded-xl focus:bg-white focus:ring-2 focus:ring-orange-500 focus:outline-hidden"
                       />
+                      {GEOAPIFY_API_KEY && showAddressSuggestions && (addressSearchLoading || addressSuggestions.length > 0) && (
+                        <div
+                          role="listbox"
+                          aria-label="Address suggestions"
+                          className="absolute left-0 right-0 top-full z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-neutral-200 bg-white shadow-xl"
+                        >
+                          {addressSearchLoading && (
+                            <div className="px-3 py-2 text-xs text-neutral-500">Searching Pakistan addresses...</div>
+                          )}
+                          {addressSuggestions.map((suggestion, index) => {
+                            const properties = suggestion.properties || {};
+                            const formatted = properties.formatted || 'Suggested address';
+                            return (
+                              <button
+                                key={properties.place_id || formatted || index}
+                                type="button"
+                                role="option"
+                                aria-selected="false"
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={() => handleSelectAddressSuggestion(suggestion)}
+                                className="block w-full border-b border-neutral-100 px-3 py-2.5 text-left text-xs text-neutral-800 transition-colors hover:bg-orange-50 last:border-b-0"
+                              >
+                                <span className="flex items-start gap-2">
+                                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-600" />
+                                  <span>{formatted}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                          <div className="border-t border-neutral-100 px-3 py-1.5 text-right text-[10px] text-neutral-400">
+                            Powered by Geoapify
+                          </div>
+                        </div>
+                      )}
                     </div>
+                    {GEOAPIFY_API_KEY && (
+                      <p className="mt-1 text-[10px] text-neutral-400">
+                        Type at least 3 characters for address suggestions. You can still enter or edit the address manually.
+                      </p>
+                    )}
                   </div>
 
                   {/* City */}

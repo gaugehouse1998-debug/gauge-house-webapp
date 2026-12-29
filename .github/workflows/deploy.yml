@@ -46,6 +46,7 @@ jobs:
         run: npm run build
         env:
           VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+          VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
 
       - name: Ensure 404.html SPA fallback exists
         run: test -f dist/404.html || cp dist/index.html dist/404.html
