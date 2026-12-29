@@ -714,6 +714,40 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           </div>
         </div>
 
+        {/* Customer self-service tools and support */}
+        <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6">
+          <div className="mb-4">
+            <h2 className="text-lg font-extrabold text-neutral-900">Customer Services & Business Tools</h2>
+            <p className="mt-1 text-xs leading-relaxed text-neutral-500">Open a service directly from your account. Your requests and updates stay linked to your signed-in customer profile.</p>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { label: 'Orders & Quotations', detail: 'Track orders and respond to quotations.', route: '/business-services/orders' },
+              { label: 'Bulk RFQ', detail: 'Submit a multi-item request using a CSV file.', route: '/business-services/bulk' },
+              { label: 'Support Ticket', detail: 'Submit an order, delivery or account support request.', route: '/business-services/support' },
+              { label: 'Find a Product', detail: 'Request help sourcing a specific instrument.', route: '/business-services/source' },
+              { label: 'Request a Callback', detail: 'Ask our team to contact you.', route: '/business-services/callback' },
+              { label: 'Delivery Addresses', detail: 'Save factory, warehouse and delivery addresses.', route: '/business-services/addresses' },
+              { label: 'Calibration Reminders', detail: 'Record upcoming instrument calibration dates.', route: '/business-services/reminders' },
+              { label: 'Product Reviews', detail: 'Review products purchased through your account.', route: '/business-services/reviews' },
+              { label: 'Business Pricing', detail: 'Request company or volume pricing.', route: '/business-services/pricing' },
+            ].map((item) => (
+              <button
+                key={item.route}
+                type="button"
+                onClick={() => navigate(item.route)}
+                className="flex min-h-[88px] items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-left transition-colors hover:border-orange-300 hover:bg-orange-50"
+              >
+                <span>
+                  <span className="block text-sm font-extrabold text-neutral-900">{item.label}</span>
+                  <span className="mt-1 block text-[11px] leading-relaxed text-neutral-500">{item.detail}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-orange-600" />
+              </button>
+            ))}
+          </div>
+        </section>
+
         {/* Orders Section */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
