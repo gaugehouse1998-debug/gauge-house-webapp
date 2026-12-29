@@ -44,6 +44,7 @@ const VERIFIED_ORG = {
 };
 
 const APP_DOWNLOAD_URL = 'https://play.google.com/store/apps/details?id=com.gaugehouse.industrial';
+const BUILD_VERSION = new Date().toISOString().replace(/[^0-9]/g, '');
 
 function ensureDir(dirPath: string) {
   if (!fs.existsSync(dirPath)) {
@@ -361,6 +362,7 @@ function generateHtmlPage({
     <meta name="description" content="${escapeHtml(description)}" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <link rel="canonical" href="${canonicalUrl}" />
+    <link rel="preload" href="${BASE_PATH}/catalog-snapshot.json?v=${BUILD_VERSION}" as="fetch" crossorigin />
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -421,6 +423,94 @@ export async function generateAllStaticPages() {
       detail
     );
   }
+  // Publish a compact, public-only catalogue JSON alongside the static pages.
+  // This lets the storefront paint products immediately on first visit, while
+  // Firestore continues to refresh the snapshot in the background.
+  if (SEO_PRODUCTS.length > 0) {
+    const snapshotProducts = SEO_PRODUCTS.map((product: any) => {
+      const asNumber = (value: any) => {
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? parsed : 0;
+      };
+      const asDateString = (value: any) => {
+        if (typeof value === 'string') return value;
+        if (value instanceof Date) return value.toISOString();
+        if (value && typeof value.toDate === 'function') {
+          try { return value.toDate().toISOString(); } catch { return ''; }
+        }
+        return '';
+      };
+      const asTextMap = (value: any) => {
+        if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+        return Object.fromEntries(
+          Object.entries(value)
+            .filter(([key, item]) => key && ['string', 'number', 'boolean'].includes(typeof item))
+            .map(([key, item]) => [key, String(item)]),
+        );
+      };
+      const safeImages = (value: any) =>
+        Array.isArray(value)
+          ? value.filter((image: any) => typeof image === 'string' && /^https?:\/\//i.test(image))
+          : [];
+
+      return {
+        id: String(product.id || ''),
+        title: String(product.title || 'Industrial Instrument'),
+        slug: String(product.slug || ''),
+        category: String(product.category || 'Industrial Instruments'),
+        categoryId: String(product.categoryId || ''),
+        brand: String(product.brand || 'Gauge House'),
+        sku: String(product.sku || ''),
+        description: String(product.description || ''),
+        images: safeImages(product.images),
+        price: asNumber(product.price),
+        salePrice: asNumber(product.salePrice) > 0 ? asNumber(product.salePrice) : undefined,
+        stock: asNumber(product.stock),
+        unit: typeof product.unit === 'string' ? product.unit : undefined,
+        specifications: asTextMap(product.specifications),
+        tags: Array.isArray(product.tags) ? product.tags.map((tag: any) => String(tag)).filter(Boolean) : [],
+        weightKg: Number.isFinite(Number(product.weightKg)) ? Number(product.weightKg) : undefined,
+        featured: product.featured === true,
+        published: product.published !== false,
+        isSample: false,
+        variantDimensions: Array.isArray(product.variantDimensions)
+          ? product.variantDimensions
+              .filter((dimension: any) => dimension && typeof dimension.name === 'string')
+              .map((dimension: any) => ({
+                name: dimension.name,
+                options: Array.isArray(dimension.options)
+                  ? dimension.options.map((option: any) => String(option)).filter(Boolean)
+                  : [],
+              }))
+          : undefined,
+        variants: Array.isArray(product.variants)
+          ? product.variants
+              .filter((variant: any) => variant && variant.id)
+              .map((variant: any) => ({
+                id: String(variant.id),
+                attributes: asTextMap(variant.attributes),
+                sku: String(variant.sku || ''),
+                price: asNumber(variant.price),
+                salePrice: asNumber(variant.salePrice) > 0 ? asNumber(variant.salePrice) : undefined,
+                stock: asNumber(variant.stock),
+                image: safeImages([variant.image])[0],
+                enabled: variant.enabled === true,
+              }))
+          : undefined,
+        createdAt: asDateString(product.createdAt),
+        updatedAt: asDateString(product.updatedAt),
+      };
+    }).filter((product: any) => product.id && product.published);
+
+    const snapshotJson = JSON.stringify({
+      schemaVersion: 1,
+      generatedAt: new Date().toISOString(),
+      products: snapshotProducts,
+    });
+    fs.writeFileSync(path.join(distDir, 'catalog-snapshot.json'), snapshotJson, 'utf-8');
+    console.log(`Generated public catalogue snapshot: ${snapshotProducts.length} products, ${Buffer.byteLength(snapshotJson)} bytes.`);
+  }
+
   const buildDate = new Date().toISOString().slice(0, 10);
 
   type FamilyLandingDefinition = {

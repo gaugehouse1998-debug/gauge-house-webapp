@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { Product, Category, Banner, StoreSettings, PaymentAccount } from '../types';
 import {
   subscribeToProducts,
@@ -117,13 +117,61 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [paymentAccounts, setPaymentAccounts] = useState<PaymentAccount[]>([]);
   const [settings, setSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
-  const [loadingProducts, setLoadingProducts] = useState(true);
+  const [loadingProducts, setLoadingProducts] = useState(initialProductCache.products.length === 0);
+  const liveProductsReceivedRef = useRef(false);
   const [loadingCategories, setLoadingCategories] = useState(false);
+
+  // A first-time visitor has no local cache yet. Load the public, build-generated
+  // catalogue from the same static host before waiting for Firebase Auth/Firestore.
+  // The Firestore listener below still refreshes it with the latest live data.
+  useEffect(() => {
+    if (initialProductCache.products.length > 0) return;
+
+    let cancelled = false;
+    const snapshotLink = document.querySelector<HTMLLinkElement>(
+      'link[rel="preload"][as="fetch"][href*="catalog-snapshot.json"]',
+    );
+
+    if (!snapshotLink?.href) return;
+
+    fetch(snapshotLink.href, { cache: 'force-cache' })
+      .then((response) => {
+        if (!response.ok) throw new Error(`Catalogue snapshot returned HTTP ${response.status}`);
+        return response.json();
+      })
+      .then((snapshot: { products?: Product[] }) => {
+        if (cancelled || liveProductsReceivedRef.current || !Array.isArray(snapshot.products)) return;
+
+        const validProducts = snapshot.products.filter(
+          (product) =>
+            product &&
+            typeof product.id === 'string' &&
+            product.published !== false &&
+            product.isSample !== true,
+        );
+
+        if (validProducts.length === 0) return;
+
+        setProducts(validProducts);
+        writePublicProductCache(validProducts);
+        setLoadingProducts(false);
+      })
+      .catch((error) => {
+        // Firestore remains the fallback if the static snapshot is missing or unavailable.
+        console.warn('Static catalogue snapshot could not be loaded; using the live catalogue:', error);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialProductCache.products.length]);
 
   useEffect(() => {
     if (authLoading) return;
 
     // Public visitors reuse a recently refreshed catalogue instead of
+    // consuming another full Firestore collection read on every page visit.
+    // Administrators always subscribe so product edits remain immediately live.
     // consuming another full Firestore collection read on every page visit.
     // Administrators always subscribe so product edits remain immediately live.
     if (!isAdmin && initialProductCache.isFresh) {
@@ -133,6 +181,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const unsubProducts = subscribeToProducts(
       (data) => {
+        liveProductsReceivedRef.current = true;
         setProducts(data);
         writePublicProductCache(data);
         setLoadingProducts(false);
