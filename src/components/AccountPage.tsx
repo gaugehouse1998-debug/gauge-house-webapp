@@ -256,6 +256,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       if (orderedItem.selectedVariant?.attributes && Object.keys(orderedItem.selectedVariant.attributes).length > 0) {
         selectedVariant = product.variants?.find((variant) =>
           variant.enabled !== false &&
+          variant.stock > 0 &&
           Object.entries(orderedItem.selectedVariant!.attributes).every(([key, value]) => variant.attributes?.[key] === value)
         );
         if (!selectedVariant) {

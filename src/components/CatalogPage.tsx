@@ -22,11 +22,10 @@ import { useStore } from '../context/StoreContext';
 import { ProductCard } from './ProductCard';
 import { SEOHead } from './SEOHead';
 import { SEOLink } from './SEOLink';
-import { generateBreadcrumbSchema, generateFAQSchema, getStorefrontCategories, productBelongsToCategory, slugify, BASE_URL } from '../utils/seo';
+import { generateBreadcrumbSchema, generateFAQSchema, getStorefrontCategories, productBelongsToCategory, slugify, BASE_URL, getProductRoute } from '../utils/seo';
 import { AdsterraBanner } from './AdsterraBanner';
 import { useCart } from '../context/CartContext';
 import { Product } from '../types';
-import { getProductRoute } from '../utils/seo';
 
 interface CatalogPageProps {
   navigate: (route: string) => void;
@@ -296,15 +295,17 @@ export const CatalogPage: React.FC<CatalogPageProps> = ({
   };
 
   const handleCreateBulkQuotation = () => {
-    const selections = comparisonProducts
-      .filter((product) => product.stock > 0 && !(product.variantDimensions?.length && !product.variants?.length))
-      .map((product) => ({
-        product,
-        quantity: 1,
-        variant: product.variants?.find((variant) => variant.enabled !== false && variant.stock > 0),
-      }));
+    const selections = comparisonProducts.flatMap((product) => {
+      if (product.stock <= 0) return [];
+      if (product.variants?.length) {
+        const availableVariant = product.variants.find((variant) => variant.enabled !== false && variant.stock > 0);
+        return availableVariant ? [{ product, quantity: 1, variant: availableVariant }] : [];
+      }
+      if (product.variantDimensions?.length) return [];
+      return [{ product, quantity: 1 }];
+    });
     if (selections.length === 0) {
-      window.alert('The selected products require variant selection first. Open each product, choose its options, and add it to your cart before requesting a quotation.');
+      window.alert('The selected products are out of stock or require variant selection first. Open each product, choose its options, and add it to your cart before requesting a quotation.');
       return;
     }
     if (selections.length < comparisonProducts.length) {
