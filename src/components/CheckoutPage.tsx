@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../lib/firebase';
 import {
   ShieldCheck,
   CheckCircle2,
@@ -97,6 +99,34 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
   const [addressSuggestions, setAddressSuggestions] = useState<GeoapifyAutocompleteResult[]>([]);
   const [addressSearchLoading, setAddressSearchLoading] = useState(false);
   const [showAddressSuggestions, setShowAddressSuggestions] = useState(false);
+  const [savedDeliveryAddresses, setSavedDeliveryAddresses] = useState<Array<{
+    id: string; label: string; recipient?: string; phone?: string; address: string; city: string;
+  }>>([]);
+
+  useEffect(() => {
+    if (!user) { setSavedDeliveryAddresses([]); return; }
+    return onSnapshot(doc(db, 'users', user.uid), (snapshot) => {
+      const saved = snapshot.exists() ? snapshot.data().savedDeliveryAddresses : [];
+      setSavedDeliveryAddresses(Array.isArray(saved) ? saved as Array<{
+        id: string; label: string; recipient?: string; phone?: string; address: string; city: string;
+      }> : []);
+    }, (error) => console.warn('Saved delivery addresses could not be loaded:', error));
+  }, [user?.uid]);
+
+  const applySavedDeliveryAddress = (id: string) => {
+    const selected = savedDeliveryAddresses.find((item) => item.id === id);
+    if (!selected) return;
+    setCustomer((previous) => ({
+      ...previous,
+      address: selected.address,
+      city: selected.city || previous.city,
+      fullName: selected.recipient?.trim() || previous.fullName,
+      phone: selected.phone?.trim() || previous.phone,
+    }));
+    setAddressSearchQuery('');
+    setAddressSuggestions([]);
+    setShowAddressSuggestions(false);
+  };
 
   useEffect(() => {
     if (user || customerProfile) {
@@ -723,6 +753,21 @@ export const CheckoutPage: React.FC<CheckoutPageProps> = ({ navigate, onOrderSuc
 
                   {/* Address */}
                   <div className="sm:col-span-2">
+                    {user && savedDeliveryAddresses.length > 0 && (
+                      <label className="mb-3 block text-xs font-bold text-neutral-700">
+                        Use a saved delivery address
+                        <select
+                          defaultValue=""
+                          onChange={(event) => applySavedDeliveryAddress(event.target.value)}
+                          className="mt-1 min-h-11 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2 text-sm focus:bg-white"
+                        >
+                          <option value="">Enter a new address or choose saved address</option>
+                          {savedDeliveryAddresses.map((item) => (
+                            <option key={item.id} value={item.id}>{item.label} — {item.city}</option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
                     <label className="block text-xs font-bold text-neutral-700 mb-1">
                       Complete Delivery Address <span className="text-red-500">*</span>
                     </label>

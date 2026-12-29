@@ -20,6 +20,7 @@ export const AdminGrowthRequestsView: React.FC<{ showNotification: (type: 'succe
   const [records, setRecords] = useState<Record<string, GrowthRequest[]>>({});
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState('');
+  const [textDrafts, setTextDrafts] = useState<Record<string, string>>({});
   useEffect(() => {
     const names = Object.keys(statusOptions);
     const unsubscribers = names.map((name) => onSnapshot(query(collection(db, name)), (snap) => {
@@ -37,6 +38,15 @@ export const AdminGrowthRequestsView: React.FC<{ showNotification: (type: 'succe
     } catch (error) { console.error(error); showNotification('error', 'Could not update this record. Check the published Firestore rules.'); }
     finally { setBusyId(''); }
   };
+  const saveAdminText = async (collectionName: string, item: GrowthRequest, field: 'adminReply' | 'adminOffer') => {
+    setBusyId(item.id);
+    try {
+      await updateDoc(doc(db, collectionName, item.id), { [field]: String(textDrafts[item.id] ?? item[field] ?? '').trim().slice(0, 1000), updatedAt: new Date().toISOString() });
+      showNotification('success', field === 'adminReply' ? 'Customer reply saved.' : 'Business offer saved.');
+    } catch (error) { console.error(error); showNotification('error', 'Could not save the response.'); }
+    finally { setBusyId(''); }
+  };
+
   const rows = (name: string) => [...(records[name] || [])].sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
   const queue = (name: string, title: string, Icon: React.ElementType, fields: (item: GrowthRequest) => React.ReactNode) => <section key={name} className={card}>
     <h3 className="mb-3 flex items-center gap-2 text-base font-extrabold"><Icon className="h-5 w-5 text-orange-600" />{title} ({(records[name] || []).length})</h3>
@@ -44,6 +54,8 @@ export const AdminGrowthRequestsView: React.FC<{ showNotification: (type: 'succe
       <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0 flex-1">{fields(item)}<p className="mt-1 text-[10px] text-neutral-500">{dateLabel(item.createdAt)} · UID: {item.uid}</p></div>
         <select disabled={busyId === item.id} value={item.status} onChange={(event) => updateStatus(name, item, event.target.value)} className="max-w-44 rounded-lg border border-neutral-300 bg-white px-2 py-1.5 text-[11px] font-bold">{(statusOptions[name] || []).map((value) => <option key={value} value={value}>{value.replace(/_/g, ' ')}</option>)}</select>
       </div>
+      {name === 'support_tickets' && <div className="mt-3 flex gap-2"><input value={textDrafts[item.id] ?? String(item.adminReply || '')} onChange={(event) => setTextDrafts((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Write a customer reply…" maxLength={1000} className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-2.5 py-2 text-xs" /><button disabled={busyId === item.id} onClick={() => saveAdminText(name, item, 'adminReply')} className="rounded-lg bg-neutral-900 px-3 py-2 text-[11px] font-bold text-white disabled:opacity-50">Save reply</button></div>}
+      {name === 'custom_pricing_requests' && <div className="mt-3 flex gap-2"><input value={textDrafts[item.id] ?? String(item.adminOffer || '')} onChange={(event) => setTextDrafts((current) => ({ ...current, [item.id]: event.target.value }))} placeholder="Approved offer / pricing notes…" maxLength={1000} className="min-w-0 flex-1 rounded-lg border border-neutral-300 px-2.5 py-2 text-xs" /><button disabled={busyId === item.id} onClick={() => saveAdminText(name, item, 'adminOffer')} className="rounded-lg bg-neutral-900 px-3 py-2 text-[11px] font-bold text-white disabled:opacity-50">Save offer</button></div>}
       {item.adminReply !== undefined && <p className="mt-2 text-xs text-neutral-600">Reply: {String(item.adminReply)}</p>}
     </article>)}{!rows(name).length && <p className="text-xs text-neutral-500">No records yet.</p>}</div>
   </section>;
