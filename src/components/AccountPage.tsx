@@ -19,11 +19,16 @@ import {
   Lock,
   Eye,
   EyeOff,
-  ShoppingCart
+  ShoppingCart,
+  Building2,
+  FileText,
+  Download,
+  Printer,
+  Send
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useStore } from '../context/StoreContext';
-import { subscribeToOrders, subscribeToUserOrders } from '../services/firestoreService';
+import { subscribeToOrders, subscribeToUserOrders, createVendorApplicationInFirestore, subscribeToVendorApplication } from '../services/firestoreService';
 import { Order, CustomerUser, ProductVariant } from '../types';
 import { AdBanner } from './AdBanner';
 import { useCart } from '../context/CartContext';
@@ -94,6 +99,107 @@ export const AccountPage: React.FC<AccountPageProps> = ({
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [reorderFeedback, setReorderFeedback] = useState('');
+
+  // Vendor registration is available only inside an authenticated customer account.
+  const [vendorApplication, setVendorApplication] = useState<any | null>(null);
+  const [vendorApplicationLoading, setVendorApplicationLoading] = useState(true);
+  const [vendorSubmitting, setVendorSubmitting] = useState(false);
+  const [vendorError, setVendorError] = useState('');
+  const [vendorReadPack, setVendorReadPack] = useState(false);
+  const [vendorAcknowledgeTerms, setVendorAcknowledgeTerms] = useState(false);
+  const [vendorContactConsent, setVendorContactConsent] = useState(false);
+  const [vendorForm, setVendorForm] = useState({
+    companyLegalName: '',
+    companyRegistrationNumber: '',
+    contactPerson: '',
+    designation: '',
+    department: '',
+    contactEmail: '',
+    phone: '',
+    ntn: '',
+    strn: '',
+    companyWebsite: '',
+    industry: '',
+    billingAddress: '',
+    deliveryAddress: '',
+    city: '',
+    productsInterested: '',
+    estimatedRequirement: '',
+    preferredPaymentTerms: '',
+    additionalNotes: '',
+  });
+  const vendorClientPackUrl = (import.meta.env.BASE_URL || '/') + 'vendor/Gauge_House_Client_Pack.pdf';
+
+  useEffect(() => {
+    if (!user) {
+      setVendorApplication(null);
+      setVendorApplicationLoading(false);
+      return;
+    }
+    setVendorApplicationLoading(true);
+    const unsubscribe = subscribeToVendorApplication(
+      user.uid,
+      (application) => {
+        setVendorApplication(application);
+        setVendorApplicationLoading(false);
+      },
+      (error) => {
+        console.warn('Vendor application could not be loaded:', error);
+        setVendorApplicationLoading(false);
+      },
+    );
+    return () => unsubscribe();
+  }, [user]);
+
+  useEffect(() => {
+    setVendorForm((current) => ({
+      ...current,
+      companyLegalName: current.companyLegalName || customerProfile?.companyName || '',
+      contactPerson: current.contactPerson || customerProfile?.name || user?.displayName || '',
+      contactEmail: current.contactEmail || user?.email || '',
+      phone: current.phone || customerProfile?.phone || '',
+      billingAddress: current.billingAddress || customerProfile?.address || '',
+      deliveryAddress: current.deliveryAddress || customerProfile?.address || '',
+      city: current.city || customerProfile?.city || 'Lahore',
+    }));
+  }, [user, customerProfile]);
+
+  const updateVendorField = (field: keyof typeof vendorForm, value: string) => {
+    setVendorForm((current) => ({ ...current, [field]: value }));
+  };
+
+  const handleVendorApplicationSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setVendorError('');
+    if (!user) {
+      setVendorError('Please sign in to your Gauge House account before submitting a vendor application.');
+      return;
+    }
+    if (!vendorReadPack || !vendorAcknowledgeTerms || !vendorContactConsent) {
+      setVendorError('Please confirm that you have reviewed the Client Pack, acknowledged the supply terms and consented to business contact.');
+      return;
+    }
+    setVendorSubmitting(true);
+    try {
+      await createVendorApplicationInFirestore(user.uid, {
+        ...vendorForm,
+        accountEmail: user.email || '',
+        readClientPack: true,
+        acknowledgedSupplyTerms: true,
+        contactConsent: true,
+      });
+    } catch (error: any) {
+      console.error('Vendor registration submission failed:', error);
+      const message = String(error?.message || '');
+      setVendorError(/already exists|already submitted/i.test(message)
+        ? 'A vendor registration is already linked to this account. Please contact Gauge House if your company details need to be updated.'
+        : 'We could not submit your application right now. Please try again or contact Gauge House on 0335-4499186.');
+    } finally {
+      setVendorSubmitting(false);
+    }
+  };
+
+  const handlePrintVendorApplication = () => window.print();
 
   useEffect(() => {
     if (user && returnTo) {
@@ -727,6 +833,166 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             </div>
           </div>
         </div>
+
+        {/* Vendor registration: client pack review, online application and TCS-ready print copy. */}
+        <style>{\`
+          @media print {
+            body * { visibility: hidden !important; }
+            #gh-vendor-registration-print, #gh-vendor-registration-print * { visibility: visible !important; }
+            #gh-vendor-registration-print { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; margin: 0 !important; padding: 16px !important; }
+            .gh-vendor-no-print { display: none !important; }
+            #gh-vendor-registration-print input, #gh-vendor-registration-print textarea { border: 0 !important; padding: 2px 0 !important; }
+          }
+        \`}</style>
+        <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6 space-y-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-orange-100 text-orange-700">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-neutral-900">Become a Registered Gauge House Vendor</h2>
+                <p className="mt-1 max-w-2xl text-xs leading-relaxed text-neutral-500">Companies interested in appointing Gauge House as an industrial instrumentation supplier can review our Client Pack and submit their vendor onboarding details here.</p>
+              </div>
+            </div>
+            <span className="gh-vendor-no-print inline-flex w-fit items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-bold text-blue-800">
+              <FileText className="h-3.5 w-3.5" /> Client Pack & Registration
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,0.8fr)]">
+            <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-neutral-50">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200 bg-white px-4 py-3">
+                <div>
+                  <p className="text-sm font-extrabold text-neutral-900">Gauge House Client Pack</p>
+                  <p className="text-[11px] text-neutral-500">Company profile, sourcing capability and standard supply terms</p>
+                </div>
+                <div className="gh-vendor-no-print flex flex-wrap gap-2">
+                  <a href={vendorClientPackUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-2 text-[11px] font-bold text-neutral-700 hover:bg-neutral-100">
+                    <FileText className="h-3.5 w-3.5" /> Open
+                  </a>
+                  <a href={vendorClientPackUrl} download="Gauge_House_Client_Pack.pdf" className="inline-flex items-center gap-1.5 rounded-lg bg-orange-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-orange-700">
+                    <Download className="h-3.5 w-3.5" /> Download
+                  </a>
+                </div>
+              </div>
+              <iframe src={vendorClientPackUrl} title="Gauge House Client Pack PDF" loading="lazy" className="h-[420px] w-full bg-white sm:h-[560px]" />
+              <p className="px-4 py-2 text-[10px] text-neutral-500">For the best reading experience, open or download the PDF using the buttons above.</p>
+            </div>
+
+            <div className="space-y-3">
+              <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4">
+                <h3 className="text-sm font-extrabold text-orange-950">How vendor onboarding works</h3>
+                <ol className="mt-3 space-y-2 text-[11px] leading-relaxed text-orange-950">
+                  <li><strong>1.</strong> Read the Client Pack and Standard Supply Terms.</li>
+                  <li><strong>2.</strong> Complete the company and procurement contact form.</li>
+                  <li><strong>3.</strong> Submit the application through your account.</li>
+                  <li><strong>4.</strong> Print, sign and stamp the application, then send the original by TCS after confirming the receiving address with Gauge House.</li>
+                </ol>
+                <p className="mt-3 border-t border-orange-200 pt-3 text-[10px] leading-relaxed text-orange-900">TCS receiving address: please confirm the current courier address with Gauge House before dispatch on <strong>0335-4499186</strong>. Do not send original documents until the address is confirmed.</p>
+              </div>
+              <div className="rounded-2xl border border-neutral-200 p-4">
+                <h3 className="text-sm font-extrabold text-neutral-900">Documents for initial review</h3>
+                <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">Please provide your company details and procurement contact information. Company registration, NTN, STRN, bank or other supporting documents may be requested separately where relevant to onboarding.</p>
+                <p className="mt-2 text-[11px] leading-relaxed text-neutral-600">Submitting this form is a vendor registration request, not confirmation of approved vendor status, credit facility, purchase order or supply commitment.</p>
+              </div>
+            </div>
+          </div>
+
+          <div id="gh-vendor-registration-print" className="space-y-4 rounded-2xl border border-neutral-200 p-4 sm:p-5">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+              <div>
+                <h3 className="text-base font-extrabold text-neutral-900">Vendor Registration Application</h3>
+                <p className="text-[11px] text-neutral-500">Complete all required fields. Submitted applications are linked to your signed-in account.</p>
+              </div>
+              {vendorApplication && <span className="w-fit rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-bold uppercase text-emerald-800">Application {String(vendorApplication.status || 'submitted').replace(/_/g, ' ')}</span>}
+            </div>
+
+            {vendorApplicationLoading ? (
+              <div className="py-8 text-center text-xs text-neutral-500">Checking your vendor registration status…</div>
+            ) : vendorApplication ? (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs text-emerald-900">
+                  <p className="font-extrabold">Your application has been received.</p>
+                  <p className="mt-1 leading-relaxed">Reference: <strong className="font-mono">{vendorApplication.userId || user.uid}</strong>. Status: <strong>{String(vendorApplication.status || 'submitted').replace(/_/g, ' ')}</strong>. Our team will contact you if any additional information is required.</p>
+                </div>
+                <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                  {[
+                    ['Company legal name', vendorApplication.companyLegalName],
+                    ['Registration number', vendorApplication.companyRegistrationNumber],
+                    ['Contact person', vendorApplication.contactPerson],
+                    ['Designation', vendorApplication.designation],
+                    ['Department', vendorApplication.department],
+                    ['Email', vendorApplication.contactEmail],
+                    ['Phone / WhatsApp', vendorApplication.phone],
+                    ['NTN', vendorApplication.ntn],
+                    ['STRN', vendorApplication.strn],
+                    ['Website', vendorApplication.companyWebsite],
+                    ['Industry', vendorApplication.industry],
+                    ['City', vendorApplication.city],
+                    ['Billing address', vendorApplication.billingAddress],
+                    ['Delivery address', vendorApplication.deliveryAddress],
+                    ['Products of interest', vendorApplication.productsInterested],
+                    ['Estimated requirement', vendorApplication.estimatedRequirement],
+                    ['Preferred payment terms', vendorApplication.preferredPaymentTerms],
+                    ['Additional notes', vendorApplication.additionalNotes],
+                  ].filter((entry) => String(entry[1] || '').trim()).map(([label, value]) => (
+                    <div key={String(label)} className="rounded-lg bg-neutral-50 p-3">
+                      <p className="text-[10px] font-bold uppercase tracking-wide text-neutral-500">{label}</p>
+                      <p className="mt-1 whitespace-pre-wrap font-semibold text-neutral-900">{value}</p>
+                    </div>
+                  ))}
+                </div>
+                <div className="gh-vendor-no-print flex flex-wrap gap-2">
+                  <button type="button" onClick={handlePrintVendorApplication} className="inline-flex items-center gap-2 rounded-xl bg-neutral-900 px-4 py-2.5 text-xs font-bold text-white hover:bg-neutral-800"><Printer className="h-4 w-4" /> Print / Save Application as PDF</button>
+                  <a href={vendorClientPackUrl} download="Gauge_House_Client_Pack.pdf" className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 px-4 py-2.5 text-xs font-bold text-neutral-700 hover:bg-neutral-50"><Download className="h-4 w-4" /> Download Client Pack</a>
+                </div>
+                <div className="rounded-xl border border-orange-200 bg-orange-50 p-3 text-[11px] leading-relaxed text-orange-950">Print the application, have it signed and stamped by an authorised company representative, and send the original by TCS only after confirming Gauge House's receiving address on 0335-4499186.</div>
+              </div>
+            ) : (
+              <form onSubmit={handleVendorApplicationSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Company legal / registered name <span className="text-red-500">*</span></label><input required maxLength={160} value={vendorForm.companyLegalName} onChange={(e) => updateVendorField('companyLegalName', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none" placeholder="Registered company name"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Company registration number</label><input maxLength={80} value={vendorForm.companyRegistrationNumber} onChange={(e) => updateVendorField('companyRegistrationNumber', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none" placeholder="Optional"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Authorised contact person <span className="text-red-500">*</span></label><input required maxLength={120} value={vendorForm.contactPerson} onChange={(e) => updateVendorField('contactPerson', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Designation <span className="text-red-500">*</span></label><input required maxLength={100} value={vendorForm.designation} onChange={(e) => updateVendorField('designation', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none" placeholder="e.g. Procurement Manager"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Department</label><input maxLength={100} value={vendorForm.department} onChange={(e) => updateVendorField('department', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none" placeholder="Procurement / Purchase / Maintenance"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Business email <span className="text-red-500">*</span></label><input required type="email" maxLength={160} value={vendorForm.contactEmail} onChange={(e) => updateVendorField('contactEmail', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Phone / WhatsApp <span className="text-red-500">*</span></label><input required type="tel" maxLength={40} value={vendorForm.phone} onChange={(e) => updateVendorField('phone', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Company website</label><input type="url" maxLength={200} value={vendorForm.companyWebsite} onChange={(e) => updateVendorField('companyWebsite', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none" placeholder="https://"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">NTN</label><input maxLength={40} value={vendorForm.ntn} onChange={(e) => updateVendorField('ntn', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">STRN (if registered)</label><input maxLength={40} value={vendorForm.strn} onChange={(e) => updateVendorField('strn', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Industry / business sector <span className="text-red-500">*</span></label><input required maxLength={100} value={vendorForm.industry} onChange={(e) => updateVendorField('industry', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none" placeholder="e.g. Manufacturing, textile, process plant"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">City <span className="text-red-500">*</span></label><input required maxLength={80} value={vendorForm.city} onChange={(e) => updateVendorField('city', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none"/></div>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Billing address <span className="text-red-500">*</span></label><textarea required rows={2} maxLength={300} value={vendorForm.billingAddress} onChange={(e) => updateVendorField('billingAddress', e.target.value)} className="w-full resize-y rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Delivery / plant address</label><textarea rows={2} maxLength={300} value={vendorForm.deliveryAddress} onChange={(e) => updateVendorField('deliveryAddress', e.target.value)} className="w-full resize-y rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none"/></div>
+                </div>
+                <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Products / instrumentation categories required <span className="text-red-500">*</span></label><textarea required rows={3} maxLength={1200} value={vendorForm.productsInterested} onChange={(e) => updateVendorField('productsInterested', e.target.value)} className="w-full resize-y rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none" placeholder="e.g. Pressure gauges, WIKA gauges, temperature gauges, differential pressure gauges, accessories"/></div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Estimated / typical requirement</label><input maxLength={240} value={vendorForm.estimatedRequirement} onChange={(e) => updateVendorField('estimatedRequirement', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none" placeholder="Approximate quantity or frequency (optional)"/></div>
+                  <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Preferred payment terms</label><input maxLength={160} value={vendorForm.preferredPaymentTerms} onChange={(e) => updateVendorField('preferredPaymentTerms', e.target.value)} className="w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none" placeholder="For review only; not automatically approved"/></div>
+                </div>
+                <div><label className="mb-1 block text-[11px] font-bold text-neutral-700">Additional information</label><textarea rows={3} maxLength={1000} value={vendorForm.additionalNotes} onChange={(e) => updateVendorField('additionalNotes', e.target.value)} className="w-full resize-y rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs focus:border-orange-500 focus:bg-white focus:outline-none"/></div>
+
+                <div className="space-y-2 rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-[11px] leading-relaxed text-neutral-700 gh-vendor-no-print">
+                  <label className="flex items-start gap-2"><input type="checkbox" checked={vendorReadPack} onChange={(e) => setVendorReadPack(e.target.checked)} className="mt-0.5 accent-orange-600"/><span>I confirm that I have reviewed the Gauge House Client Pack PDF.</span></label>
+                  <label className="flex items-start gap-2"><input type="checkbox" checked={vendorAcknowledgeTerms} onChange={(e) => setVendorAcknowledgeTerms(e.target.checked)} className="mt-0.5 accent-orange-600"/><span>I acknowledge the Standard Supply Terms. Individual orders remain subject to the final quotation, written acceptance and order confirmation.</span></label>
+                  <label className="flex items-start gap-2"><input type="checkbox" checked={vendorContactConsent} onChange={(e) => setVendorContactConsent(e.target.checked)} className="mt-0.5 accent-orange-600"/><span>I authorise Gauge House and the relevant invoicing entity to use these details for vendor onboarding and business communication.</span></label>
+                </div>
+
+                {vendorError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800">{vendorError}</p>}
+                <div className="gh-vendor-no-print flex flex-col gap-2 border-t border-neutral-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="max-w-xl text-[10px] leading-relaxed text-neutral-500">Submitting this form does not automatically approve vendor status, credit terms or any purchase order. Gauge House may request supporting documents separately.</p>
+                  <button type="submit" disabled={vendorSubmitting} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-orange-600 px-5 py-3 text-xs font-extrabold text-white shadow-sm hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-60">
+                    <Send className="h-4 w-4" /> {vendorSubmitting ? 'Submitting…' : 'Submit Vendor Application'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </section>
 
         {/* Customer self-service tools and support */}
         <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6">
