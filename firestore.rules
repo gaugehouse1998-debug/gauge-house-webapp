@@ -517,6 +517,74 @@ service cloud.firestore {
         (isSignedIn() && request.auth.uid == userId && isCustomerSessionAllowed());
     }
 
+    match /vendor_applications/{applicationId} {
+      // One application per signed-in customer account. Customers can read only their own record.
+      // Only authorised administrators may list, review, update or delete applications.
+      allow create: if isSignedIn() &&
+        isCustomerSessionAllowed() &&
+        applicationId == request.auth.uid &&
+        request.resource.data.keys().hasOnly([
+          'userId', 'accountEmail', 'companyLegalName', 'companyRegistrationNumber',
+          'contactPerson', 'designation', 'department', 'contactEmail', 'phone',
+          'ntn', 'strn', 'companyWebsite', 'industry', 'billingAddress',
+          'deliveryAddress', 'city', 'productsInterested', 'estimatedRequirement',
+          'preferredPaymentTerms', 'additionalNotes', 'readClientPack',
+          'acknowledgedSupplyTerms', 'contactConsent', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.keys().hasAll([
+          'userId', 'accountEmail', 'companyLegalName', 'companyRegistrationNumber',
+          'contactPerson', 'designation', 'department', 'contactEmail', 'phone',
+          'ntn', 'strn', 'companyWebsite', 'industry', 'billingAddress',
+          'deliveryAddress', 'city', 'productsInterested', 'estimatedRequirement',
+          'preferredPaymentTerms', 'additionalNotes', 'readClientPack',
+          'acknowledgedSupplyTerms', 'contactConsent', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        request.resource.data.userId == request.auth.uid &&
+        request.resource.data.status == 'submitted' &&
+        request.resource.data.readClientPack == true &&
+        request.resource.data.acknowledgedSupplyTerms == true &&
+        request.resource.data.contactConsent == true &&
+        request.resource.data.companyLegalName is string &&
+        request.resource.data.companyLegalName.size() >= 2 &&
+        request.resource.data.companyLegalName.size() <= 160 &&
+        request.resource.data.contactPerson is string &&
+        request.resource.data.contactPerson.size() >= 2 &&
+        request.resource.data.contactPerson.size() <= 120 &&
+        request.resource.data.designation is string &&
+        request.resource.data.designation.size() >= 2 &&
+        request.resource.data.designation.size() <= 100 &&
+        request.resource.data.contactEmail is string &&
+        request.resource.data.contactEmail.size() >= 5 &&
+        request.resource.data.contactEmail.size() <= 160 &&
+        request.resource.data.phone is string &&
+        request.resource.data.phone.size() >= 5 &&
+        request.resource.data.phone.size() <= 40 &&
+        request.resource.data.industry is string &&
+        request.resource.data.industry.size() >= 2 &&
+        request.resource.data.industry.size() <= 100 &&
+        request.resource.data.billingAddress is string &&
+        request.resource.data.billingAddress.size() >= 5 &&
+        request.resource.data.billingAddress.size() <= 300 &&
+        request.resource.data.city is string &&
+        request.resource.data.city.size() >= 2 &&
+        request.resource.data.city.size() <= 80 &&
+        request.resource.data.productsInterested is string &&
+        request.resource.data.productsInterested.size() >= 5 &&
+        request.resource.data.productsInterested.size() <= 1200 &&
+        request.resource.data.accountEmail is string &&
+        request.resource.data.createdAt is string &&
+        request.resource.data.updatedAt is string;
+      allow get: if isAuthorizedAdmin() ||
+        (isSignedIn() && isCustomerSessionAllowed() && resource.data.userId == request.auth.uid);
+      allow list: if isAuthorizedAdmin();
+      allow update: if isAuthorizedAdmin() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'adminNotes', 'reviewedAt', 'updatedAt'
+        ]) &&
+        request.resource.data.status in ['submitted', 'reviewing', 'more_information_required', 'approved', 'not_approved'];
+      allow delete: if isAuthorizedAdmin();
+    }
+
     match /settings/{documentId} {
       allow read: if true;
       allow write: if isAuthorizedAdmin();
