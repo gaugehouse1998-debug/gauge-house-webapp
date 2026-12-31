@@ -835,15 +835,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
         </div>
 
         {/* Vendor registration: client pack review, online application and TCS-ready print copy. */}
-        <style>{\`
-          @media print {
-            body * { visibility: hidden !important; }
-            #gh-vendor-registration-print, #gh-vendor-registration-print * { visibility: visible !important; }
-            #gh-vendor-registration-print { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; margin: 0 !important; padding: 16px !important; }
-            .gh-vendor-no-print { display: none !important; }
-            #gh-vendor-registration-print input, #gh-vendor-registration-print textarea { border: 0 !important; padding: 2px 0 !important; }
-          }
-        \`}</style>
+<style>{'@media print { body * { visibility: hidden !important; } #gh-vendor-registration-print, #gh-vendor-registration-print * { visibility: visible !important; } #gh-vendor-registration-print { position: absolute !important; left: 0 !important; top: 0 !important; width: 100% !important; margin: 0 !important; padding: 16px !important; } .gh-vendor-no-print { display: none !important; } #gh-vendor-registration-print input, #gh-vendor-registration-print textarea { border: 0 !important; padding: 2px 0 !important; }'}</style>
         <section className="rounded-3xl border border-neutral-200 bg-white p-5 shadow-xs sm:p-6 space-y-5">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-start gap-3">
