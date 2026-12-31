@@ -43,6 +43,68 @@ import { hashCustomerEmail } from '../utils/accountHash';
 
 const SUPER_ADMIN_EMAIL = 'gaugehouse1998@gmail.com';
 
+export interface VendorApplicationSubmission {
+  accountEmail: string;
+  companyLegalName: string;
+  companyRegistrationNumber: string;
+  contactPerson: string;
+  designation: string;
+  department: string;
+  contactEmail: string;
+  phone: string;
+  ntn: string;
+  strn: string;
+  companyWebsite: string;
+  industry: string;
+  billingAddress: string;
+  deliveryAddress: string;
+  city: string;
+  productsInterested: string;
+  estimatedRequirement: string;
+  preferredPaymentTerms: string;
+  additionalNotes: string;
+  readClientPack: boolean;
+  acknowledgedSupplyTerms: boolean;
+  contactConsent: boolean;
+}
+
+export async function createVendorApplicationInFirestore(
+  userId: string,
+  submission: VendorApplicationSubmission,
+): Promise<void> {
+  if (!userId) throw new Error('A signed-in account is required.');
+  const applicationRef = doc(db, 'vendor_applications', userId);
+  const existing = await getDoc(applicationRef);
+  if (existing.exists()) {
+    throw new Error('A vendor registration already exists for this account.');
+  }
+  const now = new Date().toISOString();
+  const record = cleanFirestoreData({
+    ...submission,
+    userId,
+    status: 'submitted',
+    createdAt: now,
+    updatedAt: now,
+  });
+  await setDoc(applicationRef, record);
+}
+
+export function subscribeToVendorApplication(
+  userId: string,
+  onData: (application: (Record<string, any> & { id: string }) | null) => void,
+  onError?: (error: unknown) => void,
+) {
+  return onSnapshot(
+    doc(db, 'vendor_applications', userId),
+    (snapshot) => onData(snapshot.exists() ? ({ id: snapshot.id, ...snapshot.data() } as Record<string, any> & { id: string }) : null),
+    (error) => {
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.GET, 'vendor_applications');
+    },
+  );
+}
+
+
 export interface WebsiteVisit {
   id: string;
   month: string;
