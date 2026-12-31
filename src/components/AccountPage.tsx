@@ -128,7 +128,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
     preferredPaymentTerms: '',
     additionalNotes: '',
   });
-  const vendorClientPackUrl = (import.meta.env.BASE_URL || '/') + 'vendor/Gauge_House_Client_Pack.pdf';
+  const vendorClientPackUrl = ((import.meta as any).env?.BASE_URL || '/gauge-house-webapp/') + 'vendor/Gauge_House_Client_Pack.pdf';
 
   useEffect(() => {
     if (!user) {
