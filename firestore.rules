@@ -575,7 +575,7 @@ service cloud.firestore {
         request.resource.data.createdAt is string &&
         request.resource.data.updatedAt is string;
       allow get: if isAuthorizedAdmin() ||
-        (isSignedIn() && isCustomerSessionAllowed() && resource.data.userId == request.auth.uid);
+        (isSignedIn() && isCustomerSessionAllowed() && applicationId == request.auth.uid);
       allow list: if isAuthorizedAdmin();
       allow update: if isAuthorizedAdmin() &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly([
