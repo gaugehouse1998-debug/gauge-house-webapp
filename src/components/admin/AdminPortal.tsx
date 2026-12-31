@@ -41,7 +41,8 @@ import {
   X,
   Check,
   Truck,
-  Scale
+  Scale,
+  Building2
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useStore } from '../../context/StoreContext';
@@ -77,6 +78,7 @@ import { AdminQuotationHouseView } from './AdminQuotationHouseView';
 import { AdminCrmView } from './AdminCrmView';
 import { AdminCustomerRequestsView } from './AdminCustomerRequestsView';
 import { AdminGrowthRequestsView } from './AdminGrowthRequestsView';
+import { AdminVendorApplicationsView } from './AdminVendorApplicationsView';
 import { SingleImageUploader } from './ImageUploader';
 import { deleteImageFromStorage } from '../../lib/storageService';
 import { getOrderConfirmationMailto, getCustomerWelcomeMailto } from '../../utils/emailComposer';
@@ -100,7 +102,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
   const { products, categories, banners, settings, formatPrice, paymentAccounts } = useStore();
 
   const [activeTab, setActiveTab] = useState<
-    'dashboard' | 'crm' | 'orders' | 'customers' | 'leads' | 'payments' | 'products' | 'categories' | 'banners' | 'settings' | 'tools' | 'billing' | 'quotations' | 'requests' | 'growth'
+    'dashboard' | 'crm' | 'orders' | 'customers' | 'leads' | 'payments' | 'products' | 'categories' | 'banners' | 'settings' | 'tools' | 'billing' | 'quotations' | 'requests' | 'growth' | 'vendors'
   >('dashboard');
   const [orders, setOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(true);
@@ -1273,6 +1275,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
               { id: 'billing', label: 'Invoice Identities', icon: FileSpreadsheet },
               { id: 'quotations', label: 'Quotation House', icon: FileText },
               { id: 'requests', label: 'Customer Requests', icon: ClipboardList },
+              { id: 'vendors', label: 'Vendor Applications', icon: Building2 },
               { id: 'growth', label: 'Growth Desk', icon: ClipboardList },
               { id: 'products', label: `Products (${products.length})`, icon: Package },
               { id: 'categories', label: `Categories (${categories.length})`, icon: FolderTree },
@@ -1824,6 +1827,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         {/* CUSTOMER PURCHASE ORDERS, CALIBRATION, WARRANTY AND STOCK REQUESTS */}
         {activeTab === 'requests' && (
           <AdminCustomerRequestsView showNotification={showNotification} />
+        )}
+
+        {/* COMPANY VENDOR REGISTRATION APPLICATIONS */}
+        {activeTab === 'vendors' && (
+          <AdminVendorApplicationsView />
         )}
 
         {/* BUSINESS SUPPORT, SOURCING, BULK RFQ, REVIEWS AND CONSENTED CART LEADS */}
