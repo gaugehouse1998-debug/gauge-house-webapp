@@ -137,8 +137,13 @@ async function loadLiveCatalog(): Promise<{ seoProducts: any[]; seoCategories: a
       brand: String(product.brand || 'Gauge House'),
       sku: String(product.sku || ''),
       description: String(product.description || ''),
+      // Spark-plan product photos are often stored as optimized data URLs.
+      // Keep those values here; the static build writes them as separate image files.
       images: Array.isArray(product.images)
-        ? product.images.filter((image: any) => typeof image === 'string' && /^https?:\/\//i.test(image))
+        ? product.images.filter((image: any) =>
+            typeof image === 'string' &&
+            (/^https?:\/\//i.test(image) || /^data:image\/(?:jpeg|png|webp|gif|svg\+xml);base64,/i.test(image))
+          )
         : [],
       specifications: product.specifications && typeof product.specifications === 'object'
         ? product.specifications
@@ -482,9 +487,62 @@ export async function generateAllStaticPages() {
       throw error;
     }
   }
+  // Public catalogue product images may be embedded data URLs on the Firebase Spark plan.
+  // Extract those images into normal static files so they display on the website without
+  // asking every visitor to download a huge inline JSON payload.
+  let materializedProductImages = 0;
+  const publicProductImageDir = path.join(distDir, 'assets', 'catalog-products');
+  for (const product of SEO_PRODUCTS) {
+    const toPublicImageUrl = (value: any, productId: string, imageKey: string): string | undefined => {
+      if (typeof value !== 'string' || !value.trim()) return undefined;
+      const imageValue = value.trim();
+      if (/^https?:\/\//i.test(imageValue) || imageValue.startsWith('/')) return imageValue;
+
+      const match = imageValue.match(/^data:(image\/(?:jpeg|png|webp|gif|svg\+xml));base64,([A-Za-z0-9+/=\\s]+)$/i);
+      if (!match) return undefined;
+
+      const mimeType = match[1].toLowerCase();
+      const imageBuffer = Buffer.from(match[2].replace(/\\s/g, ''), 'base64');
+      if (!imageBuffer.length) return undefined;
+
+      const extensionByMime: Record<string, string> = {
+        'image/jpeg': 'jpg',
+        'image/png': 'png',
+        'image/webp': 'webp',
+        'image/gif': 'gif',
+        'image/svg+xml': 'svg',
+      };
+      const extension = extensionByMime[mimeType];
+      if (!extension) return undefined;
+
+      fs.mkdirSync(publicProductImageDir, { recursive: true });
+      const safeProductId = productId.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const safeImageKey = imageKey.replace(/[^a-zA-Z0-9_-]/g, '_');
+      const fileName = `${safeProductId}-${safeImageKey}.${extension}`;
+      fs.writeFileSync(path.join(publicProductImageDir, fileName), imageBuffer);
+      materializedProductImages += 1;
+      return `${BASE_PATH}/assets/catalog-products/${fileName}`;
+    };
+
+    const productId = String(product.id || 'product');
+    product.images = Array.isArray(product.images)
+      ? product.images
+          .map((image: any, index: number) => toPublicImageUrl(image, productId, `image-${index + 1}`))
+          .filter((image: string | undefined): image is string => Boolean(image))
+      : [];
+    if (Array.isArray(product.variants)) {
+      product.variants = product.variants.map((variant: any, index: number) => ({
+        ...variant,
+        image: variant?.image
+          ? toPublicImageUrl(variant.image, productId, `variant-${index + 1}`)
+          : undefined,
+      }));
+    }
+  }
+
   // Publish a compact, public-only catalogue JSON alongside the static pages.
   // This lets the storefront paint products immediately on first visit, while
-  // Firestore continues to refresh the snapshot in the background.
+  // Firestore continues to refresh it with the latest available data.
   if (SEO_PRODUCTS.length > 0) {
     const snapshotProducts = SEO_PRODUCTS.map((product: any) => {
       const asNumber = (value: any) => {
@@ -509,7 +567,10 @@ export async function generateAllStaticPages() {
       };
       const safeImages = (value: any) =>
         Array.isArray(value)
-          ? value.filter((image: any) => typeof image === 'string' && /^https?:\/\//i.test(image))
+          ? value.filter((image: any) =>
+              typeof image === 'string' &&
+              (/^https?:\/\//i.test(image) || image.startsWith('/'))
+            )
           : [];
 
       return {
@@ -567,7 +628,7 @@ export async function generateAllStaticPages() {
       products: snapshotProducts,
     });
     fs.writeFileSync(path.join(distDir, 'catalog-snapshot.json'), snapshotJson, 'utf-8');
-    console.log(`Generated public catalogue snapshot: ${snapshotProducts.length} products, ${Buffer.byteLength(snapshotJson)} bytes.`);
+    console.log(`Generated public catalogue snapshot: ${snapshotProducts.length} products, ${materializedProductImages} embedded product images materialized, ${Buffer.byteLength(snapshotJson)} bytes.`);
   }
 
   const buildDate = new Date().toISOString().slice(0, 10);
