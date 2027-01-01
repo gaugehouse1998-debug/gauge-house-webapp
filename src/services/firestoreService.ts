@@ -98,8 +98,6 @@ export async function createVendorApplicationInFirestore(
   const record = cleanFirestoreData({
     ...submission,
     userId,
-    acknowledgementsRecordedAt: now,
-    acknowledgementVersion,
     status: 'submitted',
     createdAt: now,
     updatedAt: now,
