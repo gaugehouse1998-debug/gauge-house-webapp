@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { collection, doc, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
-import { Building2, CalendarDays, ExternalLink, Mail, Phone, RefreshCw, Save, Search } from 'lucide-react';
+import { collection, deleteDoc, doc, onSnapshot, orderBy, query, updateDoc } from 'firebase/firestore';
+import { Building2, CalendarDays, ExternalLink, Mail, Phone, RefreshCw, Save, Search, Trash2 } from 'lucide-react';
 import { db } from '../../lib/firebase';
 
 type VendorApplication = {
@@ -45,6 +45,7 @@ export const AdminVendorApplicationsView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [savingId, setSavingId] = useState('');
+  const [deletingId, setDeletingId] = useState('');
 
   useEffect(() => {
     const applicationsQuery = query(collection(db, 'vendor_applications'), orderBy('createdAt', 'desc'));
@@ -107,6 +108,25 @@ export const AdminVendorApplicationsView: React.FC = () => {
       setError('Could not save the review update. Please check permissions and try again.');
     } finally {
       setSavingId('');
+    }
+  };
+
+  const deleteApplication = async (application: VendorApplication) => {
+    const companyName = application.companyLegalName || 'this company';
+    const confirmed = window.confirm(
+      `Permanently delete the vendor application for "${companyName}"? This cannot be undone. The customer's Gauge House account and order history will not be deleted.`,
+    );
+    if (!confirmed) return;
+
+    setDeletingId(application.id);
+    setError('');
+    try {
+      await deleteDoc(doc(db, 'vendor_applications', application.id));
+    } catch (deleteError) {
+      console.error('Vendor application deletion failed:', deleteError);
+      setError('Could not delete this vendor application. Please check administrator permissions and try again.');
+    } finally {
+      setDeletingId('');
     }
   };
 
@@ -209,7 +229,7 @@ export const AdminVendorApplicationsView: React.FC = () => {
 
               <div className="grid grid-cols-1 gap-3 border-t border-neutral-100 pt-3 sm:grid-cols-[220px_minmax(0,1fr)_auto] sm:items-end">
                 <label className="text-[11px] font-bold text-neutral-700">Application status
-                  <select value={application.status || 'submitted'} onChange={(event) => void saveReview(application, event.target.value)} disabled={savingId === application.id} className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs">
+                  <select value={application.status || 'submitted'} onChange={(event) => void saveReview(application, event.target.value)} disabled={savingId === application.id || deletingId === application.id} className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs">
                     <option value="submitted">Submitted</option>
                     <option value="reviewing">Reviewing</option>
                     <option value="more_information_required">More information required</option>
@@ -220,9 +240,15 @@ export const AdminVendorApplicationsView: React.FC = () => {
                 <label className="text-[11px] font-bold text-neutral-700">Internal review notes
                   <textarea rows={2} value={notes[application.id] || ''} onChange={(event) => setNotes((current) => ({ ...current, [application.id]: event.target.value }))} maxLength={1000} className="mt-1 w-full rounded-lg border border-neutral-300 bg-neutral-50 px-3 py-2 text-xs" placeholder="Internal notes for Gauge House staff"/>
                 </label>
-                <button type="button" onClick={() => void saveReview(application)} disabled={savingId === application.id} className="inline-flex items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-xs font-bold text-white disabled:opacity-50">
-                  {savingId === application.id ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}Save notes
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button type="button" onClick={() => void saveReview(application)} disabled={savingId === application.id || deletingId === application.id} className="inline-flex items-center justify-center gap-2 rounded-lg bg-neutral-900 px-4 py-2.5 text-xs font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">
+                    {savingId === application.id ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}Save notes
+                  </button>
+                  <button type="button" onClick={() => void deleteApplication(application)} disabled={savingId === application.id || deletingId === application.id} className="inline-flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-2.5 text-xs font-bold text-red-700 hover:bg-red-100 disabled:cursor-not-allowed disabled:opacity-50">
+                    {deletingId === application.id ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                    {deletingId === application.id ? 'Deleting…' : 'Delete application'}
+                  </button>
+                </div>
               </div>
               <p className="text-[10px] text-neutral-400">Account UID: <span className="font-mono">{application.userId}</span></p>
             </article>
