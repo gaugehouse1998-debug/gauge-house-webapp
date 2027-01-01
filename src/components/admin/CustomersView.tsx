@@ -795,6 +795,39 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
               </div>
             </div>
 
+            {(selectedCustomer as any).vendorAcknowledgements && (
+              <div className="space-y-3 rounded-xl border border-orange-200 bg-orange-50/50 p-4">
+                <div>
+                  <h4 className="text-xs font-extrabold uppercase tracking-wider text-neutral-700">
+                    Vendor Onboarding Confirmations
+                  </h4>
+                  <p className="mt-1 text-[10px] text-neutral-500">
+                    Saved with this customer's profile · Recorded {(selectedCustomer as any).vendorAcknowledgements.recordedAt
+                      ? new Date((selectedCustomer as any).vendorAcknowledgements.recordedAt).toLocaleString()
+                      : 'timestamp unavailable'}
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {[
+                    ['Client Pack PDF reviewed', (selectedCustomer as any).vendorAcknowledgements.readClientPack],
+                    ['Standard Supply Terms acknowledged', (selectedCustomer as any).vendorAcknowledgements.acknowledgedSupplyTerms],
+                    ['Business contact consent given', (selectedCustomer as any).vendorAcknowledgements.contactConsent],
+                  ].map(([label, accepted]) => (
+                    <div key={String(label)} className="rounded-lg border border-neutral-200 bg-white p-3">
+                      <p className="text-[10px] font-semibold text-neutral-600">{String(label)}</p>
+                      <p className={`mt-1 text-xs font-extrabold ${accepted ? 'text-emerald-700' : 'text-red-700'}`}>
+                        {accepted ? 'Confirmed' : 'Not confirmed'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+                <p className="text-[10px] text-neutral-500">
+                  Application reference: <span className="font-mono">{(selectedCustomer as any).vendorAcknowledgements.applicationId || selectedCustomer.uid}</span>
+                  {' · '}Record version: {(selectedCustomer as any).vendorAcknowledgements.version || 'Legacy'}
+                </p>
+              </div>
+            )}
+
             {/* ORDER HISTORY SECTION */}
             <div className="space-y-3 pt-2">
               <div className="flex items-center justify-between">
