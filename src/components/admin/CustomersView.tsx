@@ -765,16 +765,25 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
 
                   {onUpdateCustomerStatus && (
                     <button
-                      onClick={() => {
+                      type="button"
+                      onClick={async () => {
                         const newStatus =
                           selectedCustomer.accountStatus === 'suspended' ? 'active' : 'suspended';
-                        onUpdateCustomerStatus(selectedCustomer.uid, newStatus);
-                        setSelectedCustomer({
-                          ...selectedCustomer,
-                          accountStatus: newStatus,
-                        });
+                        try {
+                          await onUpdateCustomerStatus(selectedCustomer.uid, newStatus);
+                          setSelectedCustomer({
+                            ...selectedCustomer,
+                            accountStatus: newStatus,
+                          });
+                        } catch {
+                          // The admin portal has already displayed the operation error.
+                        }
                       }}
-                      className="px-2.5 py-1 rounded-lg border border-neutral-300 hover:bg-neutral-100 text-[10px] font-bold text-neutral-700"
+                      className={`px-2.5 py-1 rounded-lg border text-[10px] font-bold transition-colors ${
+                        selectedCustomer.accountStatus === 'suspended'
+                          ? 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                          : 'border-red-200 bg-red-50 text-red-700 hover:bg-red-100'
+                      }`}
                     >
                       {selectedCustomer.accountStatus === 'suspended'
                         ? 'Reactivate'
