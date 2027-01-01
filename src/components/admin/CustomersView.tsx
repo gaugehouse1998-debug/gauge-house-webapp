@@ -29,6 +29,15 @@ import { CustomerUser, Order } from '../../types';
 import { DeletedCustomerAccount } from '../../services/firestoreService';
 import { getCustomerWelcomeMailto, getOrderConfirmationMailto } from '../../utils/emailComposer';
 
+type EnrichedCustomer = CustomerUser & {
+  orderCount: number;
+  totalSpend: number;
+  purchaseStatus: 'purchased' | 'no_purchase';
+  firstOrderAt?: string | null;
+  lastOrderAt?: string | null;
+  liveOrders: Order[];
+};
+
 interface CustomersViewProps {
   customers: CustomerUser[];
   deletedCustomers: DeletedCustomerAccount[];
@@ -119,7 +128,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
   }, [orders]);
 
   // Compute live order count and spend for each customer from real orders snapshot
-  const enrichedCustomers = useMemo(() => {
+  const enrichedCustomers = useMemo<EnrichedCustomer[]>(() => {
     return sanitizedCustomers.map((c) => {
       const ordersByUid = customerOrdersMap.get(c.uid) || [];
       const ordersByEmail = c.email ? customerOrdersMap.get(c.email.toLowerCase().trim()) || [] : [];
@@ -154,7 +163,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     });
   }, [customers, customerOrdersMap]);
 
-  const enrichedDeletedCustomers = useMemo(() => {
+  const enrichedDeletedCustomers = useMemo<EnrichedCustomer[]>(() => {
     return (deletedCustomers || []).map((c) => {
       const ordersByUid = customerOrdersMap.get(c.uid) || [];
       const ordersByEmail = c.email ? customerOrdersMap.get(c.email.toLowerCase().trim()) || [] : [];
@@ -177,11 +186,11 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     });
   }, [deletedCustomers, customerOrdersMap]);
 
-  const customerList = customerListView === 'deleted' ? enrichedDeletedCustomers : enrichedCustomers;
+  const customerList: EnrichedCustomer[] = customerListView === 'deleted' ? enrichedDeletedCustomers : enrichedCustomers;
 
   // Filtered & Sorted list
-  const filteredCustomers = useMemo(() => {
-    let result = customerList;
+  const filteredCustomers = useMemo<EnrichedCustomer[]>(() => {
+    let result: EnrichedCustomer[] = customerList;
 
     // View mode restriction if specifically 'leads'
     if (viewMode === 'leads') {
