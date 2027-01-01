@@ -862,6 +862,19 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                     </span>
                   </div>
 
+                  {customerListView === 'deleted' && onRecoverCustomer && (
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const recovered = await onRecoverCustomer(selectedCustomer.uid);
+                        if (recovered) setSelectedCustomer(null);
+                      }}
+                      className="px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-600 hover:text-white text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                      Recover Account
+                    </button>
+                  )}
                   {customerListView === 'active' && onUpdateCustomerStatus && (
                     <button
                       type="button"
