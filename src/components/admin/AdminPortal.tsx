@@ -114,6 +114,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
   const [customers, setCustomers] = useState<CustomerUser[]>([]);
   const [deletedCustomers, setDeletedCustomers] = useState<DeletedCustomerAccount[]>([]);
   const [loadingCustomers, setLoadingCustomers] = useState(true);
+  const [dataReadErrors, setDataReadErrors] = useState<Record<string, string>>({});
 
   // Admin email/password login form state
   const [adminEmail, setAdminEmail] = useState('gaugehouse1998@gmail.com');
@@ -406,13 +407,20 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
   useEffect(() => {
     if (!isAdmin) return;
 
+    const describeReadError = (error: unknown) => {
+      const detail = error as { code?: string; message?: string };
+      return `${detail?.code || 'unknown'}: ${detail?.message || 'No additional Firebase error details were provided.'}`;
+    };
+
     const unsubOrders = subscribeToOrders(
       (data) => {
         setOrders(data);
+        setDataReadErrors((current) => { const next = { ...current }; delete next.orders; return next; });
         setLoadingOrders(false);
       },
       (err) => {
         console.warn('Orders fetch note:', err);
+        setDataReadErrors((current) => ({ ...current, orders: describeReadError(err) }));
         setLoadingOrders(false);
       }
     );
@@ -420,17 +428,25 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
     const unsubCustomers = subscribeToCustomers(
       (data) => {
         setCustomers(data);
+        setDataReadErrors((current) => { const next = { ...current }; delete next.customers; return next; });
         setLoadingCustomers(false);
       },
       (err) => {
         console.warn('Customers fetch note:', err);
+        setDataReadErrors((current) => ({ ...current, customers: describeReadError(err) }));
         setLoadingCustomers(false);
       }
     );
 
     const unsubDeletedCustomers = subscribeToDeletedCustomerAccounts(
-      (data) => setDeletedCustomers(data),
-      (err) => console.warn('Deleted customer accounts fetch note:', err),
+      (data) => {
+        setDeletedCustomers(data);
+        setDataReadErrors((current) => { const next = { ...current }; delete next.deletedCustomers; return next; });
+      },
+      (err) => {
+        console.warn('Deleted customer accounts fetch note:', err);
+        setDataReadErrors((current) => ({ ...current, deletedCustomers: describeReadError(err) }));
+      },
     );
 
     return () => {
@@ -1334,6 +1350,18 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
           </div>
         </div>
       </header>
+
+      {Object.keys(dataReadErrors).length > 0 && (
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+          <div role="alert" className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900">
+            <p className="font-bold">Firebase data could not be loaded.</p>
+            <p className="mt-1 text-xs text-red-800">Your saved records have not been changed. The read error is shown below so the database connection or access rule can be corrected.</p>
+            {Object.entries(dataReadErrors).map(([key, message]) => (
+              <p key={key} className="mt-1 text-xs"><strong>{key}:</strong> {message}</p>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Main Admin Content Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
