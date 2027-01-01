@@ -53,6 +53,50 @@ jobs:
           VITE_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           VITE_GEOAPIFY_API_KEY: ${{ secrets.VITE_GEOAPIFY_API_KEY }}
 
+      - name: Verify production app assets and live catalogue
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import path from 'node:path';
+
+          const dist = path.resolve('dist');
+          const htmlPath = path.join(dist, 'index.html');
+          if (!fs.existsSync(htmlPath)) throw new Error('Production dist/index.html is missing.');
+
+          const html = fs.readFileSync(htmlPath, 'utf8');
+          if (html.includes('/src/main.tsx')) {
+            throw new Error('Raw Vite source entry found in production HTML; compiled app is not being served.');
+          }
+
+          const assetUrls = [
+            ...[...html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+\\.js(?:\\?[^"']*)?)["'][^>]*>/gi)].map((match) => match[1]),
+            ...[...html.matchAll(/<link\\b[^>]*\\brel=["']stylesheet["'][^>]*\\bhref=["']([^"']+\\.css(?:\\?[^"']*)?)["'][^>]*>/gi)].map((match) => match[1]),
+          ];
+          if (assetUrls.length < 2) {
+            throw new Error('Compiled JavaScript/CSS references were not found in production HTML.');
+          }
+
+          for (const assetUrl of assetUrls) {
+            const marker = '/assets/';
+            const assetIndex = assetUrl.indexOf(marker);
+            if (assetIndex < 0) throw new Error('Unexpected production asset URL: ' + assetUrl);
+            const relativeAsset = assetUrl.slice(assetIndex + marker.length).split(/[?#]/, 1)[0];
+            const assetPath = path.join(dist, 'assets', relativeAsset);
+            if (!fs.existsSync(assetPath)) throw new Error('Compiled production asset is missing: ' + assetPath);
+          }
+
+          const snapshotPath = path.join(dist, 'catalog-snapshot.json');
+          if (!fs.existsSync(snapshotPath)) throw new Error('Live catalogue snapshot was not generated.');
+          const snapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8'));
+          if (!Array.isArray(snapshot.products) || snapshot.products.length === 0) {
+            throw new Error('Live catalogue snapshot contains no published products.');
+          }
+          const invalidProducts = snapshot.products.filter((product) => !product.id || !product.title || product.published === false);
+          if (invalidProducts.length) throw new Error('Live catalogue snapshot contains invalid product records.');
+
+          console.log('Production smoke check passed: compiled JS/CSS assets exist and ' + snapshot.products.length + ' published products are in the live catalogue snapshot.');
+          NODE
+
       - name: Ensure 404.html SPA fallback exists
         run: test -f dist/404.html || cp dist/index.html dist/404.html
 
