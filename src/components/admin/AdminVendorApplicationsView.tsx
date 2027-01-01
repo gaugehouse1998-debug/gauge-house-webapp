@@ -28,8 +28,6 @@ type VendorApplication = {
   readClientPack?: boolean;
   acknowledgedSupplyTerms?: boolean;
   contactConsent?: boolean;
-  acknowledgementsRecordedAt?: string;
-  acknowledgementVersion?: string;
   status?: string;
   adminNotes?: string;
   createdAt?: string;
@@ -186,8 +184,7 @@ export const AdminVendorApplicationsView: React.FC = () => {
               <div className="space-y-2 rounded-xl border border-orange-100 bg-orange-50/50 p-3">
                 <h4 className="text-[10px] font-extrabold uppercase tracking-wide text-neutral-700">Customer confirmations</h4>
                 <p className="text-[10px] text-neutral-500">
-                  Recorded {application.acknowledgementsRecordedAt ? formatDate(application.acknowledgementsRecordedAt) : 'with application submission'}
-                  {application.acknowledgementVersion ? ' · ' + application.acknowledgementVersion : ''}
+                  Recorded {formatDate(application.createdAt)} · vendor-onboarding-consent-v1
                 </p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {[
