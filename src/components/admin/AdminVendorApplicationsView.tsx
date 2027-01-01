@@ -64,8 +64,13 @@ export const AdminVendorApplicationsView: React.FC = () => {
         setError('');
       },
       (snapshotError) => {
-        console.error('Vendor applications could not be loaded:', snapshotError);
-        setError('Vendor applications could not be loaded. Check the Firestore rules deployment and administrator access.');
+        const errorCode = String((snapshotError as any)?.code || 'unknown');
+        console.error('Vendor applications could not be loaded:', { code: errorCode, error: snapshotError });
+        setError(errorCode === 'permission-denied'
+          ? 'Access denied by Firestore. Publish the latest Gauge House Firestore rules and confirm the signed-in admin email is gaugehouse1998@gmail.com.'
+          : errorCode === 'failed-precondition'
+            ? 'Firestore requires an index for this query. Open the browser console for the index link, or retry after the index is created.'
+            : `Vendor applications could not be loaded (Firestore: ${errorCode}). Check the database connection and administrator access.`);
         setLoading(false);
       },
     );
