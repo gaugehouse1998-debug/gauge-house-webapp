@@ -69,8 +69,8 @@ jobs:
           }
 
           const assetUrls = [
-            ...[...html.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']+\\.js(?:\\?[^"']*)?)["'][^>]*>/gi)].map((match) => match[1]),
-            ...[...html.matchAll(/<link\\b[^>]*\\brel=["']stylesheet["'][^>]*\\bhref=["']([^"']+\\.css(?:\\?[^"']*)?)["'][^>]*>/gi)].map((match) => match[1]),
+            ...[...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+\.js(?:\\?[^"']*)?)["'][^>]*>/gi)].map((match) => match[1]),
+            ...[...html.matchAll(/<link\b[^>]*\brel=["']stylesheet["'][^>]*\bhref=["']([^"']+\.css(?:\\?[^"']*)?)["'][^>]*>/gi)].map((match) => match[1]),
           ];
           if (assetUrls.length < 2) {
             throw new Error('Compiled JavaScript/CSS references were not found in production HTML.');
