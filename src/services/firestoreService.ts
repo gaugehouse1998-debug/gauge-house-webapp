@@ -1211,6 +1211,72 @@ export async function saveCustomerProfile(
   }
 }
 
+export async function setCustomerAccountSuspensionInFirestore(
+  customerUid: string,
+  status: 'active' | 'suspended',
+): Promise<void> {
+  if (!customerUid) throw new Error('A valid customer account is required.');
+
+  const blockRef = doc(db, 'blocked_customer_uids', customerUid);
+  const existingBlock = await getDoc(blockRef);
+  if (existingBlock.exists() && existingBlock.data().reason === 'admin_permanently_deleted') {
+    throw new Error('This customer account was permanently deleted and cannot be reactivated or suspended again.');
+  }
+
+  const now = new Date().toISOString();
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'users', customerUid), {
+    accountStatus: status,
+    accountStatusUpdatedAt: now,
+  }, { merge: true });
+
+  if (status === 'suspended') {
+    batch.set(blockRef, {
+      uid: customerUid,
+      reason: 'admin_suspended',
+      status: 'suspended',
+      suspendedAt: now,
+      suspendedBy: auth.currentUser?.uid || '',
+      updatedAt: now,
+    });
+  } else if (existingBlock.exists()) {
+    batch.delete(blockRef);
+  }
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, status === 'suspended' ? OperationType.UPDATE : OperationType.WRITE, `users/${customerUid}`);
+  }
+}
+
+export async function isCustomerUidSuspended(customerUid: string): Promise<boolean> {
+  if (!customerUid) return false;
+  const snapshot = await getDoc(doc(db, 'blocked_customer_uids', customerUid));
+  return snapshot.exists() &&
+    snapshot.data().reason === 'admin_suspended' &&
+    snapshot.data().status === 'suspended';
+}
+
+export function subscribeToCustomerSuspension(
+  customerUid: string,
+  onData: (suspended: boolean) => void,
+  onError?: (error: unknown) => void,
+) {
+  return onSnapshot(
+    doc(db, 'blocked_customer_uids', customerUid),
+    (snapshot) => onData(
+      snapshot.exists() &&
+      snapshot.data().reason === 'admin_suspended' &&
+      snapshot.data().status === 'suspended'
+    ),
+    (error) => {
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.GET, `blocked_customer_uids/${customerUid}`);
+    },
+  );
+}
+
 export async function syncCustomerOnAuth(
   user: User,
   extra?: { name?: string; companyName?: string; phone?: string; address?: string; city?: string }
