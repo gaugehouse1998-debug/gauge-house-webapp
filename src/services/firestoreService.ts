@@ -306,7 +306,9 @@ export function subscribeToProducts(onData: (products: Product[]) => void, onErr
   const path = 'products';
   return onSnapshot(
     collection(db, path),
+    { includeMetadataChanges: true },
     (snapshot) => {
+      if (snapshot.metadata.fromCache && snapshot.empty) return;
       const list: Product[] = [];
       snapshot.forEach((d) => {
         list.push({ id: d.id, ...d.data() } as Product);
@@ -524,7 +526,9 @@ export function subscribeToOrders(onData: (orders: Order[]) => void, onError?: (
   const path = 'orders';
   return onSnapshot(
     collection(db, path),
+    { includeMetadataChanges: true },
     (snapshot) => {
+      if (snapshot.metadata.fromCache && snapshot.empty) return;
       const list: Order[] = [];
       snapshot.forEach((d) => {
         list.push({ id: d.id, ...d.data() } as Order);
@@ -1156,7 +1160,9 @@ export function subscribeToCustomers(
   const path = 'users';
   return onSnapshot(
     collection(db, path),
+    { includeMetadataChanges: true },
     (snapshot) => {
+      if (snapshot.metadata.fromCache && snapshot.empty) return;
       const list: CustomerUser[] = [];
       snapshot.forEach((d) => {
         const data = d.data() as CustomerUser;
@@ -1187,7 +1193,9 @@ export function subscribeToDeletedCustomerAccounts(
   const path = 'deleted_customer_accounts';
   return onSnapshot(
     collection(db, path),
+    { includeMetadataChanges: true },
     (snapshot) => {
+      if (snapshot.metadata.fromCache && snapshot.empty) return;
       const list: DeletedCustomerAccount[] = [];
       snapshot.forEach((deletedDoc) => {
         const record = deletedDoc.data();
