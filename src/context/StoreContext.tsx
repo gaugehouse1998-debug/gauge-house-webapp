@@ -131,10 +131,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const snapshotLink = document.querySelector<HTMLLinkElement>(
       'link[rel="preload"][as="fetch"][href*="catalog-snapshot.json"]',
     );
+    // Do not depend exclusively on the HTML preload tag: Vite's base URL is
+    // the reliable path for both the repository subpath and root deployments.
+    const snapshotUrl = snapshotLink?.href || `${import.meta.env.BASE_URL}catalog-snapshot.json`;
 
-    if (!snapshotLink?.href) return;
-
-    fetch(snapshotLink.href, { cache: 'force-cache' })
+    fetch(snapshotUrl, { cache: snapshotLink ? 'force-cache' : 'no-cache' })
       .then((response) => {
         if (!response.ok) throw new Error(`Catalogue snapshot returned HTTP ${response.status}`);
         return response.json();
@@ -152,7 +153,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
         if (validProducts.length === 0) return;
 
-        setProducts(validProducts);
+        setProducts((current) => current.length > 0 ? current : validProducts);
         writePublicProductCache(validProducts);
         setLoadingProducts(false);
       })
@@ -181,9 +182,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
     const unsubProducts = subscribeToProducts(
       (data) => {
-        liveProductsReceivedRef.current = true;
-        setProducts(data);
-        writePublicProductCache(data);
+        // A first empty snapshot can be Firestore's local cache, not the server.
+        // Never let that empty cache erase the published catalogue snapshot.
+        if (data.length > 0) {
+          liveProductsReceivedRef.current = true;
+          setProducts(data);
+          writePublicProductCache(data);
+        } else {
+          setProducts((current) => current.length > 0 ? current : data);
+        }
         setLoadingProducts(false);
       },
       (err) => {
