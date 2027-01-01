@@ -25,6 +25,11 @@ type VendorApplication = {
   estimatedRequirement?: string;
   preferredPaymentTerms?: string;
   additionalNotes?: string;
+  readClientPack?: boolean;
+  acknowledgedSupplyTerms?: boolean;
+  contactConsent?: boolean;
+  acknowledgementsRecordedAt?: string;
+  acknowledgementVersion?: string;
   status?: string;
   adminNotes?: string;
   createdAt?: string;
@@ -176,6 +181,28 @@ export const AdminVendorApplicationsView: React.FC = () => {
                     <p className="mt-1 whitespace-pre-wrap font-semibold text-neutral-900">{value}</p>
                   </div>
                 ))}
+              </div>
+
+              <div className="space-y-2 rounded-xl border border-orange-100 bg-orange-50/50 p-3">
+                <h4 className="text-[10px] font-extrabold uppercase tracking-wide text-neutral-700">Customer confirmations</h4>
+                <p className="text-[10px] text-neutral-500">
+                  Recorded {application.acknowledgementsRecordedAt ? formatDate(application.acknowledgementsRecordedAt) : 'with application submission'}
+                  {application.acknowledgementVersion ? ' · ' + application.acknowledgementVersion : ''}
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {[
+                    ['Client Pack PDF reviewed', application.readClientPack],
+                    ['Standard Supply Terms acknowledged', application.acknowledgedSupplyTerms],
+                    ['Business contact consent given', application.contactConsent],
+                  ].map(([label, accepted]) => (
+                    <div key={String(label)} className="rounded-lg border border-neutral-200 bg-white p-2">
+                      <p className="text-[10px] text-neutral-600">{String(label)}</p>
+                      <p className={`mt-1 text-[11px] font-extrabold ${accepted ? 'text-emerald-700' : 'text-red-700'}`}>
+                        {accepted ? 'Confirmed' : 'Not confirmed'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-3 border-t border-neutral-100 pt-3 sm:grid-cols-[220px_minmax(0,1fr)_auto] sm:items-end">
