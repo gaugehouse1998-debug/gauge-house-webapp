@@ -498,11 +498,11 @@ export async function generateAllStaticPages() {
       const imageValue = value.trim();
       if (/^https?:\/\//i.test(imageValue) || imageValue.startsWith('/')) return imageValue;
 
-      const match = imageValue.match(/^data:(image\/(?:jpeg|png|webp|gif|svg\+xml));base64,([A-Za-z0-9+/=\\s]+)$/i);
+      const match = imageValue.match(/^data:(image\/(?:jpeg|png|webp|gif|svg\+xml));base64,([A-Za-z0-9+/=]+)$/i);
       if (!match) return undefined;
 
       const mimeType = match[1].toLowerCase();
-      const imageBuffer = Buffer.from(match[2].replace(/\\s/g, ''), 'base64');
+      const imageBuffer = Buffer.from(match[2], 'base64');
       if (!imageBuffer.length) return undefined;
 
       const extensionByMime: Record<string, string> = {
