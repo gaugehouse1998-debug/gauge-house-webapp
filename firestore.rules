@@ -529,8 +529,7 @@ service cloud.firestore {
           'ntn', 'strn', 'companyWebsite', 'industry', 'billingAddress',
           'deliveryAddress', 'city', 'productsInterested', 'estimatedRequirement',
           'preferredPaymentTerms', 'additionalNotes', 'readClientPack',
-          'acknowledgedSupplyTerms', 'contactConsent', 'acknowledgementsRecordedAt',
-          'acknowledgementVersion', 'status', 'createdAt', 'updatedAt'
+          'acknowledgedSupplyTerms', 'contactConsent', 'status', 'createdAt', 'updatedAt'
         ]) &&
         request.resource.data.keys().hasAll([
           'userId', 'accountEmail', 'companyLegalName', 'companyRegistrationNumber',
@@ -545,8 +544,6 @@ service cloud.firestore {
         request.resource.data.readClientPack == true &&
         request.resource.data.acknowledgedSupplyTerms == true &&
         request.resource.data.contactConsent == true &&
-        (!('acknowledgementsRecordedAt' in request.resource.data) || request.resource.data.acknowledgementsRecordedAt is string) &&
-        (!('acknowledgementVersion' in request.resource.data) || request.resource.data.acknowledgementVersion is string) &&
         request.resource.data.companyLegalName is string &&
         request.resource.data.companyLegalName.size() >= 2 &&
         request.resource.data.companyLegalName.size() <= 160 &&
