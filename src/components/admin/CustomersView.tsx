@@ -38,7 +38,7 @@ interface CustomersViewProps {
   onSelectOrder?: (order: Order) => void;
   onUpdateCustomerStatus?: (uid: string, status: 'active' | 'suspended') => Promise<void>;
   onDeleteCustomer?: (customer: CustomerUser) => void;
-  onRecoverCustomer?: (customerUid: string) => Promise<void>;
+  onRecoverCustomer?: (customerUid: string) => Promise<boolean>;
   onShowNotification?: (type: 'success' | 'error' | 'info', message: string) => void;
 }
 
@@ -591,7 +591,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  onRecoverCustomer(c.uid);
+                                  void onRecoverCustomer(c.uid);
                                 }}
                                 className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 font-bold rounded-lg text-[11px] transition-colors inline-flex items-center gap-1 cursor-pointer border border-emerald-200 hover:border-emerald-600"
                                 title="Recover this customer account"
@@ -1027,8 +1027,8 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                 <button
                   type="button"
                   onClick={async () => {
-                    await onRecoverCustomer(selectedCustomer.uid);
-                    setSelectedCustomer(null);
+                    const recovered = await onRecoverCustomer(selectedCustomer.uid);
+                    if (recovered) setSelectedCustomer(null);
                   }}
                   className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
                 >
