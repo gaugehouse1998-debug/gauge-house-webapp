@@ -68,21 +68,18 @@ jobs:
             throw new Error('Raw Vite source entry found in production HTML; compiled app is not being served.');
           }
 
-          const assetUrls = [
-            ...[...html.matchAll(/<script\b[^>]*\bsrc=["']([^"']+\.js(?:\\?[^"']*)?)["'][^>]*>/gi)].map((match) => match[1]),
-            ...[...html.matchAll(/<link\b[^>]*\brel=["']stylesheet["'][^>]*\bhref=["']([^"']+\.css(?:\\?[^"']*)?)["'][^>]*>/gi)].map((match) => match[1]),
-          ];
-          if (assetUrls.length < 2) {
-            throw new Error('Compiled JavaScript/CSS references were not found in production HTML.');
+          const assetsDir = path.join(dist, 'assets');
+          if (!fs.existsSync(assetsDir)) throw new Error('Production assets directory is missing.');
+          const assetFiles = fs.readdirSync(assetsDir);
+          const jsFiles = assetFiles.filter((name) => /^index-.*\\.js$/i.test(name));
+          const cssFiles = assetFiles.filter((name) => /^index-.*\\.css$/i.test(name));
+          if (jsFiles.length === 0 || cssFiles.length === 0) {
+            throw new Error('Compiled production JavaScript or CSS asset is missing.');
           }
-
-          for (const assetUrl of assetUrls) {
-            const marker = '/assets/';
-            const assetIndex = assetUrl.indexOf(marker);
-            if (assetIndex < 0) throw new Error('Unexpected production asset URL: ' + assetUrl);
-            const relativeAsset = assetUrl.slice(assetIndex + marker.length).split(/[?#]/, 1)[0];
-            const assetPath = path.join(dist, 'assets', relativeAsset);
-            if (!fs.existsSync(assetPath)) throw new Error('Compiled production asset is missing: ' + assetPath);
+          for (const assetName of [...jsFiles, ...cssFiles]) {
+            if (!html.includes(assetName)) {
+              throw new Error('Production HTML does not reference the compiled asset: ' + assetName);
+            }
           }
 
           const snapshotPath = path.join(dist, 'catalog-snapshot.json');
