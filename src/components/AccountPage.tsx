@@ -176,13 +176,36 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       return;
     }
     if (!vendorReadPack || !vendorAcknowledgeTerms || !vendorContactConsent) {
-      setVendorError('Please confirm that you have reviewed the Client Pack, acknowledged the supply terms and consented to business contact.');
+      setVendorError('Please confirm all three required statements before submitting.');
+      return;
+    }
+    const normalizedVendorForm = Object.fromEntries(
+      Object.entries(vendorForm).map(([key, value]) => [key, value.trim()])
+    ) as typeof vendorForm;
+    const requiredVendorFields: Array<[keyof typeof vendorForm, string, number]> = [
+      ['companyLegalName', 'Company legal / registered name', 2],
+      ['contactPerson', 'Authorised contact person', 2],
+      ['designation', 'Designation', 2],
+      ['contactEmail', 'Business email', 5],
+      ['phone', 'Phone / WhatsApp', 5],
+      ['industry', 'Industry / business sector', 2],
+      ['billingAddress', 'Billing address', 5],
+      ['city', 'City', 2],
+      ['productsInterested', 'Products / instrumentation categories required', 5],
+    ];
+    const invalidField = requiredVendorFields.find(([key, , minLength]) => normalizedVendorForm[key].length < minLength);
+    if (invalidField) {
+      setVendorError(`Please enter a valid value for ${invalidField[1]} (at least ${invalidField[2]} characters).`);
+      return;
+    }
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedVendorForm.contactEmail)) {
+      setVendorError('Please enter a valid business email address.');
       return;
     }
     setVendorSubmitting(true);
     try {
       await createVendorApplicationInFirestore(user.uid, {
-        ...vendorForm,
+        ...normalizedVendorForm,
         accountEmail: user.email || '',
         readClientPack: true,
         acknowledgedSupplyTerms: true,
@@ -191,9 +214,14 @@ export const AccountPage: React.FC<AccountPageProps> = ({
     } catch (error: any) {
       console.error('Vendor registration submission failed:', error);
       const message = String(error?.message || '');
+      const errorCode = String(error?.code || '');
       setVendorError(/already exists|already submitted/i.test(message)
         ? 'A vendor registration is already linked to this account. Please contact Gauge House if your company details need to be updated.'
-        : 'We could not submit your application right now. Please try again or contact Gauge House on 0335-4499186.');
+        : errorCode === 'permission-denied'
+          ? 'Firebase has blocked this submission. The Firestore rules for the Gauge House database must be published before vendor applications can be submitted. Please contact the administrator.'
+          : errorCode === 'unavailable' || errorCode === 'deadline-exceeded'
+            ? 'The database connection is temporarily unavailable. Please check your internet connection and try again.'
+            : 'We could not submit your application. Please contact Gauge House on 0335-4499186 and share error code: ' + (errorCode || 'unknown') + '.');
     } finally {
       setVendorSubmitting(false);
     }
