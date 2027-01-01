@@ -1836,6 +1836,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
             }}
             onUpdateCustomerStatus={handleUpdateCustomerStatus}
             onDeleteCustomer={handleDeleteCustomerClick}
+            onRecoverCustomer={handleRecoverDeletedCustomer}
             onShowNotification={showNotification}
           />
         )}
