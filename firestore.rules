@@ -539,7 +539,10 @@ service cloud.firestore {
     }
 
     match /blocked_customer_uids/{uid} {
-      allow get, list, create, update, delete: if isAuthorizedAdmin();
+      // Customers may read only their own UID block record so the app can show a suspension notice.
+      // Only administrators can enumerate or modify the blocklist.
+      allow get: if isAuthorizedAdmin() || (isSignedIn() && request.auth.uid == uid);
+      allow list, create, update, delete: if isAuthorizedAdmin();
     }
 
     match /payment_accounts/{accountId} {
