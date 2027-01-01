@@ -71,8 +71,8 @@ jobs:
           const assetsDir = path.join(dist, 'assets');
           if (!fs.existsSync(assetsDir)) throw new Error('Production assets directory is missing.');
           const assetFiles = fs.readdirSync(assetsDir);
-          const jsFiles = assetFiles.filter((name) => /^index-.*\\.js$/i.test(name));
-          const cssFiles = assetFiles.filter((name) => /^index-.*\\.css$/i.test(name));
+          const jsFiles = assetFiles.filter((name) => name.startsWith('index-') && name.endsWith('.js'));
+          const cssFiles = assetFiles.filter((name) => name.startsWith('index-') && name.endsWith('.css'));
           if (jsFiles.length === 0 || cssFiles.length === 0) {
             throw new Error('Compiled production JavaScript or CSS asset is missing.');
           }
