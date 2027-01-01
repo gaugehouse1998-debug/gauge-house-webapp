@@ -1798,6 +1798,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         {activeTab === 'customers' && (
           <CustomersView
             customers={customers}
+            deletedCustomers={deletedCustomers}
             orders={orders}
             viewMode="all"
             formatPrice={formatPrice}
@@ -1817,6 +1818,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         {activeTab === 'leads' && (
           <CustomersView
             customers={customers}
+            deletedCustomers={deletedCustomers}
             orders={orders}
             viewMode="leads"
             formatPrice={formatPrice}
