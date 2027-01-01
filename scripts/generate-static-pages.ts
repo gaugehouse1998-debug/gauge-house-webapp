@@ -422,10 +422,61 @@ export async function generateAllStaticPages() {
     SEO_CATEGORIES = liveCatalog.seoCategories;
   } catch (error) {
     const detail = error instanceof Error ? error.message : String(error);
-    console.warn(
-      'Firestore catalogue prerendering is temporarily unavailable. Continuing the static build without product/category snapshots so blog, guide and app pages can still deploy.',
-      detail
-    );
+    const cachedSnapshotPath = path.resolve(__dirname, '..', 'public', 'catalog-snapshot.json');
+    let recoveredFromCache = false;
+
+    // Firestore Spark quotas can temporarily prevent build-time reads. Keep the
+    // last verified public catalogue available without exposing customer data.
+    if (fs.existsSync(cachedSnapshotPath)) {
+      try {
+        const cachedSnapshot = JSON.parse(fs.readFileSync(cachedSnapshotPath, 'utf-8'));
+        const cachedProducts = Array.isArray(cachedSnapshot.products)
+          ? cachedSnapshot.products
+              .filter((product: any) =>
+                product &&
+                typeof product.id === 'string' &&
+                product.published !== false &&
+                product.isSample !== true
+              )
+              .map((product: any) => ({
+                ...product,
+                title: String(product.title || 'Industrial Instrument'),
+                slug: String(product.slug || slugify(product.title || 'product')),
+                category: String(product.category || 'Industrial Instruments'),
+                brand: String(product.brand || 'Gauge House'),
+                sku: String(product.sku || ''),
+                description: String(product.description || ''),
+                images: Array.isArray(product.images) ? product.images : [],
+                specifications: product.specifications && typeof product.specifications === 'object'
+                  ? product.specifications
+                  : {},
+                price: Number(product.price) || 0,
+                salePrice: Number(product.salePrice) || undefined,
+                stock: Number(product.stock) || 0,
+              }))
+          : [];
+
+        if (cachedProducts.length > 0) {
+          SEO_PRODUCTS = cachedProducts;
+          SEO_CATEGORIES = Array.isArray(cachedSnapshot.categories) ? cachedSnapshot.categories : [];
+          recoveredFromCache = true;
+          console.warn(
+            `Firestore catalogue read failed; restored ${cachedProducts.length} published products from the last verified public snapshot.`,
+            detail
+          );
+        }
+      } catch (cacheError) {
+        console.error('The saved public catalogue snapshot could not be parsed:', cacheError);
+      }
+    }
+
+    if (!recoveredFromCache) {
+      console.error(
+        'Firestore catalogue prerendering failed and no valid public catalogue backup was available. Refusing to deploy an empty catalogue.',
+        detail
+      );
+      throw error;
+    }
   }
   // Publish a compact, public-only catalogue JSON alongside the static pages.
   // This lets the storefront paint products immediately on first visit, while
