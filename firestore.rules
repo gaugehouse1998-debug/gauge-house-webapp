@@ -545,6 +545,12 @@ service cloud.firestore {
       allow list, create, update, delete: if isAuthorizedAdmin();
     }
 
+    // Archived customer profile backups contain private personal information and are admin-only.
+    // Customers cannot view, create, update or recover their own deleted-account records directly.
+    match /deleted_customer_accounts/{uid} {
+      allow read, write: if isAuthorizedAdmin();
+    }
+
     match /payment_accounts/{accountId} {
       allow read: if isSignedIn() && isCustomerSessionAllowed();
       allow write: if isAuthorizedAdmin();
