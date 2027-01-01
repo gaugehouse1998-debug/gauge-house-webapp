@@ -1429,7 +1429,7 @@ export async function blockAndDeleteCustomerAccount(
     const profileData = profileSnapshot.exists()
       ? profileSnapshot.data()
       : (profileBackup ? { ...profileBackup } : null);
-    const normalizedEmail = String(customerEmail || profileData?.email || '').trim().toLowerCase();
+    const normalizedEmail = String(profileData?.email || customerEmail || '').trim().toLowerCase();
     if (!profileData || !normalizedEmail || normalizedEmail === SUPER_ADMIN_EMAIL) {
       throw new Error('The customer profile or its registered email could not be verified. The account was not deleted.');
     }
