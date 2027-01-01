@@ -13,6 +13,7 @@ import { CheckoutPage } from './components/CheckoutPage';
 import { QuotationRequestPage } from './components/QuotationRequestPage';
 import { OrderConfirmationPage } from './components/OrderConfirmationPage';
 import { AccountPage } from './components/AccountPage';
+import { SuspendedAccountScreen } from './components/SuspendedAccountScreen';
 import { AdminPortal } from './components/admin/AdminPortal';
 import { GuidesPage } from './components/GuidesPage';
 import { GuideDetailPage } from './components/GuideDetailPage';
@@ -40,7 +41,7 @@ const SHIPPING_POLICY_VERSION = 'gh-shipping-policy-v1-2026-12-23';
 
 function MainApp() {
   const { publishedProducts, categories, loading, settings, settingsLoaded } = useStore();
-  const { user, isAdmin, loading: authLoading } = useAuth();
+  const { user, isAdmin, loading: authLoading, isSuspended, suspensionLoading, signOut } = useAuth();
   const [analyticsConsent, setAnalyticsConsent] = useState<'unset' | 'accepted' | 'rejected'>(() => {
     try {
       const saved = window.localStorage.getItem('gh_analytics_consent');
@@ -328,6 +329,18 @@ function MainApp() {
 
   // Route matching logic
   const renderRouteContent = () => {
+    if (user && !isAdmin && suspensionLoading) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-slate-50">
+          <div className="h-9 w-9 animate-spin rounded-full border-4 border-orange-600 border-t-transparent" />
+        </div>
+      );
+    }
+
+    if (user && !isAdmin && isSuspended) {
+      return <SuspendedAccountScreen onSignOut={signOut} />;
+    }
+
     // 1. Admin Portal
     if (currentRoute === '/admin' || currentRoute.startsWith('/admin/')) {
       if (user && !isAdmin && !authLoading) {
@@ -614,8 +627,9 @@ function MainApp() {
   };
 
   const isAdminRoute = currentRoute === '/admin' || currentRoute.startsWith('/admin/');
+  const isRestrictedCustomer = !!user && !isAdmin && (isSuspended || suspensionLoading);
   const adFreeRoutePrefixes = ['/cart', '/checkout', '/account', '/portal', '/business-services', '/request-quotation', '/quotation-request', '/order-confirmation', '/privacy-policy', '/socials'];
-  const isAdEligibleRoute = !isAdminRoute && !adFreeRoutePrefixes.some((route) => currentRoute === route || currentRoute.startsWith(`${route}/`));
+  const isAdEligibleRoute = !isAdminRoute && !isRestrictedCustomer && !adFreeRoutePrefixes.some((route) => currentRoute === route || currentRoute.startsWith(`${route}/`));
   const isAppPopupDisabled =
     isAdminRoute ||
     ['/cart', '/checkout', '/account', '/portal', '/business-services', '/request-quotation', '/quotation-request', '/order-confirmation', '/socials'].includes(currentRoute);
@@ -623,7 +637,7 @@ function MainApp() {
   return (
     <div className="min-h-screen flex flex-col bg-neutral-50 font-sans text-neutral-900 antialiased selection:bg-orange-500 selection:text-white">
       {/* Customer Header (hidden on Admin route) */}
-      {!isAdminRoute && (
+      {!isAdminRoute && !isRestrictedCustomer && (
         <Header
           currentRoute={currentRoute}
           navigate={navigate}
@@ -642,7 +656,7 @@ function MainApp() {
         {renderRouteContent()}
       </main>
 
-      {!isAdminRoute && (
+      {!isAdminRoute && !isRestrictedCustomer && (
         <FloatingCategoryNavigator currentRoute={currentRoute} navigate={navigate} />
       )}
 
@@ -650,33 +664,37 @@ function MainApp() {
       {isAdEligibleRoute && <AdsterraBanner placement="footer" className="bg-neutral-50 py-1" />}
 
       {/* Customer Footer (hidden on Admin route) */}
-      {!isAdminRoute && <Footer navigate={navigate} />}
+      {!isAdminRoute && !isRestrictedCustomer && <Footer navigate={navigate} />}
 
       {/* Anonymous traffic measurement is opt-in and excludes email/password details. */}
-      {!isAdminRoute && analyticsConsent === 'unset' && (
+      {!isAdminRoute && !isRestrictedCustomer && analyticsConsent === 'unset' && (
         <AnalyticsConsentBanner onChoose={chooseAnalyticsConsent} />
       )}
 
       {/* Google review reminder for storefront visitors */}
-      {!isAdminRoute && <GoogleReviewNudge paused={appDownloadPopupOpen} />}
+      {!isAdminRoute && !isRestrictedCustomer && <GoogleReviewNudge paused={appDownloadPopupOpen} />}
 
       {/* Instant Search Overlay */}
-      <SearchModal
-        isOpen={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        navigate={navigate}
-      />
+      {!isRestrictedCustomer && (
+        <>
+          <SearchModal
+            isOpen={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            navigate={navigate}
+          />
 
-      {/* Quick View Modal */}
-      <QuickViewModal
-        product={quickViewProduct}
-        isOpen={!!quickViewProduct}
-        onClose={() => setQuickViewProduct(null)}
-        navigate={navigate}
-      />
+          {/* Quick View Modal */}
+          <QuickViewModal
+            product={quickViewProduct}
+            isOpen={!!quickViewProduct}
+            onClose={() => setQuickViewProduct(null)}
+            navigate={navigate}
+          />
+        </>
+      )}
 
       {/* Promote the official Android app without interrupting admin or checkout flows. */}
-      <AppDownloadPopup disabled={isAppPopupDisabled} onVisibilityChange={setAppDownloadPopupOpen} />
+      {!isRestrictedCustomer && <AppDownloadPopup disabled={isAppPopupDisabled} onVisibilityChange={setAppDownloadPopupOpen} />}
     </div>
   );
 }
