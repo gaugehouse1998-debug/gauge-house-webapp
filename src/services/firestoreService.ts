@@ -73,20 +73,48 @@ export async function createVendorApplicationInFirestore(
   submission: VendorApplicationSubmission,
 ): Promise<void> {
   if (!userId) throw new Error('A signed-in account is required.');
+  if (
+    submission.readClientPack !== true ||
+    submission.acknowledgedSupplyTerms !== true ||
+    submission.contactConsent !== true
+  ) {
+    throw new Error('All three vendor onboarding confirmations are required.');
+  }
   const applicationRef = doc(db, 'vendor_applications', userId);
   const existing = await getDoc(applicationRef);
   if (existing.exists()) {
     throw new Error('A vendor registration already exists for this account.');
   }
   const now = new Date().toISOString();
+  const acknowledgementVersion = 'vendor-onboarding-consent-v1';
+  const acknowledgementRecord = {
+    readClientPack: true,
+    acknowledgedSupplyTerms: true,
+    contactConsent: true,
+    recordedAt: now,
+    version: acknowledgementVersion,
+    clientPackFileName: 'Gauge_House_Client_Pack.pdf',
+  };
   const record = cleanFirestoreData({
     ...submission,
     userId,
+    acknowledgementsRecordedAt: now,
+    acknowledgementVersion,
     status: 'submitted',
     createdAt: now,
     updatedAt: now,
   });
-  await setDoc(applicationRef, record);
+  const userProfileRef = doc(db, 'users', userId);
+  const batch = writeBatch(db);
+  batch.set(applicationRef, record);
+  batch.set(userProfileRef, {
+    vendorAcknowledgements: {
+      ...acknowledgementRecord,
+      applicationId: userId,
+      companyLegalName: submission.companyLegalName,
+    },
+  }, { merge: true });
+  await batch.commit();
 }
 
 export function subscribeToVendorApplication(
