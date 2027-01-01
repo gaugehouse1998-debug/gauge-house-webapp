@@ -498,6 +498,35 @@ service cloud.firestore {
       allow write: if isAuthorizedAdmin();
     }
 
+    // Allow a signed-in customer to add only their own vendor-onboarding acknowledgement
+    // to an existing profile, even when a legacy profile has a nonstandard role value.
+    // This does not permit changing role, contact data, or any other customer fields.
+    function isValidCustomerVendorConsentUpdate(userId) {
+      return isSignedIn() &&
+        request.auth.uid == userId &&
+        isCustomerSessionAllowed() &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['vendorAcknowledgements']) &&
+        request.resource.data.vendorAcknowledgements is map &&
+        request.resource.data.vendorAcknowledgements.keys().hasOnly([
+          'readClientPack', 'acknowledgedSupplyTerms', 'contactConsent',
+          'recordedAt', 'version', 'clientPackFileName', 'applicationId', 'companyLegalName'
+        ]) &&
+        request.resource.data.vendorAcknowledgements.keys().hasAll([
+          'readClientPack', 'acknowledgedSupplyTerms', 'contactConsent',
+          'recordedAt', 'version', 'clientPackFileName', 'applicationId', 'companyLegalName'
+        ]) &&
+        request.resource.data.vendorAcknowledgements.readClientPack == true &&
+        request.resource.data.vendorAcknowledgements.acknowledgedSupplyTerms == true &&
+        request.resource.data.vendorAcknowledgements.contactConsent == true &&
+        request.resource.data.vendorAcknowledgements.recordedAt is string &&
+        request.resource.data.vendorAcknowledgements.version == 'vendor-onboarding-consent-v1' &&
+        request.resource.data.vendorAcknowledgements.clientPackFileName == 'Gauge_House_Client_Pack.pdf' &&
+        request.resource.data.vendorAcknowledgements.applicationId == userId &&
+        request.resource.data.vendorAcknowledgements.companyLegalName is string &&
+        request.resource.data.vendorAcknowledgements.companyLegalName.size() >= 2 &&
+        request.resource.data.vendorAcknowledgements.companyLegalName.size() <= 160;
+    }
+
     match /users/{userId} {
       allow read: if isAuthorizedAdmin() ||
         (isSignedIn() && request.auth.uid == userId && isCustomerSessionAllowed());
@@ -507,7 +536,7 @@ service cloud.firestore {
         isCustomerSessionAllowed() &&
         (!('role' in request.resource.data) || request.resource.data.role == 'customer')
       );
-      allow update: if isAuthorizedAdmin() || (
+      allow update: if isAuthorizedAdmin() || isValidCustomerVendorConsentUpdate(userId) || (
         isSignedIn() &&
         request.auth.uid == userId &&
         isCustomerSessionAllowed() &&
@@ -688,7 +717,7 @@ service cloud.firestore {
         isCustomerSessionAllowed() &&
         (!('role' in request.resource.data) || request.resource.data.role == 'customer')
       );
-      allow update: if isAuthorizedAdmin() || (
+      allow update: if isAuthorizedAdmin() || isValidCustomerVendorConsentUpdate(userId) || (
         isSignedIn() &&
         request.auth.uid == userId &&
         isCustomerSessionAllowed() &&
