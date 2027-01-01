@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { gunzipSync } from 'zlib';
 import { fileURLToPath } from 'url';
 import { deleteApp, initializeApp } from 'firebase/app';
 import { collection, getDocs, getFirestore, limit, query, startAfter, terminate } from 'firebase/firestore';
@@ -429,7 +430,10 @@ export async function generateAllStaticPages() {
     // last verified public catalogue available without exposing customer data.
     if (fs.existsSync(cachedSnapshotPath)) {
       try {
-        const cachedSnapshot = JSON.parse(fs.readFileSync(cachedSnapshotPath, 'utf-8'));
+        const cachedFile = JSON.parse(fs.readFileSync(cachedSnapshotPath, 'utf-8'));
+        const cachedSnapshot = cachedFile?.encoding === 'gzip+base64' && typeof cachedFile.data === 'string'
+          ? JSON.parse(gunzipSync(Buffer.from(cachedFile.data, 'base64')).toString('utf-8'))
+          : cachedFile;
         const cachedProducts = Array.isArray(cachedSnapshot.products)
           ? cachedSnapshot.products
               .filter((product: any) =>
