@@ -16,7 +16,9 @@ import {
   syncCustomerOnAuth,
   saveCustomerProfile,
   deleteCustomerAccountInFirestore,
-  isCustomerEmailPermanentlyBlocked
+  isCustomerEmailPermanentlyBlocked,
+  isCustomerUidSuspended,
+  subscribeToCustomerSuspension
 } from '../services/firestoreService';
 import { CustomerUser } from '../types';
 
@@ -27,6 +29,8 @@ interface AuthContextType {
   customerProfile: CustomerUser | null;
   loading: boolean;
   isAdmin: boolean;
+  isSuspended: boolean;
+  suspensionLoading: boolean;
   signInWithEmail: (email: string, password: string) => Promise<void>;
   adminSignInWithEmail: (email: string, password: string) => Promise<void>;
   adminSignInWithGoogle: () => Promise<void>;
@@ -52,6 +56,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [customerProfile, setCustomerProfile] = useState<CustomerUser | null>(null);
   const [isAdmin, setIsAdmin] = useState<boolean>(false);
+  const [isSuspended, setIsSuspended] = useState<boolean>(false);
+  const [suspensionLoading, setSuspensionLoading] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
 
   const verifyAdmin = async (currentUser: User | null): Promise<boolean> => {
@@ -97,6 +103,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       try {
         if (currentUser) {
+          setSuspensionLoading(true);
           const isAdm = await verifyAdmin(currentUser);
           if (!isAdm) {
             const blocked = await isCustomerEmailPermanentlyBlocked(currentUser.email || '');
@@ -105,27 +112,45 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
               setUser(null);
               setCustomerProfile(null);
               setIsAdmin(false);
+              setIsSuspended(false);
+              setSuspensionLoading(false);
               return;
             }
+
+            const suspended = await isCustomerUidSuspended(currentUser.uid);
+            setIsSuspended(suspended);
             setUser(currentUser);
-            await syncProfile(currentUser);
+            if (suspended) {
+              // Keep the authenticated session only to show the suspension notice and allow sign-out.
+              // Firestore rules independently deny all customer purchase writes while the UID is blocked.
+              setCustomerProfile(null);
+            } else {
+              await syncProfile(currentUser);
+            }
+            setSuspensionLoading(false);
           } else {
+            setIsSuspended(false);
+            setSuspensionLoading(false);
             setUser(currentUser);
             setCustomerProfile(null);
           }
         } else {
           setUser(null);
           setIsAdmin(false);
+          setIsSuspended(false);
+          setSuspensionLoading(false);
           setCustomerProfile(null);
         }
       } catch (err) {
         console.error('Error in auth state change:', err);
         setIsAdmin(false);
+        setSuspensionLoading(false);
         // Fail closed for customer sessions if the blocklist cannot be checked.
         if (currentUser && currentUser.email?.toLowerCase() !== AUTHORIZED_ADMIN_EMAIL.toLowerCase()) {
           await fbSignOut(auth).catch(() => undefined);
           setUser(null);
           setCustomerProfile(null);
+          setIsSuspended(false);
         }
       } finally {
         setLoading(false);
@@ -134,6 +159,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return () => unsubscribe();
   }, []);
+
+  // A live UID-block listener immediately switches an already signed-in customer to the suspension screen.
+  useEffect(() => {
+    if (!user || isAdmin) return;
+    return subscribeToCustomerSuspension(
+      user.uid,
+      (suspended) => setIsSuspended(suspended),
+      (error) => {
+        console.error('Could not monitor customer suspension status:', error);
+        if ((error as any)?.code === 'permission-denied') setIsSuspended(true);
+      },
+    );
+  }, [user?.uid, isAdmin]);
 
   const signInWithEmail = async (email: string, password: string): Promise<void> => {
     const cleanEmail = email.trim().toLowerCase();
@@ -160,14 +198,27 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(null);
         setCustomerProfile(null);
         setIsAdmin(false);
+        setIsSuspended(false);
         throw new Error('This customer account has been permanently blocked from Gauge House. Please contact the administrator if you believe this is an error.');
       }
+
+      setSuspensionLoading(true);
+      const suspended = await isCustomerUidSuspended(authUser.uid);
+      setIsSuspended(suspended);
+      setSuspensionLoading(false);
+      setUser(authUser);
+      if (suspended) {
+        setCustomerProfile(null);
+      } else {
+        await syncProfile(authUser);
+      }
+      return;
     }
 
+    setIsSuspended(false);
+    setSuspensionLoading(false);
     setUser(authUser);
-    if (!isAuthAdmin) {
-      await syncProfile(authUser);
-    }
+    setCustomerProfile(null);
   };
 
   const adminSignInWithEmail = async (email: string, password: string): Promise<void> => {
@@ -276,6 +327,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
 
+    setIsSuspended(false);
+    setSuspensionLoading(false);
     setUser(result.user);
     const profile = await syncCustomerOnAuth(result.user, {
       name: data.name.trim(),
@@ -294,6 +347,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setCustomerProfile(null);
       setIsAdmin(false);
+      setIsSuspended(false);
+      setSuspensionLoading(false);
     } catch (error) {
       console.error('Sign out error:', error);
       throw error;
@@ -304,8 +359,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (user) {
       const isAdm = await verifyAdmin(user);
       if (!isAdm) {
-        await syncProfile(user);
+        const suspended = await isCustomerUidSuspended(user.uid);
+        setIsSuspended(suspended);
+        if (!suspended) await syncProfile(user);
+        else setCustomerProfile(null);
       } else {
+        setIsSuspended(false);
         setCustomerProfile(null);
       }
     }
@@ -326,6 +385,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUser(null);
       setCustomerProfile(null);
       setIsAdmin(false);
+      setIsSuspended(false);
+      setSuspensionLoading(false);
     } catch (error) {
       console.error('Error deleting account:', error);
       throw error;
@@ -339,6 +400,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         customerProfile,
         loading,
         isAdmin,
+        isSuspended,
+        suspensionLoading,
         signInWithEmail,
         adminSignInWithEmail,
         adminSignInWithGoogle,
