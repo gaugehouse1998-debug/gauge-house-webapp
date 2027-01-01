@@ -632,9 +632,13 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                 <tr>
                   <td colSpan={9} className="py-12 text-center text-neutral-400">
                     <Users className="w-8 h-8 text-neutral-300 mx-auto mb-2" />
-                    <p className="font-bold text-neutral-700 text-sm">No customers found</p>
-                    <p className="text-xs text-neutral-400 mt-0.5">
-                      Try adjusting your search query or status filters.
+                    <p className="font-bold text-neutral-700 text-sm">
+                      {customerListView === 'deleted' ? 'No recoverable deleted accounts found' : 'No customers found'}
+                    </p>
+                    <p className="text-xs text-neutral-400 mt-0.5 max-w-lg mx-auto">
+                      {customerListView === 'deleted'
+                        ? 'Only accounts moved to Deleted Accounts after the recovery archive was enabled can be restored here. Accounts deleted before a backup was created will not appear in this list.'
+                        : 'Try adjusting your search query or status filters.'}
                     </p>
                   </td>
                 </tr>
