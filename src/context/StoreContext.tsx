@@ -131,11 +131,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     const snapshotLink = document.querySelector<HTMLLinkElement>(
       'link[rel="preload"][as="fetch"][href*="catalog-snapshot.json"]',
     );
-    // Do not depend exclusively on the HTML preload tag: Vite's base URL is
-    // the reliable path for both the repository subpath and root deployments.
-    const snapshotUrl = snapshotLink?.href || `${import.meta.env.BASE_URL}catalog-snapshot.json`;
+    // The production static-page generator inserts this versioned preload
+    // link on every storefront route. Use it as the canonical snapshot URL.
+    if (!snapshotLink?.href) return;
 
-    fetch(snapshotUrl, { cache: snapshotLink ? 'force-cache' : 'no-cache' })
+    fetch(snapshotLink.href, { cache: 'force-cache' })
       .then((response) => {
         if (!response.ok) throw new Error(`Catalogue snapshot returned HTTP ${response.status}`);
         return response.json();
