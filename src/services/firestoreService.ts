@@ -43,6 +43,12 @@ import { hashCustomerEmail } from '../utils/accountHash';
 
 const SUPER_ADMIN_EMAIL = 'gaugehouse1998@gmail.com';
 
+export interface DeletedCustomerAccount extends CustomerUser {
+  deletedAt?: string;
+  deletedBy?: string;
+  recoveryAvailable: boolean;
+}
+
 export interface VendorApplicationSubmission {
   accountEmail: string;
   companyLegalName: string;
@@ -1174,6 +1180,45 @@ export function subscribeToCustomers(
   );
 }
 
+export function subscribeToDeletedCustomerAccounts(
+  onData: (customers: DeletedCustomerAccount[]) => void,
+  onError?: (err: unknown) => void,
+) {
+  const path = 'deleted_customer_accounts';
+  return onSnapshot(
+    collection(db, path),
+    (snapshot) => {
+      const list: DeletedCustomerAccount[] = [];
+      snapshot.forEach((deletedDoc) => {
+        const record = deletedDoc.data();
+        const profile = record.profile && typeof record.profile === 'object'
+          ? record.profile as CustomerUser
+          : null;
+        if (!profile || !profile.email) {
+          return;
+        }
+        const deletedAtValue = record.deletedAt;
+        const deletedAt = deletedAtValue && typeof deletedAtValue.toDate === 'function'
+          ? deletedAtValue.toDate().toISOString()
+          : (typeof deletedAtValue === 'string' ? deletedAtValue : undefined);
+        list.push({
+          ...profile,
+          uid: deletedDoc.id,
+          deletedAt,
+          deletedBy: typeof record.deletedBy === 'string' ? record.deletedBy : undefined,
+          recoveryAvailable: true,
+        });
+      });
+      list.sort((a, b) => new Date(b.deletedAt || 0).getTime() - new Date(a.deletedAt || 0).getTime());
+      onData(list);
+    },
+    (error) => {
+      if (onError) onError(error);
+      else handleFirestoreError(error, OperationType.GET, path);
+    },
+  );
+}
+
 export async function getCustomer(uid: string): Promise<CustomerUser | null> {
   const path = `users/${uid}`;
   try {
@@ -1364,21 +1409,53 @@ export async function syncCustomerOnAuth(
 export async function blockAndDeleteCustomerAccount(
   customerUid: string,
   customerEmail: string,
+  profileBackup?: CustomerUser | null,
 ): Promise<{ deletedOrdersCount: number; deletedProofsCount: number }> {
-  const normalizedEmail = String(customerEmail || '').trim().toLowerCase();
-  if (!customerUid || !normalizedEmail || normalizedEmail === SUPER_ADMIN_EMAIL) {
-    throw new Error('A valid customer account is required for permanent deletion.');
+  if (!customerUid) {
+    throw new Error('A valid customer account is required for deletion.');
   }
 
   try {
+    const userRef = doc(db, 'users', customerUid);
+    const deletedRef = doc(db, 'deleted_customer_accounts', customerUid);
+    const [profileSnapshot, existingArchive] = await Promise.all([
+      getDoc(userRef),
+      getDoc(deletedRef),
+    ]);
+    if (existingArchive.exists()) {
+      throw new Error('This customer account is already in Deleted Accounts.');
+    }
+
+    const profileData = profileSnapshot.exists()
+      ? profileSnapshot.data()
+      : (profileBackup ? { ...profileBackup } : null);
+    const normalizedEmail = String(customerEmail || profileData?.email || '').trim().toLowerCase();
+    if (!profileData || !normalizedEmail || normalizedEmail === SUPER_ADMIN_EMAIL) {
+      throw new Error('The customer profile or its registered email could not be verified. The account was not deleted.');
+    }
+
     const emailHash = await hashCustomerEmail(normalizedEmail);
-    // The email itself is not stored in the block record. The SHA-256 document ID is the tombstone.
+    const now = new Date().toISOString();
     const batch = writeBatch(db);
+
+    // Keep a private profile snapshot so an administrator can restore the same UID and login later.
+    batch.set(deletedRef, {
+      uid: customerUid,
+      emailHash,
+      profile: { ...profileData, uid: customerUid },
+      deletedAt: serverTimestamp(),
+      deletedBy: auth.currentUser?.uid || '',
+      recoveryAvailable: true,
+    });
+
+    // The email itself is not stored in the block record. The SHA-256 document ID is the tombstone.
     batch.set(doc(db, 'blocked_customer_accounts', emailHash), {
       uid: customerUid,
       reason: 'admin_permanently_deleted',
       status: 'blocked',
       createdAt: serverTimestamp(),
+      deletedAt: now,
+      deletedBy: auth.currentUser?.uid || '',
     });
     batch.set(doc(db, 'blocked_customer_uids', customerUid), {
       uid: customerUid,
@@ -1386,14 +1463,96 @@ export async function blockAndDeleteCustomerAccount(
       reason: 'admin_permanently_deleted',
       status: 'blocked',
       createdAt: serverTimestamp(),
+      deletedAt: now,
+      deletedBy: auth.currentUser?.uid || '',
     });
-    // Remove the live customer profile atomically while retaining historical invoices and orders.
-    batch.delete(doc(db, 'users', customerUid));
+
+    // Remove only the live profile. Historical orders, quotations and invoices remain untouched.
+    batch.delete(userRef);
     await batch.commit();
 
     return { deletedOrdersCount: 0, deletedProofsCount: 0 };
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, `users/${customerUid}`);
+    throw error;
+  }
+}
+
+export async function restoreDeletedCustomerAccount(customerUid: string): Promise<void> {
+  if (!customerUid) throw new Error('A valid deleted customer account is required.');
+
+  try {
+    const archiveRef = doc(db, 'deleted_customer_accounts', customerUid);
+    const userRef = doc(db, 'users', customerUid);
+    const [archiveSnapshot, currentProfile] = await Promise.all([
+      getDoc(archiveRef),
+      getDoc(userRef),
+    ]);
+
+    if (!archiveSnapshot.exists()) {
+      throw new Error('No recoverable deleted-account backup was found for this customer.');
+    }
+    if (currentProfile.exists()) {
+      throw new Error('A live customer profile already exists. Recovery was stopped to protect that account.');
+    }
+
+    const archive = archiveSnapshot.data();
+    const profile = archive.profile as CustomerUser | undefined;
+    const normalizedEmail = String(profile?.email || '').trim().toLowerCase();
+    if (!profile || !normalizedEmail || normalizedEmail === SUPER_ADMIN_EMAIL) {
+      throw new Error('The saved customer profile is incomplete and cannot be safely restored.');
+    }
+
+    const emailHash = await hashCustomerEmail(normalizedEmail);
+    if (archive.emailHash !== emailHash) {
+      throw new Error('The saved account email verification did not match. No changes were made.');
+    }
+
+    const emailBlockRef = doc(db, 'blocked_customer_accounts', emailHash);
+    const uidBlockRef = doc(db, 'blocked_customer_uids', customerUid);
+    const [emailBlock, uidBlock] = await Promise.all([getDoc(emailBlockRef), getDoc(uidBlockRef)]);
+    if (
+      !emailBlock.exists() ||
+      !uidBlock.exists() ||
+      emailBlock.data().uid !== customerUid ||
+      uidBlock.data().uid !== customerUid ||
+      uidBlock.data().emailHash !== emailHash ||
+      emailBlock.data().reason !== 'admin_permanently_deleted' ||
+      uidBlock.data().reason !== 'admin_permanently_deleted'
+    ) {
+      throw new Error('The account block records do not match this backup. Recovery was stopped for safety.');
+    }
+
+    const now = new Date().toISOString();
+    const wasSuspended = profile.accountStatus === 'suspended';
+    const batch = writeBatch(db);
+
+    batch.set(userRef, {
+      ...profile,
+      uid: customerUid,
+      role: 'customer',
+      accountStatus: wasSuspended ? 'suspended' : 'active',
+      accountStatusUpdatedAt: now,
+    });
+
+    batch.delete(emailBlockRef);
+    if (wasSuspended) {
+      batch.set(uidBlockRef, {
+        uid: customerUid,
+        reason: 'admin_suspended',
+        status: 'suspended',
+        suspendedAt: now,
+        suspendedBy: auth.currentUser?.uid || '',
+        updatedAt: now,
+      });
+    } else {
+      batch.delete(uidBlockRef);
+    }
+    batch.delete(archiveRef);
+
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `deleted_customer_accounts/${customerUid}`);
     throw error;
   }
 }
