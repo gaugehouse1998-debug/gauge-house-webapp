@@ -66,9 +66,16 @@ function readPublicProductCache(): { products: Product[]; isFresh: boolean } {
     }
 
     const age = Date.now() - cache.fetchedAt;
+    const hasDisplayableProductImages = cache.products.some((product) =>
+      Array.isArray(product.images) && product.images.some(
+        (image) => typeof image === 'string' && image.trim().length > 0,
+      ),
+    );
     return {
       products: cache.products,
-      isFresh: cache.products.length > 0 && age >= 0 && age < PUBLIC_PRODUCT_CACHE_TTL_MS,
+      // An image-less cache must not suppress the live Firestore listener.
+      // That allows product photos to repopulate as soon as Firestore reads recover.
+      isFresh: cache.products.length > 0 && hasDisplayableProductImages && age >= 0 && age < PUBLIC_PRODUCT_CACHE_TTL_MS,
     };
   } catch (error) {
     console.warn('Public product cache could not be read:', error);
