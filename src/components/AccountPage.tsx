@@ -198,7 +198,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       setVendorError(`Please enter a valid value for ${invalidField[1]} (at least ${invalidField[2]} characters).`);
       return;
     }
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedVendorForm.contactEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedVendorForm.contactEmail)) {
       setVendorError('Please enter a valid business email address.');
       return;
     }
