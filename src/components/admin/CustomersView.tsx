@@ -22,30 +22,36 @@ import {
   Package,
   FileSpreadsheet,
   ArrowUpDown,
-  Trash2
+  Trash2,
+  RotateCcw
 } from 'lucide-react';
 import { CustomerUser, Order } from '../../types';
+import { DeletedCustomerAccount } from '../../services/firestoreService';
 import { getCustomerWelcomeMailto, getOrderConfirmationMailto } from '../../utils/emailComposer';
 
 interface CustomersViewProps {
   customers: CustomerUser[];
+  deletedCustomers: DeletedCustomerAccount[];
   orders: Order[];
   viewMode?: 'all' | 'leads';
   formatPrice: (amount: number) => string;
   onSelectOrder?: (order: Order) => void;
   onUpdateCustomerStatus?: (uid: string, status: 'active' | 'suspended') => Promise<void>;
   onDeleteCustomer?: (customer: CustomerUser) => void;
+  onRecoverCustomer?: (customerUid: string) => Promise<void>;
   onShowNotification?: (type: 'success' | 'error' | 'info', message: string) => void;
 }
 
 export const CustomersView: React.FC<CustomersViewProps> = ({
   customers,
+  deletedCustomers,
   orders,
   viewMode = 'all',
   formatPrice,
   onSelectOrder,
   onUpdateCustomerStatus,
   onDeleteCustomer,
+  onRecoverCustomer,
   onShowNotification
 }) => {
   // Search & Filter state
@@ -55,6 +61,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
   );
   const [cityFilter, setCityFilter] = useState('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'orders' | 'spend'>('newest');
+  const [customerListView, setCustomerListView] = useState<'active' | 'deleted'>('active');
 
   // Selected customer for full profile modal/drawer
   const [selectedCustomer, setSelectedCustomer] = useState<CustomerUser | null>(null);
@@ -147,9 +154,34 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     });
   }, [customers, customerOrdersMap]);
 
+  const enrichedDeletedCustomers = useMemo(() => {
+    return (deletedCustomers || []).map((c) => {
+      const ordersByUid = customerOrdersMap.get(c.uid) || [];
+      const ordersByEmail = c.email ? customerOrdersMap.get(c.email.toLowerCase().trim()) || [] : [];
+      const combined = [...ordersByUid];
+      ordersByEmail.forEach((order) => {
+        if (!combined.some((existing) => existing.id === order.id)) combined.push(order);
+      });
+      combined.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      const actualOrderCount = Math.max(combined.length, c.orderCount || 0);
+      const actualSpend = combined.length > 0
+        ? combined.reduce((sum, order) => sum + (order.total || order.totalAmount || 0), 0)
+        : (c.totalSpend || 0);
+      return {
+        ...c,
+        orderCount: actualOrderCount,
+        totalSpend: actualSpend,
+        purchaseStatus: (actualOrderCount > 0 || c.purchaseStatus === 'purchased') ? ('purchased' as const) : ('no_purchase' as const),
+        liveOrders: combined,
+      };
+    });
+  }, [deletedCustomers, customerOrdersMap]);
+
+  const customerList = customerListView === 'deleted' ? enrichedDeletedCustomers : enrichedCustomers;
+
   // Filtered & Sorted list
   const filteredCustomers = useMemo(() => {
-    let result = enrichedCustomers;
+    let result = customerList;
 
     // View mode restriction if specifically 'leads'
     if (viewMode === 'leads') {
@@ -193,7 +225,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
       }
       return 0;
     });
-  }, [enrichedCustomers, viewMode, purchaseFilter, cityFilter, searchTerm, sortOrder]);
+  }, [customerList, viewMode, purchaseFilter, cityFilter, searchTerm, sortOrder]);
 
   // Export to CSV handler
   const handleExportCSV = () => {
@@ -239,7 +271,11 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    const filename = viewMode === 'leads' ? 'gauge_house_customer_leads.csv' : 'gauge_house_customers.csv';
+    const filename = viewMode === 'leads'
+      ? 'gauge_house_customer_leads.csv'
+      : customerListView === 'deleted'
+        ? 'gauge_house_deleted_customers.csv'
+        : 'gauge_house_customers.csv';
     link.setAttribute('download', filename);
     document.body.appendChild(link);
     link.click();
@@ -257,16 +293,36 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
         <div>
           <h2 className="text-xl font-extrabold text-neutral-900 tracking-tight flex items-center gap-2">
             <Users className="w-5 h-5 text-orange-600" />
-            {viewMode === 'leads' ? 'Purchasing Customer Leads' : 'Customer Database'}
+            {viewMode === 'leads'
+              ? 'Purchasing Customer Leads'
+              : customerListView === 'deleted'
+                ? 'Deleted Customer Accounts'
+                : 'Customer Database'}
           </h2>
           <p className="text-xs text-neutral-500 mt-0.5">
             {viewMode === 'leads'
               ? 'Qualified leads who have completed verified equipment purchases.'
-              : 'Registered customer profiles, contact info, and lifetime instrument order records.'}
+              : customerListView === 'deleted'
+                ? 'Archived customer profiles. Recover a deleted account to restore its original login and customer record.'
+                : 'Registered customer profiles, contact info, and lifetime instrument order records.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {viewMode === 'all' && (
+            <button
+              type="button"
+              onClick={() => setCustomerListView((current) => current === 'active' ? 'deleted' : 'active')}
+              className={`px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                customerListView === 'deleted'
+                  ? 'bg-orange-600 border-orange-600 text-white'
+                  : 'bg-white border-neutral-300 text-neutral-700 hover:border-orange-400 hover:text-orange-700'
+              }`}
+            >
+              {customerListView === 'deleted' ? <Users className="w-3.5 h-3.5" /> : <RotateCcw className="w-3.5 h-3.5" />}
+              <span>{customerListView === 'deleted' ? 'Active Customers' : `Deleted Accounts (${deletedCustomers.length})`}</span>
+            </button>
+          )}
           <button
             onClick={handleExportCSV}
             className="px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
@@ -350,7 +406,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
         <div className="flex items-center justify-between text-[11px] text-neutral-500 pt-1 px-1">
           <span>
             Showing <strong className="text-neutral-900">{filteredCustomers.length}</strong> of{' '}
-            {customers.length} total registered customers
+            {customerListView === 'deleted' ? deletedCustomers.length : customers.length} {customerListView === 'deleted' ? 'deleted accounts' : 'total registered customers'}
           </span>
           {searchTerm && (
             <span className="text-orange-600">
@@ -478,7 +534,11 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
 
                       {/* Purchase Status Badge */}
                       <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                        {hasPurchased ? (
+                        {customerListView === 'deleted' ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">
+                            Deleted
+                          </span>
+                        ) : hasPurchased ? (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
                             <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                             Purchased
@@ -525,7 +585,22 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                             <Eye className="w-3 h-3" />
                             <span>Details</span>
                           </button>
-                          {onDeleteCustomer && (
+                          {customerListView === 'deleted' ? (
+                            onRecoverCustomer && (
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onRecoverCustomer(c.uid);
+                                }}
+                                className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-700 font-bold rounded-lg text-[11px] transition-colors inline-flex items-center gap-1 cursor-pointer border border-emerald-200 hover:border-emerald-600"
+                                title="Recover this customer account"
+                              >
+                                <RotateCcw className="w-3 h-3" />
+                                <span>Recover</span>
+                              </button>
+                            )
+                          ) : onDeleteCustomer && (
                             <button
                               type="button"
                               onClick={(e) => {
@@ -533,7 +608,7 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                                 onDeleteCustomer(c);
                               }}
                               className="px-2.5 py-1 bg-red-50 hover:bg-red-600 hover:text-white text-red-700 font-bold rounded-lg text-[11px] transition-colors inline-flex items-center gap-1 cursor-pointer border border-red-200 hover:border-red-600"
-                              title="Permanently Delete Customer Account"
+                              title="Move customer account to Deleted Accounts"
                             >
                               <Trash2 className="w-3 h-3" />
                               <span>Delete</span>
@@ -577,7 +652,11 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                     <h3 className="text-xl font-extrabold text-neutral-900 tracking-tight">
                       {selectedCustomer.name || 'Unnamed Customer'}
                     </h3>
-                    {selectedCustomer.purchaseStatus === 'purchased' || (selectedCustomer.orderCount || 0) > 0 ? (
+                    {customerListView === 'deleted' ? (
+                      <span className="px-2 py-0.5 rounded-full bg-red-100 text-red-700 text-[10px] font-bold">
+                        Deleted Account
+                      </span>
+                    ) : selectedCustomer.purchaseStatus === 'purchased' || (selectedCustomer.orderCount || 0) > 0 ? (
                       <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                         Purchased Lead
@@ -591,6 +670,13 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                   <span className="text-xs text-neutral-400 font-mono">
                     Firebase UID: {selectedCustomer.uid}
                   </span>
+                  {customerListView === 'deleted' && (
+                    <span className="text-[11px] text-red-600 font-semibold block mt-1">
+                      Deleted on {(selectedCustomer as DeletedCustomerAccount).deletedAt
+                        ? new Date((selectedCustomer as DeletedCustomerAccount).deletedAt as string).toLocaleString()
+                        : 'date unavailable'}
+                    </span>
+                  )}
                 </div>
               </div>
 
@@ -754,16 +840,16 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
                     </span>
                     <span
                       className={`font-bold uppercase text-[11px] ${
-                        selectedCustomer.accountStatus === 'suspended'
+                        customerListView === 'deleted' || selectedCustomer.accountStatus === 'suspended'
                           ? 'text-red-600'
                           : 'text-emerald-600'
                       }`}
                     >
-                      {selectedCustomer.accountStatus || 'active'}
+                      {customerListView === 'deleted' ? 'deleted' : (selectedCustomer.accountStatus || 'active')}
                     </span>
                   </div>
 
-                  {onUpdateCustomerStatus && (
+                  {customerListView === 'active' && onUpdateCustomerStatus && (
                     <button
                       type="button"
                       onClick={async () => {
@@ -937,7 +1023,19 @@ export const CustomersView: React.FC<CustomersViewProps> = ({
 
             {/* Modal Footer */}
             <div className="pt-4 border-t border-neutral-100 flex items-center justify-between gap-3">
-              {onDeleteCustomer && (
+              {customerListView === 'deleted' && onRecoverCustomer ? (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await onRecoverCustomer(selectedCustomer.uid);
+                    setSelectedCustomer(null);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Recover Customer Account</span>
+                </button>
+              ) : customerListView === 'active' && onDeleteCustomer && (
                 <button
                   type="button"
                   onClick={() => {
