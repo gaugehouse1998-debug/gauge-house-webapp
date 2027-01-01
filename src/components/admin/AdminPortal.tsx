@@ -694,7 +694,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
     }
   };
 
-  const handleRecoverDeletedCustomer = async (uid: string): Promise<void> => {
+  const handleRecoverDeletedCustomer = async (uid: string): Promise<boolean> => {
     const deletedCustomer = deletedCustomers.find((customer) => customer.uid === uid);
     try {
       await restoreDeletedCustomerAccount(uid);
@@ -702,8 +702,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
         'success',
         `Customer account "${deletedCustomer?.name || deletedCustomer?.email || uid}" recovered. The original login and profile have been restored; existing order history is unchanged.`,
       );
+      return true;
     } catch (err: any) {
       showNotification('error', err?.message || 'Failed to recover this customer account.');
+      return false;
     }
   };
 
@@ -3434,7 +3436,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                 </h3>
                 <p className="text-xs text-neutral-500 leading-relaxed">
                   {deleteModal.type === 'customer'
-                    ? `Permanently delete this customer account profile (users/${deleteModal.id}), personal contact information, customer-related records, and all attached payment proof receipts. This action is irreversible.`
+                    ? `Move this customer account out of the active customer list and block sign-in. A private profile backup will be saved in Deleted Accounts so an administrator can restore the same login later. Existing orders and invoices will be retained.`
                     : deleteModal.type === 'order'
                     ? 'Permanently delete this order record from Firestore database and remove any associated payment proof receipts. Customer accounts and lead history will remain intact.'
                     : `Permanently delete this document from Firestore database${deleteModal.type === 'banner' ? ' and remove it immediately from the customer homepage' : ''}.`}
