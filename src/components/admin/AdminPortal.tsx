@@ -59,12 +59,15 @@ import {
   updateOrderStatusInFirestore,
   deleteOrderInFirestore,
   blockAndDeleteCustomerAccount,
+  restoreDeletedCustomerAccount,
+  subscribeToDeletedCustomerAccounts,
   verifyOrderPaymentInFirestore,
   rejectOrderPaymentInFirestore,
   saveStoreSettingsInFirestore,
   subscribeToOrders,
   subscribeToCustomers,
   setCustomerAccountSuspensionInFirestore,
+  DeletedCustomerAccount,
   seedDefaultCategories,
   seedSampleProducts,
   clearSampleProducts
@@ -109,6 +112,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
 
   // Customers Database State
   const [customers, setCustomers] = useState<CustomerUser[]>([]);
+  const [deletedCustomers, setDeletedCustomers] = useState<DeletedCustomerAccount[]>([]);
   const [loadingCustomers, setLoadingCustomers] = useState(true);
 
   // Admin email/password login form state
@@ -424,9 +428,15 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
       }
     );
 
+    const unsubDeletedCustomers = subscribeToDeletedCustomerAccounts(
+      (data) => setDeletedCustomers(data),
+      (err) => console.warn('Deleted customer accounts fetch note:', err),
+    );
+
     return () => {
       unsubOrders();
       unsubCustomers();
+      unsubDeletedCustomers();
     };
   }, [isAdmin]);
 
@@ -684,6 +694,19 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
     }
   };
 
+  const handleRecoverDeletedCustomer = async (uid: string): Promise<void> => {
+    const deletedCustomer = deletedCustomers.find((customer) => customer.uid === uid);
+    try {
+      await restoreDeletedCustomerAccount(uid);
+      showNotification(
+        'success',
+        `Customer account "${deletedCustomer?.name || deletedCustomer?.email || uid}" recovered. The original login and profile have been restored; existing order history is unchanged.`,
+      );
+    } catch (err: any) {
+      showNotification('error', err?.message || 'Failed to recover this customer account.');
+    }
+  };
+
   // Filtered Products
   const filteredProducts = products.filter((p) => {
     if (productCategoryFilter !== 'all' && p.category !== productCategoryFilter) return false;
@@ -830,13 +853,16 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
 
         // Remove the live customer profile and block the same email from creating or using another account.
         // Historical orders, quotations and invoices remain available for CRM and accounting records.
-        await blockAndDeleteCustomerAccount(deleteModal.id, customerEmail || '');
+        if (!customer) {
+          throw new Error('Customer profile could not be found. The account was not deleted.');
+        }
+        await blockAndDeleteCustomerAccount(deleteModal.id, customerEmail || '', customer);
 
         setCustomers((prev) => prev.filter((c) => c.uid !== deleteModal.id));
 
         showNotification(
           'success',
-          `Customer account "${deleteModal.title}" deleted. This email is blocked from future sign-in; historical invoices and orders have been retained.`
+          `Customer account "${deleteModal.title}" moved to Deleted Accounts. Its login is blocked until an administrator recovers it; historical invoices and orders have been retained.`
         );
       }
 
@@ -3448,7 +3474,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
                 )}
                 {deleteModal.type === 'customer' && (
                   <span className="text-[10px] text-red-600 font-semibold block mt-0.5">
-                    Customer profile, personal data, and related payment slips will be permanently purged
+                    Profile is moved to Deleted Accounts with a private recovery backup. Orders and invoices are retained.
                   </span>
                 )}
               </div>
