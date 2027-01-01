@@ -64,7 +64,7 @@ import {
   saveStoreSettingsInFirestore,
   subscribeToOrders,
   subscribeToCustomers,
-  saveCustomerProfile,
+  setCustomerAccountSuspensionInFirestore,
   seedDefaultCategories,
   seedSampleProducts,
   clearSampleProducts
@@ -674,10 +674,13 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ navigate }) => {
 
   const handleUpdateCustomerStatus = async (uid: string, status: 'active' | 'suspended') => {
     try {
-      await saveCustomerProfile({ uid, accountStatus: status });
-      showNotification('success', `Customer account status updated to ${status}.`);
+      await setCustomerAccountSuspensionInFirestore(uid, status);
+      showNotification('success', status === 'suspended'
+        ? 'Customer account suspended. Purchases and customer services are now blocked.'
+        : 'Customer account reactivated. Customer access has been restored.');
     } catch (err: any) {
       showNotification('error', err?.message || 'Failed to update customer status.');
+      throw err;
     }
   };
 
